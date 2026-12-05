@@ -62,7 +62,7 @@ test('the cruise eases from ×1 to its peak mid-cruise and back, and its distanc
   assert.ok(Math.abs(sum - cruiseDistance(3 * ITEM_LEAD, 3, 2.5)) < 1e-3);
 });
 
-for (const [name, distance, seconds, peak] of [['a short road peaks ×2', 1, 3, 2], ['a tall road peaks ×4', 100, 1.5, 4]]) {
+for (const [name, distance, seconds, peak] of [['a short road keeps ×1', 1, 3, 1], ['a tall road peaks ×6', 100, 1.5, 6]]) {
   test(`cruisePeak: ${name}`, () => assert.equal(cruisePeak(distance, seconds), peak));
 }
 
@@ -306,8 +306,8 @@ test('items: the first item comes in the bike\'s lane three times in five, else 
 });
 
 test('items: warned at least 2.25 s ahead at level 1 and 1.1 s at level 10', () => {
-  assert.ok(cruiseSeconds(1) * ITEM_LEAD >= 2.25);
-  assert.ok(cruiseSeconds(10) * ITEM_LEAD >= 1.1);
+  close(cruiseSeconds(1) * ITEM_LEAD, 2.4);
+  close(cruiseSeconds(10) * ITEM_LEAD, 1.2);
 });
 
 test('items: from level 3 a second item may come, never in the first one\'s lane, so a lane stays free', () => {

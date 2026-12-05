@@ -172,14 +172,16 @@ test('start draws by need: from drills, and from an exam that has just run out',
   assert.deepEqual(progress.start(module).ids, ids);
 });
 
-test('clearHistory, which also drops drills, and theme', () => {
+test('clearHistory, which also drops drills but keeps game data, and theme', () => {
   const { progress, backend } = setup();
+  backend.setItem('lms:m:game', '{"best":5}');
   progress.start(MODULE);
   progress.submit(MODULE);
   progress.practise(MODULE, 1, 1);
   progress.clearHistory(MODULE);
   assert.deepEqual(progress.history(MODULE), []);
   assert.equal(backend.getItem('lms:m:drill'), null);
+  assert.equal(backend.getItem('lms:m:game'), '{"best":5}');
   assert.equal(progress.theme(), null);
   assert.equal(progress.theme('light'), 'light');
   assert.equal(progress.theme(), 'light');

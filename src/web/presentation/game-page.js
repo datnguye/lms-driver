@@ -38,7 +38,7 @@ const SPARKS = { 1: 10, 2: 20, 3: 30 };
 const CONFETTI = 24;
 
 const music = createGameMusic();
-const fresh = () => ({ key: null, setup: null, screen: 'start', run: null, paused: false, result: null, focus: null, endTimer: 0, frame: 0, last: 0, scroll: 0, peak: 2, roadWidth: 3 * LANE, bikeX: null, gateY: null, readElapsed: 0, flashUntil: 0, shakeUntil: 0, scoreUntil: 0, sparks: [], passing: [], finish: null });
+const fresh = () => ({ key: null, setup: null, screen: 'start', run: null, paused: false, result: null, focus: null, endTimer: 0, frame: 0, last: 0, scroll: 0, peak: 1, peakAt: -1, roadWidth: 3 * LANE, bikeX: null, gateY: null, readElapsed: 0, flashUntil: 0, shakeUntil: 0, scoreUntil: 0, sparks: [], passing: [], finish: null });
 let state = fresh();
 let view = null;
 const walled = [];
@@ -474,7 +474,10 @@ function frame(now) {
   const { h } = view.size;
   const bikeY = Math.round(h * 0.82);
   const reduced = reduceMotion();
-  state.peak = cruisePeak((bikeY + ITEM_TOP) / baseSpeed(run), cruiseSeconds(run.level));
+  if (run.phase === 'cruise' && state.peakAt !== run.index) {
+    state.peak = cruisePeak((bikeY + ITEM_TOP) / baseSpeed(run), cruiseSeconds(run.level));
+    state.peakAt = run.index;
+  }
   if (!state.paused) {
     if (run.phase === 'read') state.readElapsed += dt;
     state.scroll += speed(run) * dt;

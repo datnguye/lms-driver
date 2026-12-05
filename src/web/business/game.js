@@ -24,7 +24,7 @@ const TWO_ITEMS_LEVEL = 3;
 const TWO_ITEMS_CHANCE = 0.5;
 /** Points for reaching the map's target (Về đích), once a run. */
 export const FINISH_BONUS = 200;
-const PEAK = { low: 2, high: 4 };
+const PEAK = { low: 1, high: 6 };
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 

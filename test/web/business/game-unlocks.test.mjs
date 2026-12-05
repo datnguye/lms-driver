@@ -48,8 +48,8 @@ test('remaining and unlocked follow each rule at its edge', () => {
   assert.equal(remaining(itemOf('xe-so'), NONE), 0);
 });
 
-test('one clean 25-question first run (at most 8 050 points, a map cleared) opens at most two items', () => {
-  assert.deepEqual(newlyUnlocked({ totalRight: 25, bestScore: 8050, dailyStreak: 1, mapsCleared: 1 }, []), ['mu-vang', 'kinh-ram']);
+test('one clean 25-question first run (at most 9 450 points with early, finish and fuel bonuses, a map cleared) opens at most two items', () => {
+  assert.deepEqual(newlyUnlocked({ totalRight: 25, bestScore: 9450, dailyStreak: 1, mapsCleared: 1 }, []), ['mu-vang', 'kinh-ram']);
 });
 
 test('newlyUnlocked: open items not yet seen, never a starting item; bad seen counts as none', () => {
