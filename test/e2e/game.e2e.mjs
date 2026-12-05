@@ -17,7 +17,7 @@ const GAME = '#/m/b/game';
 const BOARD = '#game-board:not([hidden]) #game-go';
 const ADS = { client: 'ca-pub-0000000000000000', slots: { catalog: '111', module: '222', study: '444', sim: '555' } };
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const AUDIO_SPY = 'window.__audio = []; const Real = window.AudioContext; window.AudioContext = class extends Real { constructor(...a) { super(...a); window.__audio.push(this); } };';
+const AUDIO_SPY = 'window.__audio = []; navigator.audioSession = { type: "auto" }; const Real = window.AudioContext; window.AudioContext = class extends Real { constructor(...a) { super(...a); window.__audio.push(this); } };';
 let server;
 let browser;
 
@@ -211,11 +211,12 @@ test('Esc and a hidden tab pause the run, the reading time stands still, and onl
   assert.equal(await page.$eval('.skip', (node) => node.inert), false);
 });
 
-test('music starts on Bắt đầu chạy, suspends on pause and on mute, and mute is remembered', async () => {
+test('music starts on Bắt đầu chạy, past the silent switch, suspends on pause and on mute, and mute is remembered', async () => {
   const page = await gamePage();
   assert.equal(await audioState(page), 'none', 'no sound before the learner starts');
   await start(page);
   await page.waitForFunction(() => window.__audio[0]?.state === 'running');
+  assert.equal(await page.evaluate(() => navigator.audioSession.type), 'playback', 'the iPhone silent switch does not mute the game');
   await page.keyboard.press('p');
   await page.waitForFunction(() => window.__audio[0].state === 'suspended');
   await page.click('#game-resume');

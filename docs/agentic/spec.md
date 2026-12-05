@@ -488,7 +488,7 @@ Nơi chọn xe, đồ cho con dê và vệt sau xe; mọi món mở bằng thàn
 
 ### Nhạc và tiếng của trò chơi
 
-- **Nhạc nền**: một vòng nhạc 8-bit tự soạn cho trang (không lấy nhạc của ai), tổng hợp bằng Web Audio (giai điệu sóng vuông, hòa âm, bè trầm, trống tiếng ồn), không tệp âm thanh. Bắt đầu từ ô nhịp đầu khi bấm **Bắt đầu chạy** (hay **Chạy lại**, **Chạy thử thách hôm nay**), và **Bắt đầu lái** / **Lái lại** ở Sa hình mini (dừng khi xong bài), không bao giờ trước thao tác của người học; nhịp 150 bpm ở mức 1, nhanh thêm 4 bpm mỗi mức (186 bpm ở mức 10); dừng khi tạm dừng (chạy tiếp từ chỗ dừng), khi hết lượt và khi rời trang.
+- **Nhạc nền**: một vòng nhạc 8-bit tự soạn cho trang (không lấy nhạc của ai), tổng hợp bằng Web Audio (giai điệu sóng vuông, hòa âm, bè trầm, trống tiếng ồn), không tệp âm thanh. Bắt đầu từ ô nhịp đầu khi bấm **Bắt đầu chạy** (hay **Chạy lại**, **Chạy thử thách hôm nay**), và **Bắt đầu lái** / **Lái lại** ở Sa hình mini (dừng khi xong bài), không bao giờ trước thao tác của người học; phát cả khi iPhone gạt im lặng (phiên âm thanh của trình duyệt đặt là `playback` khi trình duyệt có); nhịp 150 bpm ở mức 1, nhanh thêm 4 bpm mỗi mức (186 bpm ở mức 10); dừng khi tạm dừng (chạy tiếp từ chỗ dừng), khi hết lượt và khi rời trang.
 - **Tiếng hiệu ứng** ngắn, cũng tổng hợp: đúng, sai, mất mũ, lên mức, chuỗi (hệ số chuỗi vừa tăng), về đích (đoạn nhạc mừng), hết lượt, vật trên đường hiện, va vật cản, nhặt can xăng, né (lượt chạy); lật thẻ, đúng cặp, hụt, xong ván (Ghép biển báo); lỗi và xong bài (Sa hình mini).
 - **Âm thanh** (nút và phím `M`, ở mọi trò chơi) tắt cả nhạc lẫn tiếng, đọc *Đã tắt tiếng* / *Đã bật tiếng*, nhớ trong `muted` cho mọi trò chơi của module.
 

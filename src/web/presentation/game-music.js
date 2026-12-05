@@ -43,7 +43,7 @@ const MASTER = 0.15;
 const bpmOf = (level) => Math.min(190, 150 + 4 * (level - 1));
 
 /**
- * Music and effects for one page. Nothing is created before `start()`, which must follow a learner's tap or key.
+ * Music and effects for one page. Nothing is created before `start()`, which must follow a learner's tap or key; it sets the audio session (Safari) to `playback`, so the iPhone silent switch does not mute the game.
  * The context runs only while a run is live (from `start()` to `finale()` or `stop()`), not paused and not muted; pausing or muting suspends it, so the loop and its clock stand still.
  */
 export function createGameMusic() {
@@ -63,6 +63,7 @@ export function createGameMusic() {
   let live = false;
 
   const build = () => {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
     ac = new AudioContext();
     const master = ac.createGain();
     master.gain.value = MASTER;
