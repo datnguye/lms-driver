@@ -302,6 +302,8 @@ test('Dừng chạy ends the run from the pause screen', async () => {
   assert.match(await page.textContent('.game-reason'), /Bạn đã dừng chạy\./);
   assert.equal(await page.textContent('#game-h'), 'Đã dừng');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'game-h', 'the end heading has the focus');
+  assert.equal(await page.locator('.game-facts .fact').count(), 3, 'a first run with 0 points has no Kỷ lục tile');
+  assert.doesNotMatch(await page.textContent('.game-facts'), /Kỷ lục/);
   await page.click('#game-again');
   await page.waitForSelector('.game-play');
   assert.equal(await page.getAttribute('#game-lives', 'aria-label'), 'Còn 3 mũ bảo hiểm');
@@ -348,6 +350,17 @@ test('reduced motion still plays, and nothing scrolls sideways at 320 px', async
   assert.ok(await go.$eval('.lbl', (n) => n.getBoundingClientRect().width <= 1), 'Đi ngay is an icon at 320 px');
   assert.equal(await go.evaluate((n) => n.textContent), 'Đi ngay', 'and keeps its name');
   assert.ok(await page.$eval('.game-board-head', (head) => head.getBoundingClientRect().height <= document.getElementById('game-go').getBoundingClientRect().height + 1), 'the board head stays on one line');
+  await page.$eval('.game-board-head', (head) => {
+    head.querySelector('h2').textContent = 'Câu 20';
+    head.querySelector('h2').insertAdjacentHTML('afterend', '<span class="tag crit">⚠ Điểm liệt</span>');
+    head.querySelector('#game-go').outerHTML = '<p class="game-verdict ok">✓ Đúng +245 · Mức 5</p>';
+  });
+  const head = await page.$eval('.game-board-head', (node) => {
+    const lines = (el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getClientRects().length; };
+    const [title, tag, verdict] = ['h2', '.tag', '.game-verdict'].map((s) => node.querySelector(s));
+    return { labels: [title, tag].map((el) => el.getClientRects().length === 1 && el.getBoundingClientRect().height < 30), verdict: lines(verdict), under: verdict.getBoundingClientRect().top >= Math.max(title.getBoundingClientRect().bottom, tag.getBoundingClientRect().bottom) - 1 };
+  });
+  assert.deepEqual(head, { labels: [true, true], verdict: 1, under: true }, 'Câu 20 and ⚠ Điểm liệt stay whole, the verdict takes one line of its own under them');
   await page.keyboard.press('Escape');
   await page.click('#game-stop');
   await page.waitForSelector('#game-again');
@@ -489,6 +502,20 @@ test('reaching the map target mid-run flashes Về đích! ✓, and the end scre
   assert.deepEqual(page.errors, []);
 });
 
+test('a combo on the answer that reaches the target shows both on the finish flash', async () => {
+  const page = await gamePage({ hash: '#/m/a1/game/lang-que', storage: { 'lms:a1:pick': 'tt108-2026' } });
+  await page.clock.install();
+  await start(page);
+  for (const right of [true, true, false, true, true, true, true, true]) await answerOnClock(page, right, A1);
+  assert.equal(await page.isVisible('#game-flash'), false, 'one right answer short of the target');
+  await answerOnClock(page, true, A1);
+  assert.equal(await page.textContent('#game-flash'), 'Chuỗi 6! ×3 · Về đích! ✓ +200');
+  assert.match(await page.getAttribute('#game-flash', 'class'), /finish/);
+  const pill = await page.$eval('#game-flash', (node) => { const box = node.getBoundingClientRect(); const field = node.parentElement.getBoundingClientRect(); return box.left >= field.left && box.right <= field.right; });
+  assert.ok(pill, 'the longer finish pill stays inside the field');
+  assert.deepEqual(page.errors, []);
+});
+
 test('↑ is Đi ngay; a 40 px drag on the road changes lane; on a phone a tap on the road goes', async () => {
   const page = await gamePage();
   await start(page);
@@ -612,6 +639,34 @@ for (const width of [390, 320]) {
     assert.deepEqual(hud.buttons, [[44, 44, 'Tạm dừng'], [44, 44, 'Âm thanh']]);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
     assert.equal(await field(), size, 'the canvas never changes size mid-run');
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `game-hud-${width}.png`), clip: { x: 0, y: 0, width, height: 160 } });
+    assert.deepEqual(page.errors, []);
+  });
+}
+
+for (const width of [521, 641, 1024, 1440]) {
+  test(`at ${width} px the HUD stays one row with pause and sound as icons, from the start to 12.345 ×3 Mức 10 and the goal reached`, async () => {
+    const page = await gamePage({ viewport: { width, height: 900 } });
+    await start(page);
+    await boardQuestion(page);
+    const measure = () => page.evaluate(() => {
+      const hud = document.querySelector('.game-hud').getBoundingClientRect();
+      const field = document.getElementById('game-field').getBoundingClientRect();
+      return { hud: hud.height, field: [field.width, field.height] };
+    });
+    const before = await measure();
+    assert.deepEqual(await page.$$eval('.game-hud button', (nodes) => nodes.map((b) => [b.getBoundingClientRect().width, b.getBoundingClientRect().height, b.getAttribute('aria-label'), b.querySelector('.lbl').getBoundingClientRect().width])), [[44, 44, 'Tạm dừng', 0], [44, 44, 'Âm thanh', 0]], 'icon-only, names kept');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => {
+      document.getElementById('game-score').textContent = '12.345';
+      document.getElementById('game-mult').textContent = '×3';
+      document.getElementById('game-level').textContent = 'Mức 10';
+      const goal = document.getElementById('game-goal');
+      goal.innerHTML = goal.innerHTML.replace('0/20', '✓<span class="sr-only"> · đường thưởng</span>');
+    });
+    assert.equal(await page.textContent('#game-goal'), 'Đích ✓ · đường thưởng', 'the bonus road is still read out');
+    assert.deepEqual(await measure(), before, 'the HUD and the field keep their size');
+    assert.ok(await page.$eval('.game-hud', (node) => [...node.children].every((kid) => kid.getBoundingClientRect().right <= node.getBoundingClientRect().right + 0.5) && [...node.querySelectorAll('p')].every((p) => p.getClientRects().length === 1)), 'nothing spills out or wraps');
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `game-hud-${width}.png`), clip: { x: 0, y: 0, width, height: 160 } });
     assert.deepEqual(page.errors, []);
   });

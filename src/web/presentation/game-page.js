@@ -125,7 +125,7 @@ function startHtml(ctx, m) {
 
 const livesLabel = (lives) => `Còn ${lives} mũ bảo hiểm`;
 const reached = (run) => run.right >= (state.setup.target ?? Infinity);
-const goalHtml = (run) => `${FLAG}<span class="game-goal-word">Đích </span>${reached(run) ? '✓<span class="game-goal-word"> · đường thưởng</span>' : `${run.right}/${state.setup.target}`}`;
+const goalHtml = (run) => `${FLAG}<span class="game-goal-word">Đích </span>${reached(run) ? '✓<span class="sr-only"> · đường thưởng</span>' : `${run.right}/${state.setup.target}`}`;
 const countHtml = (run) => `Câu ${run.index + 1}/${run.order.length}`;
 const livesHtml = (lives) => Array.from({ length: LIVES }, (_, i) => HELMET.replace('game-helmet', `game-helmet${i < lives ? '' : ' lost'}`)).join('');
 const soundLabel = (on) => `${ICON.sound}<span class="lbl">Âm thanh</span>`.replace('<svg class="icon"', `<svg class="icon${on ? '' : ' off'}"`);
@@ -204,7 +204,7 @@ function overHtml(ctx, m) {
   const { run, result, setup } = state;
   const weak = run.missed.length ? `<a class="btn" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a>` : '';
   const before = result.previous ? `<span>trước: ${fmtNumber(result.previous)}</span>` : '';
-  const record = result.best === null ? '' : `<div class="fact"><b class="${result.isNew ? 'game-record' : ''}">${result.isNew ? '✓ Kỷ lục mới' : fmtNumber(result.best)}</b>${result.isNew ? before : '<span>Kỷ lục</span>'}</div>`;
+  const record = !result.best ? '' : `<div class="fact"><b class="${result.isNew ? 'game-record' : ''}">${result.isNew ? '✓ Kỷ lục mới' : fmtNumber(result.best)}</b>${result.isNew ? before : '<span>Kỷ lục</span>'}</div>`;
   const opened = result.opened.length ? `<div class="game-unlocked"><ul class="game-notes">${result.opened.map((name) => `<li>${ICON.spark}<span>Mở khóa: <b>${esc(name)}</b></span></li>`).join('')}</ul><a href="#/m/${m.id}/garage">Gara${ICON.chev}</a></div>` : '';
   const back = setup.back.here ? `<button id="game-home">${ICON.back}${esc(setup.back.label)}</button>` : '';
   const primary = result.share || result.next ? '' : 'primary';
@@ -354,7 +354,7 @@ function answered(prev, run, now) {
   if (showLevel || home) music.effect('level');
   if (home) {
     state.finish = run.index;
-    flash(`Về đích! ✓ +${last.finish}`, 'level finish', now, FINISH_MS);
+    flash(`${combo ? `${combo} · ` : ''}Về đích! ✓ +${last.finish}`, 'level finish', now, FINISH_MS);
   } else if (combo || showLevel) flash(combo ? `${combo}${showLevel ? ` · Mức ${run.level}` : ''}` : `Mức ${run.level}`, showLevel ? 'level' : 'combo', now);
   if (last.right) sparkle(home ? 3 : times);
   else if (!reduceMotion()) state.shakeUntil = now + SHAKE_MS;

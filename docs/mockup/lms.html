@@ -668,13 +668,15 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 main:has(> .game-play) { flex: 1; min-height: 0; width: 100%; max-width: 760px; display: flex; flex-direction: column; padding: 8px 12px 12px; }
 body:has(.game-play) .page-tail { display: none; }
 .game-play { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.game-hud { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.game-hud p { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.game-hud { display: flex; align-items: center; gap: 12px; }
+.game-hud p { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
 .game-hud .grow { flex: 1; }
 .game-score b { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
 .game-mult { color: var(--accent); }
 .game-lives .icon { width: 22px; height: 22px; color: var(--accent); fill: none; stroke: currentColor; stroke-width: 2; }
 .game-lives .icon.lost { color: var(--line-strong); opacity: .5; }
+.game-hud button { min-width: 44px; padding: 0; justify-content: center; }
+.game-hud .lbl { display: none; }
 .game-hud button .icon.off { opacity: .4; }
 .lbl-sm { color: var(--muted); font-weight: 600; font-size: .85rem; }
 
@@ -714,9 +716,9 @@ body:has(.game-play) .page-tail { display: none; }
 .game-verdict.bad { color: var(--bad); }
 .game-read { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
 .game-read i { display: block; height: 100%; background: var(--accent-fill); transform-origin: left; }
-.game-flash { position: absolute; left: 50%; bottom: 26%; transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: 999px; background: var(--panel); border: 2px solid var(--line-strong); font-weight: 800; white-space: nowrap; pointer-events: none; }
+.game-flash { position: absolute; left: 50%; bottom: 26%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); margin: 0; padding: 6px 14px; border-radius: 999px; background: var(--panel); border: 2px solid var(--line-strong); font-weight: 800; text-align: center; pointer-events: none; }
 .game-flash.level { border-color: var(--accent); color: var(--accent); font-size: 1.2rem; }
-.game-flash.finish { font-size: 1.5rem; padding: 8px 20px; border-width: 3px; bottom: 3%; }
+.game-flash.finish { font-size: 1.5rem; padding: 8px 20px; border-width: 3px; bottom: 1%; }
 .game-paused { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 4px; padding: 16px; background: color-mix(in srgb, var(--bg) 88%, transparent); }
 .game-paused[hidden], .game-board[hidden], .game-flash[hidden] { display: none; }
 .game-paused .row { justify-content: center; }
@@ -733,8 +735,7 @@ body:has(.game-play) .page-tail { display: none; }
 @media (max-width: 640px) {
   .game-start .game-hero { grid-template-columns: 1fr; }
   .game-preview { max-width: 160px; justify-self: center; }
-  .game-hud { gap: 8px; }
-  .game-hud .lbl { display: none; }
+  .game-hud { gap: 6px; }
   .game-facts { grid-template-columns: 1fr 1fr; }
   .game-facts:not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, 1fr); }
 }
@@ -876,7 +877,7 @@ a.game-map:hover { border-color: var(--line-strong); }
 .sm-text { font-size: .8rem; line-height: 1.3; overflow-wrap: anywhere; }
 .sm-text.long { font-size: .68rem; }
 .sm-open-line { display: none; }
-.sm-open-text { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.sm-open-text { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; height: 2.6em; }
 @media (max-width: 520px) { .sm-open-line { display: flex; flex-direction: column; justify-content: center; gap: 4px; box-sizing: border-box; height: 7.5em; margin: 0 0 10px; padding: 6px 10px; overflow: hidden; background: var(--panel-2); box-shadow: 0 0 0 2px var(--accent); font-size: .9rem; line-height: 1.3; } }
 .sm-front { overflow-y: auto; justify-content: safe center; }
 @media (max-width: 520px) {
@@ -956,10 +957,10 @@ body:has(#ride-play:not([hidden])) #tail { display: none; }
 .ride-pop.still { animation: none; }
 .game-read { position: sticky; bottom: -10px; }
 @media (max-width: 520px) {
-  .game-hud { flex-wrap: nowrap; gap: 4px; min-height: 44px; }
+  .game-hud { gap: 4px; min-height: 44px; }
   .game-hud p { gap: 3px; font-size: .9rem; }
-  .game-hud button { min-width: 44px; padding: 0; justify-content: center; }
   .game-score b { font-size: 1.1rem; }
+  .game-flash.finish { font-size: 1rem; padding: 6px 12px; }
   .game-hud .game-lives { gap: 1px; }
   .game-hud .game-lives .icon { width: 16px; height: 16px; }
   .game-goal-hud .icon { width: 14px; height: 14px; }
@@ -976,14 +977,13 @@ body:has(#ride-play:not([hidden])) #tail { display: none; }
   .game-hud > .game-level { grid-column: 2; grid-row: 2; font-size: .85rem; }
   .game-hud:not(:has(.game-lives)) > .game-level { grid-row: 1 / 3; }
   .game-hud { column-gap: 3px; }
-  .game-hud p { white-space: nowrap; }
   .game-score b { font-size: 1.05rem; }
   .game-hud .game-mult, .game-hud .game-goal-hud { font-size: .8rem; }
   .game-goal-hud .icon { width: 14px; height: 14px; }
   .sm-bar { flex-wrap: wrap; row-gap: 4px; }
-  .game-hud p { white-space: nowrap; }
-  .game-board-head { flex-wrap: nowrap; }
-  .game-board-head .tag { white-space: nowrap; }
+  .game-board-head { row-gap: 2px; }
+  .game-board-head h2, .game-board-head .tag { white-space: nowrap; }
+  .game-board-head .game-verdict { font-size: .85rem; }
   #game-go { min-width: 44px; padding-inline: 10px; }
   #game-go .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .game-facts .fact { padding: 8px; }
@@ -3058,7 +3058,7 @@ function gameScenario(name) {
   if (name === 'game-board' || name === 'game-paused') S.run = runAt(signQ, { paused: name === 'game-paused', picked: name === 'game-board' ? 2 : null });
   if (name === 'daily-board') S.run = runAt(signQ, { lives: null });
   if (name === 'game-road') S.run = runAt(null, { index: 8, score: 1300, streak: 0, answered: 8, right: 7, lane: 0, items: [{ kind: 'pothole', lane: 1, at: 0.45 }, { kind: 'fuel', lane: 2, at: 0.7 }] });
-  if (name === 'game-finish') S.run = runAt(signQ, { index: 21, score: 4120, streak: 8, level: 5, lane: signQ.answer - 1, answered: 22, right: 20, bestStreak: 8, verdict: { chosen: signQ.answer, text: '✓ Đúng +350' }, flash: 'Về đích! ✓ +200', finish: true });
+  if (name === 'game-finish') S.run = runAt(signQ, { index: 21, score: 4120, streak: 6, level: 5, lane: signQ.answer - 1, answered: 22, right: 20, bestStreak: 8, verdict: { chosen: signQ.answer, text: '✓ Đúng +350' }, flash: 'Chuỗi 6! ×3 · Về đích! ✓ +200', finish: true });
   if (name === 'game-combo') S.run = runAt(signQ, { index: 9, score: 1980, streak: 6, level: 3, lane: signQ.answer - 1, answered: 10, right: 9, bestStreak: 6, verdict: { chosen: signQ.answer, text: '✓ Đúng +320 · Mức 3' }, flash: 'Chuỗi 6! ×3 · Mức 3' });
   if (name === 'game-board-long') S.run = runAt(longQ, { index: 12, score: 2150, streak: 6, level: 3, lane: 2, answered: 12, right: 10, bestStreak: 6 });
   if (['game-over', 'game-over-critical', 'game-over-done', 'daily-over', 'daily-over-empty'].includes(name)) {
@@ -3158,7 +3158,7 @@ function gameView(m, mapId) {
 
 /** The map a run is on: Phố cổ for Thử thách hằng ngày and `#/m/<id>/game`. */
 const runMap = (m) => mapsOf(m).find((x) => x.id === (S.route.split('/')[4] ?? 'pho-co'));
-const goalHtml = (r, target) => `${FLAG}<span class="game-goal-word">Đích </span>${r.right >= target ? '✓<span class="game-goal-word"> · đường thưởng</span>' : `${r.right}/${target}`}`;
+const goalHtml = (r, target) => `${FLAG}<span class="game-goal-word">Đích </span>${r.right >= target ? '✓<span class="sr-only"> · đường thưởng</span>' : `${r.right}/${target}`}`;
 const ITEM_NAMES = { pothole: 'ổ gà', cone: 'nón giao thông', fuel: 'can xăng' };
 
 function gamePlayHtml(m, title) {
@@ -3240,7 +3240,7 @@ function gameOverHtml(m, map) {
     const crit = selectedRule(m).criticalFails && q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : '';
     return `<li class="panel game-miss"><div class="row"><span class="tag">Câu ${q.id}</span>${crit}</div>${questionHtml(m, q, '')}${optionsHtml(m, q, chosen, 'review')}${explainHtml(q)}<div class="row"><a class="btn" href="${esc(askGoogleUrl(m, q, chosen))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai câu ${q.id} (mở tab mới)">${ICON.spark}Hỏi Google</a></div></li>`;
   }).join('');
-  const record = daily ? '' : `<div class="fact"><b class="${isNew ? 'game-record' : ''}">${isNew ? '✓ Kỷ lục mới' : num(best)}</b><span>${isNew ? (best ? `trước: ${num(best)}` : '') : 'Kỷ lục'}</span></div>`;
+  const record = daily || !(best || isNew) ? '' : `<div class="fact"><b class="${isNew ? 'game-record' : ''}">${isNew ? '✓ Kỷ lục mới' : num(best)}</b><span>${isNew ? (best ? `trước: ${num(best)}` : '') : 'Kỷ lục'}</span></div>`;
   const confetti = cheers ? `<div class="game-confetti" aria-hidden="true">${Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 96}%;animation-delay:${((i * 13) % 10) / 10}s"></i>`).join('')}</div>` : '';
   const opened = r.opened.length ? `<ul class="game-notes game-unlocked">${r.opened.map((name) => `<li>${ICON.spark}Mở khóa: <b>${esc(name)}</b></li>`).join('')}</ul><p class="game-garage"><a href="#/m/${m.id}/garage">${ICON.chev}Gara</a></p>` : '';
   return `<section class="game game-over${cleared ? ' is-done' : ''}" aria-labelledby="game-h">${backRow(m)}${confetti}

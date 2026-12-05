@@ -177,7 +177,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Ổ gà | `pothole` | Vật cản trên đường: chạy vào thì trừ 50 điểm và **chuỗi đúng** giảm một bậc hệ số (`streakAfterHit()`). |
 | Nón giao thông | `cone` | Vật cản trên đường, như **ổ gà**. |
 | Can xăng | `fuel` | Vật nhặt trên đường: chạy vào thì cộng 50 điểm. |
-| Đích | `#game-goal`, `setup.target` | Ô ở hàng trên lúc chạy: lá cờ với *Đích {đúng}/{mốc}* tới khi đủ mốc **về đích**, rồi *Đích ✓ · đường thưởng*. Thử thách hằng ngày thay bằng *Câu {k}/20* (`#game-count`). |
+| Đích | `#game-goal`, `setup.target` | Ô ở hàng trên lúc chạy: lá cờ với *Đích {đúng}/{mốc}* tới khi đủ mốc **về đích**, rồi *Đích ✓* (đọc lên *Đích ✓ · đường thưởng*). Thử thách hằng ngày thay bằng *Câu {k}/20* (`#game-count`). |
 | Thưởng về đích | `FINISH_BONUS`, `Run.last.finish` | 200 điểm cộng một lần ở câu đúng làm lượt vừa đủ mốc **về đích**; dòng nổi *Về đích! ✓ +200*. |
 | Vạch đích | `gate.finish`, `banner()` | Băng cờ ca rô vẽ ngang hàng cổng của câu vừa đủ mốc **về đích**, rộng hơn mặt đường; xe chạy qua băng. |
 | Đường thưởng | `scene.bonus`, `bonusRoad()`, `--g-bonus` | Mặt đường phủ vàng ấm, dải ô ca rô dọc mỗi mép đường, sau **vạch đích**, tới hết lượt. |

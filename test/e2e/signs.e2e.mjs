@@ -228,10 +228,21 @@ test('a level the bank has too few sign pairs for is disabled and says how many 
   assert.deepEqual(page.errors, []);
 });
 
-test('at 320 px the HUD wraps instead of scrolling sideways', async () => {
+test('at 320 px the HUD wraps instead of scrolling sideways, and a long meaning above the grid shows exactly two lines', async () => {
   const page = await openSigns({ width: 320, height: 700 });
   await page.click('[data-sm-level="1"]');
   assert.deepEqual(await page.evaluate(() => [document.documentElement.scrollWidth, document.querySelector('#sm-mute').getBoundingClientRect().right <= 320]), [320, true]);
+  await page.$eval('.sm-open', (node) => { node.innerHTML = `<p class="sm-open-text">${'Biển báo hiệu cấm các loại xe cơ giới đi vào, trừ xe gắn máy và xe mô tô. '.repeat(3)}</p>`; });
+  const meaning = await page.$eval('.sm-open-text', (el) => {
+    const style = getComputedStyle(el);
+    const clip = el.getBoundingClientRect().bottom - parseFloat(style.borderBottomWidth);
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const tops = [...new Set([...range.getClientRects()].map((r) => Math.round(r.top)))];
+    return { shown: tops.filter((top) => top < clip - 0.5).length, overflow: style.overflowY, more: tops.length > 2 };
+  });
+  assert.equal(meaning.shown, 2, 'two lines show and no part of a third peeks under them');
+  assert.deepEqual([meaning.overflow, meaning.more], ['hidden', true]);
   assert.deepEqual(page.errors, []);
 });
 
