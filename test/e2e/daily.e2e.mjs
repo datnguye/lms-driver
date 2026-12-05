@@ -52,7 +52,7 @@ async function dailyPage(game, { fakeClock = false } = {}) {
 
 const savedDaily = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').daily, KEY);
 
-/** Wait for the first question's board and answer it with a number key pressed twice (steer, then go). */
+/** Wait for the first question's board and judge it Đúng with key 1 pressed twice (steer, then go). */
 async function answerOne(page) {
   await page.waitForSelector('#game-board:not([hidden]) #game-go', { timeout: 20000 });
   await page.keyboard.press('1');
@@ -189,15 +189,17 @@ test("the run plays today's questions, the same for everyone", async () => {
 });
 
 const BANK = B.questions;
-/** On the fake clock, wait for the board, then answer right or wrong by number key twice. */
+/** On the fake clock, wait for the board, then judge the shown option right or wrong by key 1 (Đúng) or 2 (Sai) twice. */
 async function answerOnClock(page, right) {
   const reach = page.waitForSelector('#game-board:not([hidden]) #game-go', { timeout: 60000 });
   await page.clock.runFor(5000);
   await reach;
   const text = await page.textContent('.game-q-text');
-  const options = await page.$$eval('.game-option-text', (nodes) => nodes.map((n) => n.textContent));
-  const q = BANK.find((each) => each.text === text && each.options.join('|') === options.join('|'));
-  const key = String(right ? q.answer : (q.answer % q.options.length) + 1);
+  const option = await page.textContent('.game-shown-text');
+  const image = await page.$eval('.game-q-img', (img) => img.getAttribute('src')).catch(() => '');
+  const q = BANK.find((each) => each.text === text && each.options.includes(option) && (each.image ? image.endsWith(each.image) : !image));
+  const truth = q.options.indexOf(option) + 1 === q.answer ? 1 : 2;
+  const key = String(right ? truth : 3 - truth);
   await page.keyboard.press(key);
   await page.keyboard.press(key);
   await page.waitForSelector('.game-verdict');

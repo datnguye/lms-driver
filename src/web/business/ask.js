@@ -1,10 +1,10 @@
 /** A Google link that asks why a missed question was wrong; `imageUrl` is the picture's absolute URL, or null. */
-export function askGoogleUrl(question, chosen, imageUrl) {
+export function askGoogleUrl(question, chosen, imageUrl, doubted = null) {
   const prompt = [
     `Tôi đang ôn thi lý thuyết bằng lái xe ở Việt Nam và làm sai câu này${imageUrl ? ' (hình kèm theo)' : ''}.`,
     `Câu hỏi: ${question.text}`,
     ...question.options.map((text, i) => `${i + 1}. ${text}`),
-    `${chosen ? `Tôi chọn: ${chosen}` : 'Tôi bỏ trống'}. Đáp án đúng: ${question.answer}.`,
+    `${chosen ? `Tôi chọn: ${chosen}` : doubted ? `Tôi cho rằng đáp án ${doubted} sai` : 'Tôi bỏ trống'}. Đáp án đúng: ${question.answer}.`,
     `Giải thích vì sao đáp án đúng là đúng, vì sao các đáp án còn lại sai, dựa vào ${imageUrl ? 'hình và ' : ''}luật giao thông đường bộ Việt Nam hiện hành (nêu điều khoản), rồi cho một mẹo dễ nhớ.`,
   ].join('\n');
   const q = encodeURIComponent(prompt);

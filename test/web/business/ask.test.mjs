@@ -8,11 +8,12 @@ const CASES = [
   ['no picture opens a search', 1, null, 'https://www.google.com/search', {}, 'câu này.', 'Tôi chọn: 1.', 'dựa vào luật'],
   ['a picture opens Lens with it', 1, IMAGE, 'https://lens.google.com/uploadbyurl', { url: IMAGE }, 'câu này (hình kèm theo).', 'Tôi chọn: 1.', 'dựa vào hình và luật'],
   ['a blank answer says so', undefined, null, 'https://www.google.com/search', {}, 'câu này.', 'Tôi bỏ trống.', 'dựa vào luật'],
+  ['an option judged wrong (Chạy Bằng Lái, Sai) says so', null, null, 'https://www.google.com/search', {}, 'câu này.', 'Tôi cho rằng đáp án 2 sai.', 'dựa vào luật', 2],
 ];
 
-for (const [name, chosen, image, page, params, opening, choice, basis] of CASES) {
+for (const [name, chosen, image, page, params, opening, choice, basis, doubted] of CASES) {
   test(`ask Google: ${name}`, () => {
-    const url = new URL(askGoogleUrl(QUESTION, chosen, image));
+    const url = new URL(askGoogleUrl(QUESTION, chosen, image, doubted));
     const { q, ...rest } = Object.fromEntries(url.searchParams);
     assert.equal(url.origin + url.pathname, page);
     assert.deepEqual(rest, params);

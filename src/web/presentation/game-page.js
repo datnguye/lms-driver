@@ -1,4 +1,4 @@
-import { ITEM_POINTS, LIVES, choose, cruiseDistance, cruisePeak, cruiseSeconds, cruiseSpeed, go, levelOf, multiplier, scrollFactor, startRun, steer, stopRun, tick } from '../business/game.js';
+import { ITEM_POINTS, LIVES, SAID_TRUE, choose, cruiseDistance, cruisePeak, cruiseSeconds, cruiseSpeed, go, levelOf, multiplier, scrollFactor, startRun, steer, stopRun, tick } from '../business/game.js';
 import { JOURNEY, isOpen, mapQuestions, mapsOf, recordMapRun } from '../business/game-maps.js';
 import { gameStats, itemOf, selection, unlocked } from '../business/game-unlocks.js';
 import { LANE, drawScene, fitCanvas, present, readPalette } from './game-art.js';
@@ -17,7 +17,6 @@ const FINISH_MS = 2000;
 const ITEM_TOP = 10;
 const SHAKE_MS = 300;
 const SWIPE = 30;
-const PEEK = 12;
 const ROAD_SPEED = 40;
 const FLAG = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2 4 2 4H5"/></svg>';
 const ITEM_NAMES = { pothole: 'ổ gà', cone: 'nón giao thông', fuel: 'can xăng' };
@@ -98,8 +97,8 @@ const toggle = (id, label, on, hint) => `<label class="game-switch"><input type=
 
 /** Âm thanh and, when the mode offers it, Chờ tôi đọc xong, shared by every run of the module. */
 const switchesHtml = ({ muted, untimed }, readSwitch) => `<div class="game-switches">${toggle('game-sound-pick', 'Âm thanh', !muted)}${readSwitch ? toggle('game-untimed', 'Chờ tôi đọc xong', untimed, 'Không giới hạn thời gian đọc: xe dừng trước vạch tới khi bạn bấm Đi ngay.') : ''}</div>`;
-const KEYS_HELP = `<p class="muted small game-keys"><span class="game-keys-board">Bàn phím: <kbd>←</kbd> <kbd>→</kbd> đổi làn, <kbd>1</kbd>–<kbd>4</kbd> sang làn đáp án, bấm lần nữa hoặc <kbd>Space</kbd> để đi ngay, <kbd>Esc</kbd> tạm dừng, <kbd>M</kbd> âm thanh.</span>
-  <span>Điện thoại: chạm đáp án để sang làn đó, chạm lần nữa hoặc chạm mặt đường để đi ngay; vuốt ngang cũng đổi làn.</span></p>`;
+const KEYS_HELP = `<p class="muted small game-keys"><span class="game-keys-board">Bàn phím: <kbd>←</kbd> <kbd>→</kbd> đổi làn, <kbd>1</kbd> Đúng, <kbd>2</kbd> Sai, bấm lần nữa hoặc <kbd>Space</kbd> để đi ngay, <kbd>Esc</kbd> tạm dừng, <kbd>M</kbd> âm thanh.</span>
+  <span>Điện thoại: chạm Đúng hay Sai để sang làn đó, chạm lần nữa hoặc chạm mặt đường để đi ngay; vuốt ngang cũng đổi làn.</span></p>`;
 
 function startHtml(ctx, m) {
   const game = ctx.progress.game(m);
@@ -112,7 +111,7 @@ function startHtml(ctx, m) {
     <div class="game-hero"><canvas class="game-preview" id="game-canvas" aria-hidden="true"></canvas>
     <div class="game-intro"><h1 id="game-h">${esc(setup.title)}</h1>
       ${setup.topic ? `<p class="game-topic">${esc(setup.topic)}</p>` : ''}
-      <p>Đổi làn để chạy qua cổng của đáp án đúng. Sai mất một mũ bảo hiểm, hết ${LIVES} mũ là hết lượt.${critical}</p>
+      <p>Mỗi câu hiện một đáp án: chạy qua cổng ✓ Đúng nếu đáp án đó đúng, qua cổng ✕ Sai nếu nó sai. Sai mất một mũ bảo hiểm, hết ${LIVES} mũ là hết lượt.${critical}</p>
       <p>Giữa hai câu, đổi làn để né ổ gà và nón giao thông (−${ITEM_POINTS} điểm, chuỗi giảm một bậc) và ăn can xăng (+${ITEM_POINTS}).</p>
       ${setup.best ? `<p class="game-best">Kỷ lục <b>${fmtNumber(setup.best)}</b></p>` : ''}
       <p class="game-goal">${esc(setup.goal)}</p>
@@ -147,7 +146,6 @@ function playHtml(ctx, m) {
     <div class="game-field" id="game-field">
       <canvas id="game-canvas" aria-hidden="true"></canvas>
       <section class="game-board" id="game-board" aria-labelledby="game-qn" hidden></section>
-      <button class="more-below game-more" id="game-more" hidden></button>
       <p class="game-flash" id="game-flash" aria-hidden="true" hidden></p>
       <div class="game-paused" id="game-paused" role="dialog" aria-modal="true" aria-labelledby="game-paused-h" hidden>
         <h2 id="game-paused-h">Đang tạm dừng</h2>
@@ -159,10 +157,13 @@ function playHtml(ctx, m) {
 }
 
 const PICK_HINT = '<span class="game-pick-hint" aria-hidden="true"><span class="touch">Chạm lần nữa để đi</span><span class="keys">Chọn lại hoặc Space để đi</span></span>';
+const GATES = [['✓', 'Đúng'], ['✕', 'Sai']];
 const isPicked = (run, i) => run.phase === 'read' && run.picked === i + 1 && run.lane === i;
 const optionMarks = (run, i) => `${run.lane === i ? ' here' : ''}${isPicked(run, i) ? ' picked' : ''}`;
+/** The lane of the right judgement of the question just answered: the bike's when right, the other when wrong. */
+const truthOf = (last) => (last.right ? last.said : 3 - last.said);
 
-/** The bike's lane and the picked option (in its lane, waiting for a second pick) on the board's options. */
+/** The bike's lane and the picked gate (in its lane, waiting for a second pick) on the board's Đúng and Sai buttons. */
 function markOptions(run) {
   document.querySelectorAll('.game-option').forEach((option, i) => {
     option.classList.toggle('here', i === run.lane);
@@ -172,28 +173,35 @@ function markOptions(run) {
 
 function boardHtml(ctx, m, run, verdict) {
   const q = run.order[run.index];
+  const shown = run.shown[run.index];
   const url = q.image && ctx.imageUrl(ctx.catalog.base, m.bank ?? m.id, q.image);
   const critical = run.criticalFails && q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : '';
-  const options = q.options.map((text, i) => {
+  const gates = GATES.map(([sign, word], i) => {
     const n = i + 1;
-    const mark = verdict && (n === q.answer ? ' right' : n === verdict.chosen ? ' wrong' : '');
-    const said = verdict && (n === q.answer ? '<span class="verdict">✓ Đáp án đúng</span>' : n === verdict.chosen ? '<span class="verdict">✕ Bạn chọn</span>' : '');
-    return `<button class="game-option${optionMarks(run, i)}${mark || ''}" data-option="${n}" ${verdict ? 'aria-disabled="true"' : ''}><span class="key">${n}</span><span class="game-option-text">${esc(text)}</span>${said || PICK_HINT}<span class="game-here">${ICON.motorbike}<span class="sr-only">(làn đang đứng)</span></span></button>`;
+    const mark = verdict && (n === verdict.truth ? ' right' : n === verdict.said ? ' wrong' : '');
+    const note = verdict && (n === verdict.truth ? '<span class="game-gate-note">cổng đúng</span>' : n === verdict.said ? '<span class="game-gate-note">bạn chọn</span>' : '');
+    return `<button class="game-option${optionMarks(run, i)}${mark || ''}" data-option="${n}" ${verdict ? 'aria-disabled="true"' : ''}><span class="key" aria-hidden="true">${sign}</span><span class="game-option-text">${word}</span>${verdict ? note : PICK_HINT}<span class="game-here">${ICON.motorbike}<span class="sr-only">(làn đang đứng)</span></span></button>`;
   }).join('');
   const head = verdict ? `<p class="game-verdict ${verdict.right ? 'ok' : 'bad'}">${esc(verdict.text)}</p>` : `<button id="game-go">${ICON.up}<span class="lbl">Đi ngay</span></button>`;
+  const fix = verdict?.fix ? `<p class="game-shown game-fix"><span class="game-shown-lbl">✓ Đáp án đúng</span> <span class="game-fix-text">${esc(q.options[q.answer - 1])}</span></p>` : '';
   return `<div class="game-board-head"><h2 id="game-qn" tabindex="-1">Câu ${run.index + 1}</h2>${critical}<span class="grow"></span>${head}</div>
-    <p class="game-q-text">${esc(q.text)}</p>
-    ${url ? `<img class="game-q-img" crossorigin="anonymous" src="${url}" alt="Hình minh họa cho câu ${q.id}">` : ''}
-    <div class="game-options" role="group" aria-label="Đáp án">${options}</div>
+    <div class="game-board-text">
+      <p class="game-q-text">${esc(q.text)}</p>
+      ${url ? `<img class="game-q-img" crossorigin="anonymous" src="${url}" alt="Hình minh họa cho câu ${q.id}">` : ''}
+    </div>
+    <div class="game-answer"><p class="game-shown"><span class="game-shown-lbl">Đáp án</span> <span class="game-shown-text">${esc(q.options[shown - 1])}</span></p>${fix}</div>
+    <div class="game-options" role="group" aria-label="Đáp án này đúng hay sai?">${gates}</div>
     ${run.untimed || verdict ? '' : '<div class="game-read" aria-hidden="true"><i id="game-read"></i></div>'}`;
 }
 
 function missedHtml(ctx, m, run) {
-  const items = run.missed.map(({ id, chosen }) => {
+  const items = run.missed.map(({ id, shown, said }) => {
     const q = m.questions.find((question) => question.id === id);
+    const chosen = said === SAID_TRUE ? shown : null;
     const critical = run.criticalFails && q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : '';
-    const ask = askGoogleLink(ctx, m, { question: q, chosen }).replace(' id="ask-google"', '');
-    return `<li class="panel game-miss"><div class="row"><span class="tag">Câu ${q.id}</span>${critical}</div>${questionHtml(ctx, m, q, '')}${optionsHtml(q, chosen, 'review')}${explainHtml(q)}<div class="row">${ask}</div></li>`;
+    const ask = askGoogleLink(ctx, m, { question: q, chosen, doubted: chosen ? null : shown }).replace(' id="ask-google"', '');
+    const judged = `<p class="game-judged">Bảng hiện đáp án ${shown}, bạn chọn <b>${GATES[said - 1].join(' ')}</b>.</p>`;
+    return `<li class="panel game-miss"><div class="row"><span class="tag">Câu ${q.id}</span>${critical}</div>${questionHtml(ctx, m, q, '')}${judged}${optionsHtml(q, chosen, 'review')}${explainHtml(q)}<div class="row">${ask}</div></li>`;
   }).join('');
   return `<section id="game-missed" aria-labelledby="h-missed"><h2 id="h-missed">Vì sao sai?</h2><ol class="game-missed">${items}</ol></section>`;
 }
@@ -202,7 +210,7 @@ const confettiHtml = () => `<div class="game-confetti" aria-hidden="true">${Arra
 
 function overHtml(ctx, m) {
   const { run, result, setup } = state;
-  const weak = run.missed.length ? `<a class="btn" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a>` : '';
+  const weak = run.missed.some((miss) => miss.said === SAID_TRUE) ? `<a class="btn" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a>` : '';
   const before = result.previous ? `<span>trước: ${fmtNumber(result.previous)}</span>` : '';
   const record = !result.best ? '' : `<div class="fact"><b class="${result.isNew ? 'game-record' : ''}">${result.isNew ? '✓ Kỷ lục mới' : fmtNumber(result.best)}</b>${result.isNew ? before : '<span>Kỷ lục</span>'}</div>`;
   const opened = result.opened.length ? `<div class="game-unlocked"><ul class="game-notes">${result.opened.map((name) => `<li>${ICON.spark}<span>Mở khóa: <b>${esc(name)}</b></span></li>`).join('')}</ul><a href="#/m/${m.id}/garage">Gara${ICON.chev}</a></div>` : '';
@@ -273,35 +281,29 @@ function flash(text, kind, now, ms = FLASH_MS) {
   state.flashUntil = now + ms;
 }
 
+/** Bring the right option into view inside its scrolling box: just enough to show its end, never past its start. */
+function scrollToFix(fix) {
+  const [box, area] = [fix.getBoundingClientRect(), fix.parentElement.getBoundingClientRect()];
+  fix.parentElement.scrollTop += Math.max(0, Math.min(box.top - area.top, box.bottom - area.bottom));
+}
+
 function showBoard(verdict) {
   const board = $('game-board');
   const held = document.activeElement;
   const wasHere = !held || held === document.body || held.id === 'game-h' || board.contains(held);
   board.innerHTML = boardHtml(view.ctx, view.m, state.run, verdict);
   board.hidden = false;
-  if (verdict) board.querySelector('.game-option.right')?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-  else board.scrollTop = 0;
+  const fix = board.querySelector('.game-fix');
+  if (fix) scrollToFix(fix);
   if (wasHere) $('game-qn').focus({ preventScroll: true });
   board.querySelector('img')?.decode().then(measureBoard, measureBoard);
   measureBoard();
-}
-
-/** Point at the answers below the bottom of the board on a pointer just under it, while the question waits for an answer; an answer whose top line shows is not below. */
-function markHidden() {
-  const board = $('game-board');
-  const more = $('game-more');
-  const bottom = board.getBoundingClientRect().bottom;
-  const hidden = board.hidden || !$('game-go') ? [] : [...board.querySelectorAll('.game-option')].flatMap((option, i) => (option.getBoundingClientRect().top > bottom - PEEK ? [i + 1] : []));
-  more.hidden = !hidden.length;
-  more.innerHTML = `${ICON.down}Còn đáp án ${hidden.join(', ')} bên dưới`;
-  more.style.top = `${board.offsetTop + board.offsetHeight + 6}px`;
 }
 
 function measureBoard() {
   if (!view?.size) return;
   const board = $('game-board');
   view.boardBottom = board && !board.hidden ? ((board.offsetTop + board.offsetHeight) * view.size.ratio) / view.size.scale : 0;
-  if (board && !board.hidden) markHidden();
 }
 
 function hideBoard() {
@@ -309,7 +311,6 @@ function hideBoard() {
   const inside = board.contains(document.activeElement);
   board.hidden = true;
   board.replaceChildren();
-  $('game-more').hidden = true;
   view.boardBottom = 0;
   if (inside) $('game-h').focus({ preventScroll: true });
 }
@@ -327,26 +328,29 @@ function sparkleX() {
   state.sparks = [1, -1].flatMap((sx) => [1, -1].flatMap((sy) => [10, 20].map((v) => ({ x: 0, y: 0, dx: sx * v, dy: sy * v, life: 1.5 }))));
 }
 
-/** The line of the answer just given, with ` · Mức n` when it took the run up a level. */
+/** The line of the judgement just given, with ` · Mức n` when it took the run up a level; `fix` when the board should show the right option (a wrong option judged Đúng). */
 function verdictOf(run) {
   const { last } = run;
   const up = run.level > levelOf(run.answered - 1) ? ` · Mức ${run.level}` : '';
-  return { chosen: last.chosen, right: last.right, text: `${last.right ? `✓ Đúng +${last.points}` : `✕ Sai, đáp án đúng là ${run.order[run.index].answer}`}${up}` };
+  const isAnswer = last.shown === run.order[run.index].answer;
+  return { said: last.said, truth: truthOf(last), right: last.right, fix: !last.right && !isAnswer, text: `${last.right ? `✓ Đúng +${last.points}` : (isAnswer ? '✕ Sai, đây là đáp án đúng' : '✕ Sai, đáp án này sai')}${up}` };
 }
 
 function answered(prev, run, now) {
   const { ctx, m } = view;
   const { last } = run;
-  ctx.progress.practise(m, last.id, last.chosen);
+  if (last.said === SAID_TRUE) ctx.progress.practise(m, last.id, last.shown);
   state.setup.answered(ctx, m, run);
-  const { text } = verdictOf(run);
+  const { text, fix } = verdictOf(run);
+  const question = run.order[run.index];
+  const right = fix ? `. Đáp án đúng: ${question.options[question.answer - 1]}` : '';
   const lost = run.lives !== null && run.lives < prev.lives && !run.end ? `. ${livesLabel(run.lives)}` : '';
   const levelUp = run.level > prev.level;
   const showLevel = levelUp && last.right && !run.end;
   const times = multiplier(run.streak);
   const combo = times > multiplier(prev.streak) ? `Chuỗi ${run.streak}! ×${times}` : '';
   const home = last.finish > 0;
-  announce(`${text}${lost}${combo ? `. ${combo}` : ''}${home ? `. Về đích! +${last.finish} điểm` : ''}`);
+  announce(`${text}${right}${lost}${combo ? `. ${combo}` : ''}${home ? `. Về đích! +${last.finish} điểm` : ''}`);
   music.effect(last.right ? 'right' : 'wrong');
   if (lost) music.effect('helmet');
   if (combo) music.effect('combo');
@@ -418,7 +422,8 @@ function apply(next) {
   if (next.phase === 'read' && prev.phase === 'cruise') {
     state.readElapsed = 0;
     showBoard(null);
-    announce(`Câu ${next.index + 1}`);
+    const q = next.order[next.index];
+    announce(`Câu ${next.index + 1}. Đáp án: ${q.options[next.shown[next.index] - 1]}. Đúng hay sai?`);
   }
   if (next.phase === 'cruise' && prev.phase === 'result') {
     state.gateY = null;
@@ -430,8 +435,8 @@ function apply(next) {
   }
   if (next.met !== prev.met) meetItems(prev, next, now);
   if (next.phase === 'read' && (next.lane !== prev.lane || next.picked !== prev.picked)) markOptions(next);
-  if (next.phase === 'read' && next.picked !== null && next.picked !== prev.picked) announce(`Đã chọn ${next.picked}. Chọn lại để đi.`);
-  else if (next.lane !== prev.lane && next.phase === prev.phase) announce(`Làn ${next.lane + 1}`);
+  if (next.phase === 'read' && next.picked !== null && next.picked !== prev.picked) announce(`Đã chọn ${GATES[next.picked - 1][1]}. Chọn lại để đi.`);
+  else if (next.lane !== prev.lane && next.phase === prev.phase) announce(`Làn ${next.phase === 'read' ? GATES[next.lane][1] : next.lane + 1}`);
   hud();
   if (next.end && !prev.end) finish(next);
 }
@@ -507,7 +512,7 @@ function frame(now) {
     $('game-score').parentElement.className = 'game-score';
   }
   const question = state.run.phase === 'read' || state.run.phase === 'result' || state.run.phase === 'over' ? state.run.order[state.run.index] : null;
-  const gate = state.gateY === null || !question ? null : { y: state.gateY, lanes, right: state.run.last && state.run.phase !== 'read' ? question.answer : 0, chosen: state.run.phase !== 'read' ? state.run.last?.chosen : 0, finish: state.finish === state.run.index };
+  const gate = state.gateY === null || !question ? null : { y: state.gateY, lanes, right: state.run.last && state.run.phase !== 'read' ? truthOf(state.run.last) : 0, chosen: state.run.phase !== 'read' ? state.run.last?.said : 0, finish: state.finish === state.run.index };
   const ahead = state.run.items.map((item) => ({ kind: item.kind, x: laneMiddle(item.lane, lanes), y: bikeY - aheadOf(state.run, item.due), alpha: reduced ? 1 : Math.min(1, (item.lead - item.due) * 4) }));
   const items = [...ahead, ...state.passing.map((item) => ({ kind: item.kind, x: item.x, y: bikeY + item.y, alpha: 1 }))];
   draw({ scroll: state.scroll, roadWidth: state.roadWidth, lanes, bikeX: state.bikeX, bikeY, gate, sparks: state.sparks, items, bonus: reached(state.run) }, now / 1000);
@@ -618,7 +623,6 @@ function onClick(event) {
   else if (t.id === 'game-stop') { resume(); apply(stopRun(state.run)); }
   else if (t.id === 'game-sound') setMuted(!view.ctx.progress.game(view.m).muted);
   else if (t.id === 'game-go' && !state.paused) apply(go(run));
-  else if (t.id === 'game-more') $('game-board').scrollTo({ top: $('game-board').scrollHeight, behavior: reduceMotion() ? 'auto' : 'smooth' });
   else if (t.id === 'game-to-maps') $('game-maps-title').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth' });
   else if (t.dataset.option && !state.paused) apply(choose(run, Number(t.dataset.option)));
 }
@@ -644,15 +648,15 @@ function onKey(event) {
   if (state.paused && key === 'Tab') { event.preventDefault(); (document.activeElement.id === 'game-resume' ? $('game-stop') : $('game-resume')).focus(); return; }
   if (state.paused) return;
   if (STEER[key]) { event.preventDefault(); apply(steer(state.run, STEER[key])); return; }
-  if (/^[1-4]$/.test(key)) { event.preventDefault(); apply(choose(state.run, Number(key))); return; }
+  if (/^[12]$/.test(key)) { event.preventDefault(); apply(choose(state.run, Number(key))); return; }
   if (key === 'ArrowUp' || (key === ' ' && !event.target.closest?.('button, a'))) { event.preventDefault(); apply(go(state.run)); }
 }
 
 const onHidden = () => { if (document.hidden) pause(); };
 
 let swipeFrom = null;
-const onPointerDown = (event) => { swipeFrom = event.target.closest('.game-board, .game-more, .game-paused') ? null : event.clientX; };
-/** A swipe across the road steers; on a touch screen a tap on the road is Đi ngay once the answer of the bike's lane is picked for this question. */
+const onPointerDown = (event) => { swipeFrom = event.target.closest('.game-board, .game-paused') ? null : event.clientX; };
+/** A swipe across the road steers; on a touch screen a tap on the road is Đi ngay once the gate of the bike's lane is picked for this question. */
 function onPointerUp(event) {
   if (swipeFrom === null || state.paused) return;
   const dx = event.clientX - swipeFrom;
@@ -687,7 +691,6 @@ export function mountGame(ctx, m, render) {
     const field = $('game-field');
     field.addEventListener('pointerdown', onPointerDown);
     field.addEventListener('pointerup', onPointerUp);
-    $('game-board').addEventListener('scroll', markHidden, { passive: true });
     if (state.run.phase === 'read' || state.run.phase === 'result') showBoard(state.run.phase === 'result' ? verdictOf(state.run) : null);
     if (state.paused) { state.paused = false; pause(); }
     if (!state.frame) {

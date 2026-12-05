@@ -24,4 +24,5 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0018](0018-dung-khong-mang.md) | Cài lên màn hình chính và dùng không cần mạng (thu hẹp 0002, 0009) | Chấp nhận |
 | [0019](0019-san-xe-mo-to.md) | Sân xe mô tô: sơ đồ tĩnh có mốc từng bước, không khẩu lệnh (thu hẹp 0012) | Chấp nhận, thay một phần bởi 0020 |
 | [0020](0020-xe-may-chay.md) | Xe máy chạy trên sân xe mô tô theo đường đi mẫu (thay một phần 0019) | Chấp nhận, thu hẹp bởi 0021 |
-| [0021](0021-game-chay-bang-lai.md) | Trò chơi là các trang canvas trong SPA, tự vẽ, nhạc tự soạn, không tài nguyên từ nơi khác | Chấp nhận |
+| [0021](0021-game-chay-bang-lai.md) | Trò chơi là các trang canvas trong SPA, tự vẽ, nhạc tự soạn, không tài nguyên từ nơi khác | Chấp nhận, thay một phần bởi 0022 |
+| [0022](0022-cong-dung-sai.md) | Chạy Bằng Lái hỏi Đúng/Sai về một đáp án, bảng câu hỏi gọn (thay một phần 0021) | Chấp nhận |

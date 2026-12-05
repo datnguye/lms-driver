@@ -419,9 +419,9 @@ function weakLink(m, kind) {
   return `<a class="${kind}" href="#/m/${m.id}/weak">${ICON.target}Ôn lại các câu sai</a>`;
 }
 
-export function askGoogleLink(ctx, m, { question, chosen }) {
+export function askGoogleLink(ctx, m, { question, chosen, doubted = null }) {
   const image = question.image && new URL(ctx.imageUrl(ctx.catalog.base, m.bank ?? m.id, question.image), document.baseURI).href;
-  return `<a class="btn" id="ask-google" href="${esc(askGoogleUrl(question, chosen, image))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai (mở tab mới)">${ICON.spark}Hỏi Google</a>`;
+  return `<a class="btn" id="ask-google" href="${esc(askGoogleUrl(question, chosen, image, doubted))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai (mở tab mới)">${ICON.spark}Hỏi Google</a>`;
 }
 
 export function reviewIndexes(ui, result) {

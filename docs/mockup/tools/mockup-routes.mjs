@@ -95,6 +95,7 @@ export const VIEWS = [
   ['game-board', 'game-board', '', []],
   ['game-combo', 'game-combo', '', []],
   ['game-board-long', 'game-board-long', '', []],
+  ['game-board-fix', 'game-board-fix', '', []],
   ['game-paused', 'game-paused', '', []],
   ['game-over', 'game-over', '', []],
   ['daily-new', 'daily-new', '', []],

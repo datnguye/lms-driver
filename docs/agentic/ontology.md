@@ -57,7 +57,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Xem thêm lần thi | `#history-more`, `HISTORY_PAGE` | Nút dưới **Lịch sử thi** hiện thêm 10 lần thi cũ hơn; chỉ trong lúc ở trang lý thuyết. |
 | Câu hay sai | `weakReport()`, `#/m/<id>/weak` | Câu người học từng sai (chọn sai hoặc bỏ trống) khi thi thử, học chặng hay luyện lại mà chưa thuộc, xếp theo số lần sai. |
 | Thuộc | `mastered` | Một câu có 2 lần trả lời gần nhất (thi hay luyện) đều đúng; rời khỏi **Câu hay sai**. |
-| Luyện lại | `practise()`, `lms:<id>:drill` | Bấm đáp án cho một câu ở **Câu hay sai**, hay trả lời một câu ở **Chạy Bằng Lái** hoặc **Thử thách hằng ngày**; lần trả lời được lưu và tính vào **Thuộc**. |
+| Luyện lại | `practise()`, `lms:<id>:drill` | Bấm đáp án cho một câu ở **Câu hay sai**, hay chọn **Đúng** cho đáp án trên bảng ở **Chạy Bằng Lái** hoặc **Thử thách hằng ngày** (chọn **Sai** không ghi); lần trả lời được lưu và tính vào **Thuộc**. |
 | Lộ trình lấy bằng | `journeyView()`, `#/m/<id>/journey`, `Module.journey` | Các bước từ chọn trường, học, đăng ký thi tới từng phần thi và nhận bằng. |
 | Hạng bằng | `LicenceClass` (`id`, `name`, `group`, `covers`, `age`, `old`, `keywords`), `classes.json` | Một trong 15 hạng giấy phép lái xe; có module cùng `id` thì học được. |
 | Sắp có | hạng không có module | Hạng bằng hiện ở danh mục nhưng chưa có dữ liệu để học. |
@@ -156,18 +156,19 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Quyền riêng tư | `#/privacy` | Trang nói rõ dữ liệu nào ở đâu và ai nhận. |
 | Chia sẻ ảnh kết quả | `shareCard()`, `#share-result`; **Tải ảnh** `#share-download`; **Chia sẻ ảnh** `#share-native` | Ảnh vuông kết quả thi lý thuyết (in địa chỉ trang, không câu hỏi) để tải về hay chia sẻ qua bảng chia sẻ của máy. |
 | Trò chơi | `playHubView()` (`presentation/play-hub.js`), `#/m/<id>/play` | Trang cửa vào mọi trò chơi của module: Chạy Bằng Lái, Thử thách hằng ngày, Ghép biển báo, Sa hình mini, Gara; cũng là {phần} của đường dẫn các trang đó. |
-| Chạy Bằng Lái | `presentation/game-page.js`, `#/m/<id>/game` | Trò chơi luyện phản xạ: con dê cưỡi xe máy pixel đổi làn để chạy qua cổng của đáp án đúng; câu lấy từ bộ câu, câu hay sai ra trước. |
+| Chạy Bằng Lái | `presentation/game-page.js`, `#/m/<id>/game` | Trò chơi luyện phản xạ: con dê cưỡi xe máy pixel đổi làn để chạy qua cổng ✓ Đúng hay ✕ Sai cho một đáp án của câu; câu lấy từ bộ câu, câu hay sai ra trước. |
 | Bản đồ | `MAPS`, `mapsOf()` (`business/game-maps.js`), `#/m/<id>/game/<map>` | Một chặng đường của Chạy Bằng Lái với cảnh riêng, chạy trên câu của một chương (Phố cổ: mọi câu; Cao tốc đêm: câu điểm liệt). |
 | Hành trình | `JOURNEY` (`pho-co`) | Bản đồ Phố cổ, chạy trên mọi câu của module; là `#/m/<id>/game`. |
 | Phố cổ | `pho-co`, `JOURNEY` | Tên bản đồ **Hành trình**: phố có vỉa hè, dãy nhà, cây; gồm câu của mọi chương. Cảnh của mọi lượt Thử thách hằng ngày. |
 | Về đích | `clearTarget()`, `recordMapRun()`, `lms:<id>:game` › `maps` › `cleared` | Một lượt trên bản đồ đúng ít nhất 20 câu (bản đồ nhỏ: 80% số câu); giữ mãi. |
 | Cao tốc đêm | `cao-toc`, `isOpen()` | Bản đồ câu điểm liệt, mở khi đã về đích 3 bản đồ khác. |
-| Lượt chạy | `Run`, `startRun()` / `steer()` / `choose()` / `go()` / `tick()` / `stopRun()` (`business/game.js`) | Một lần chơi từ **Bắt đầu chạy** tới **Hết lượt**: thứ tự câu, làn, mức, điểm, chuỗi, mũ, các câu sai. `choose()` chỉ đánh lái sang làn của đáp án; xe qua vạch khi hết thời gian đọc hay **Đi ngay**. Không lưu. |
-| Bảng câu hỏi | `.game-board` | Khung HTML trên đường với nội dung, hình và đáp án nguyên văn của câu đang chạy tới, mỗi đáp án là một nút. |
-| Cổng đáp án | `Run.lanes` | Cổng ngang đường mang số một đáp án; đường có một làn cho mỗi đáp án; chạy qua cổng là chọn đáp án đó. |
-| Thời gian đọc | `readSeconds(question, level)` | Số giây từ lúc bảng câu hỏi hiện tới lúc xe qua vạch cổng, theo độ dài câu và mức. |
-| Đi ngay | `go()`, `#game-go` | Cho xe qua vạch cổng ngay ở làn đang đứng (nút, `Space`, `↑`, chọn lại đáp án vừa chọn khi xe vẫn ở làn đó, hay chạm mặt đường trên màn hình cảm ứng khi đáp án đã chọn ở câu này là đáp án của làn xe đang đứng; lần đầu chọn một đáp án chỉ đánh lái, đổi làn bỏ đáp án đã chọn); còn thời gian đọc thì được thưởng đi sớm. |
-| Đáp án đã chọn | `Run.picked`, `.game-option.picked` | Đáp án vừa chọn ở câu đang chạy tới, xe đã ở làn của nó (`steer()` bỏ nó): viền nổi nhấp nháy và *Chạm lần nữa để đi* / *Chọn lại hoặc Space để đi*; đọc *Đã chọn {n}. Chọn lại để đi.* |
+| Lượt chạy | `Run`, `startRun()` / `steer()` / `choose()` / `go()` / `tick()` / `stopRun()` (`business/game.js`) | Một lần chơi từ **Bắt đầu chạy** tới **Hết lượt**: thứ tự câu, đáp án trên bảng của mỗi câu, làn, mức, điểm, chuỗi, mũ, các câu sai. `choose()` chỉ đánh lái sang làn của cổng **Đúng** hay **Sai**; xe qua vạch khi hết thời gian đọc hay **Đi ngay**. Không lưu. |
+| Bảng câu hỏi | `.game-board` | Khung HTML trên đường với nội dung, hình và **đáp án trên bảng** nguyên văn của câu đang chạy tới (phần chữ cuộn khi thật dài), rồi hai nút **Đúng** và **Sai** luôn ở đáy bảng. |
+| Đáp án trên bảng | `Run.shown`, `.game-shown` | Một đáp án của câu, rút lúc bắt đầu lượt: đáp án đúng một nửa số lần, còn lại một đáp án sai; người học phán nó đúng hay sai. |
+| Cổng Đúng/Sai | `Run.lanes`, `SAID_TRUE`, `.game-option` | Hai cổng ngang đường lúc đọc câu: làn trái mang ✓ (**Đúng**), làn phải mang ✕ (**Sai**); chạy qua cổng là phán đáp án trên bảng. Chọn **Đúng** là chọn đáp án đó (ghi **luyện lại**); chọn **Sai** không chọn đáp án nào. |
+| Thời gian đọc | `readSeconds(question, shown, level)` | Số giây từ lúc bảng câu hỏi hiện tới lúc xe qua vạch cổng, theo độ dài nội dung và đáp án trên bảng, và mức. |
+| Đi ngay | `go()`, `#game-go` | Cho xe qua vạch cổng ngay ở làn đang đứng (nút, `Space`, `↑`, bấm lại **Đúng** hay **Sai** vừa bấm khi xe vẫn ở làn đó, hay chạm mặt đường trên màn hình cảm ứng khi cổng đã chọn ở câu này là cổng của làn xe đang đứng; lần đầu bấm chỉ đánh lái, đổi làn bỏ cổng đã chọn); còn thời gian đọc thì được thưởng đi sớm. |
+| Cổng đã chọn | `Run.picked`, `.game-option.picked` | Nút **Đúng** hay **Sai** vừa bấm ở câu đang chạy tới, xe đã ở làn của nó (`steer()` bỏ nó): viền nổi nhấp nháy và *Chạm lần nữa để đi* / *Chọn lại hoặc Space để đi*; đọc *Đã chọn Đúng. Chọn lại để đi.* |
 | Chờ tôi đọc xong | `lms:<id>:game` › `untimed` | Công tắc bỏ thời gian đọc ở Chạy Bằng Lái: xe dừng trước vạch tới khi người học **Đi ngay**. Không có ở Thử thách hằng ngày. |
 | Mức | `levelOf(answered)`; `PAIRS`, `levels()`; `rideSpeeds()` | Độ khó của một trò chơi. Chạy Bằng Lái: 1 tới 10, lên một mức sau mỗi 5 câu của lượt; mức cao thì đường nhanh hơn (tới 1,6 lần), đoạn giữa hai câu ngắn hơn, thời gian đọc ngắn hơn chút (tới 85%), nhạc nhanh hơn. Ghép biển báo: mức 1, 2, 3 là 6, 8, 10 cặp. Sa hình mini: *Chậm*, *Vừa*, *Nhanh* là ba tốc độ xe (ghi kèm km/h); mức nào cũng lái được hết cỡ. |
 | Lên mức | `[data-sm-level]` (mức sau) | Nút chính khi xong một ván Ghép biển báo: chơi ngay mức sau (*Lên mức {n}*), khi mức đó đủ cặp. |
@@ -233,3 +234,4 @@ Từ đã rời bộ từ vựng. `check` giữ chúng khỏi `src/` và `docs/m
 | Điểm chuẩn | Mốc căn |
 | Thẻ hướng dẫn bài | Thẻ bài |
 | Vào hạng B | (cả thẻ module là link) |
+| Cổng đáp án | Cổng Đúng/Sai |

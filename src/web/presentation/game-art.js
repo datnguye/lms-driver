@@ -1,4 +1,4 @@
-/** Chạy Bằng Lái pixel art, drawn in code on a low-resolution canvas: the map's road and roadsides (`theme`), the answer gates and the rider (`rider`). */
+/** Chạy Bằng Lái pixel art, drawn in code on a low-resolution canvas: the map's road and roadsides (`theme`), the Đúng/Sai gates and the rider (`rider`). */
 
 /** Width of one lane in low-resolution pixels; the road is `lanes × LANE` wide. */
 export const LANE = 28;
@@ -14,20 +14,18 @@ export function readPalette(element) {
   return Object.fromEntries(PALETTE_VARS.map((name) => [name, style.getPropertyValue(`--g-${name}`).trim()]));
 }
 
-const DIGITS = {
-  1: ['.#.', '##.', '.#.', '.#.', '###'],
-  2: ['##.', '..#', '.#.', '#..', '###'],
-  3: ['##.', '..#', '.#.', '..#', '##.'],
-  4: ['#.#', '#.#', '###', '..#', '..#'],
+const MARKS = {
+  1: ['....#', '...#.', '#.#..', '.#...', '.....'],
+  2: ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
 };
 
-function digit(g, n, x, y) {
-  DIGITS[n].forEach((row, dy) => {
-    for (let dx = 0; dx < 3; dx += 1) if (row[dx] === '#') g.fillRect(x + dx, y + dy, 1, 1);
+function mark(g, n, x, y) {
+  MARKS[n].forEach((row, dy) => {
+    for (let dx = 0; dx < 5; dx += 1) if (row[dx] === '#') g.fillRect(x + dx, y + dy, 1, 1);
   });
 }
 
-/** A row of answer gates across the road at height `y`: one per lane, numbered 1… from the left; after the answer the right gate turns `ok` and a wrong choice `bad`. */
+/** The Đúng/Sai gates across the road at height `y`: ✓ in the left lane, ✕ in the right; after the answer the right gate turns `ok` and a wrong choice `bad`. */
 function gates(g, palette, gate, left, width) {
   const laneWidth = width / gate.lanes;
   const y = Math.round(gate.y);
@@ -43,7 +41,7 @@ function gates(g, palette, gate, left, width) {
     g.fillStyle = palette[plate];
     g.fillRect(cx - 4, y - 9, 9, 9);
     g.fillStyle = palette['gate-ink'];
-    digit(g, n, cx - 1, y - 7);
+    mark(g, n, cx - 2, y - 7);
   }
   g.fillStyle = palette.post;
   g.fillRect(Math.round(left + width) - 2, y - 6, 2, 8);

@@ -36,7 +36,7 @@ export function playHubView(ctx, m) {
   return `<h1>Trò chơi</h1>
     <p class="muted">Ôn lý thuyết mà không thấy như đang ôn. Câu trả lời ở Chạy Bằng Lái và Thử thách hằng ngày vẫn tính vào Câu hay sai, nên chơi cũng là học.</p>
     <div class="play-grid">
-      ${card({ id: 'game', href: `#/m/${m.id}/game`, icon: ICON.motorbike, title: 'Chạy Bằng Lái', text: 'Đổi làn để chọn đáp án, câu hay sai ra trước.', state: game.best ? `Kỷ lục <b>${fmtNumber(game.best)}</b> điểm` : 'Chưa chạy lượt nào', art: spriteHtml('side', look, 'play-art') })}
+      ${card({ id: 'game', href: `#/m/${m.id}/game`, icon: ICON.motorbike, title: 'Chạy Bằng Lái', text: 'Đáp án này đúng hay sai? Đổi làn để trả lời, câu hay sai ra trước.', state: game.best ? `Kỷ lục <b>${fmtNumber(game.best)}</b> điểm` : 'Chưa chạy lượt nào', art: spriteHtml('side', look, 'play-art') })}
       ${card({ id: 'daily', href: `#/m/${m.id}/daily`, icon: ICON.calendar, title: 'Thử thách hằng ngày', text: '20 câu, ai cũng như ai, mỗi ngày tính điểm một lần.', state: dailyState(game.daily, ctx.progress.today()) })}
       ${levels(signPairs(m.questions)).length ? card({ id: 'signs', href: `#/m/${m.id}/signs`, icon: ICON.grid, title: 'Ghép biển báo', text: 'Lật thẻ, ghép biển báo với ý nghĩa của nó.', state: signsState(game.signs) }) : ''}
       ${rideExercises(m.course).length ? card({ id: 'ride', href: `#/m/${m.id}/ride`, icon: ICON.wheel, title: 'Sa hình mini', text: 'Lái theo đường mẫu của bài sa hình; chạm vạch bị trừ điểm như thi thật.', state: ride === null ? 'Chưa chạy lần nào' : `Kỷ lục <b>${ride}</b>/100 điểm` }) : ''}
