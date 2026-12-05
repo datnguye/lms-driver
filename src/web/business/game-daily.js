@@ -4,6 +4,11 @@ import { seeded, shuffle } from './random.js';
 /** Thử thách hằng ngày as pure functions: the day's questions (the same for everyone on a module and local date), one scored attempt a day, the streak of days in a row. Dates are `YYYY-MM-DD` from `progress.today()`. */
 
 export const DAILY_QUESTIONS = 20;
+/** Right answers out of 20 that earn the confetti at the end of the day's run. */
+export const DAILY_CHEER = 16;
+
+/** A daily run ends in confetti when it answered every question with at least 16 right. */
+export const dailyCheers = ({ end, right }) => end === 'done' && right >= DAILY_CHEER;
 
 /** The chapters `rule` draws from, in its order; every chapter of the module when it has no published draw. */
 function chaptersOf(module, rule) {

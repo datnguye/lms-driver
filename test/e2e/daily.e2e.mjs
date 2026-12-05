@@ -34,13 +34,14 @@ after(async () => {
   server.kill();
 });
 
-async function dailyPage(game) {
+async function dailyPage(game, { fakeClock = false } = {}) {
   const context = await browser.newContext();
   await context.route('**/config.json', (route) => route.fulfill({ json: { data: 'lms-data/', site: 'thibanglai.datnguye.me', ads: ADS } }));
   await context.route(/googlesyndication|doubleclick|google\.com/, (route) => route.abort());
-  await context.addInitScript(`{ const T = ${NOW}; const R = Date; globalThis.Date = class extends R { constructor(...a) { super(...(a.length ? a : [T + (R.now() - START)])); } static now() { return T + (R.now() - START); } }; var START = R.now(); }`);
+  if (!fakeClock) await context.addInitScript(`{ const T = ${NOW}; const R = Date; globalThis.Date = class extends R { constructor(...a) { super(...(a.length ? a : [T + (R.now() - START)])); } static now() { return T + (R.now() - START); } }; var START = R.now(); }`);
   if (game) await context.addInitScript(([key, value]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, value); }, [KEY, JSON.stringify(game)]);
   const page = await context.newPage();
+  if (fakeClock) await page.clock.install({ time: NOW });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${URL}#/m/b/daily`);
@@ -72,6 +73,7 @@ test('a new day: the challenge page with no ads and no consent bar even with ads
   assert.match(await page.textContent('h1'), /Thử thách hằng ngày/);
   assert.match(await page.textContent('#h-daily'), /Hôm nay chưa chạy/);
   assert.ok(await page.isVisible('#daily-start'));
+  assert.match(await page.textContent('.daily-card'), /Đã trả lời câu đầu là ngày được tính, kể cả khi rời trang giữa chừng\./);
   assert.equal(await page.locator('.consent-bar, ins.adsbygoogle').count(), 0);
   assert.deepEqual(page.errors, []);
   await page.context().close();
@@ -132,9 +134,14 @@ test('the scored run ends with its score on the day; a replay after it changes n
   await page.click('#daily-start');
   await page.waitForSelector('.game-play');
   assert.equal(await page.locator('#game-lives').count(), 0, 'the daily has no helmets: every question is run');
+  assert.equal(await page.locator('#game-goal').count(), 0, 'no goal flag');
+  assert.equal(await page.textContent('#game-count'), 'Câu 1/20');
   await answerOne(page);
+  await page.waitForFunction(() => document.getElementById('game-count').textContent === 'Câu 2/20', null, { timeout: 10000 });
   await stopRun(page);
-  assert.match(await page.textContent('.game-facts'), /Đúng [01]\/20/);
+  assert.equal(await page.textContent('#game-h'), 'Đã dừng');
+  assert.equal(await page.locator('.game-confetti').count(), 0);
+  assert.match(await page.textContent('.game-facts'), /[01]\/20câu đúng/);
   assert.match(await page.textContent('.game-notes'), /✓ Đã tính điểm hôm nay · Chuỗi 1 ngày/);
   assert.ok(await page.isVisible('#daily-share'));
   const scored = await savedDaily(page);
@@ -177,6 +184,46 @@ test("the run plays today's questions, the same for everyone", async () => {
   const page = await dailyPage();
   await page.click('#daily-start');
   await page.waitForFunction((texts) => texts.some((text) => document.body.innerText.includes(text)), TODAY_TEXTS, { timeout: 15000 });
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
+const BANK = B.questions;
+/** On the fake clock, wait for the board, then answer right or wrong by number key twice. */
+async function answerOnClock(page, right) {
+  const reach = page.waitForSelector('#game-board:not([hidden]) #game-go', { timeout: 60000 });
+  await page.clock.runFor(5000);
+  await reach;
+  const text = await page.textContent('.game-q-text');
+  const options = await page.$$eval('.game-option-text', (nodes) => nodes.map((n) => n.textContent));
+  const q = BANK.find((each) => each.text === text && each.options.join('|') === options.join('|'));
+  const key = String(right ? q.answer : (q.answer % q.options.length) + 1);
+  await page.keyboard.press(key);
+  await page.keyboard.press(key);
+  await page.waitForSelector('.game-verdict');
+}
+
+/** Run the whole day: the first `right` answers right, the rest wrong; wait for the end screen. */
+async function runDay(page, right) {
+  await page.waitForSelector('.game-play');
+  for (let i = 0; i < 20; i += 1) await answerOnClock(page, i < right);
+  await page.clock.runFor(3000);
+  await page.waitForSelector('#game-again');
+}
+
+test('all 20 answered ends as Xong 20 câu: confetti from 16 right, none under', async () => {
+  const page = await dailyPage(undefined, { fakeClock: true });
+  await page.click('#daily-start');
+  await runDay(page, 15);
+  assert.equal(await page.textContent('#game-h'), 'Xong 20 câu');
+  assert.equal(await page.locator('.game-confetti').count(), 0);
+  assert.match(await page.textContent('.game-facts'), /15\/20câu đúng/);
+  if (process.env.GAME_SHOTS) await page.screenshot({ path: path.join(process.env.GAME_SHOTS, 'daily-end-15.png') });
+  await page.click('#game-again');
+  await runDay(page, 16);
+  assert.equal(await page.textContent('#game-h'), 'Xong 20 câu');
+  assert.equal(await page.locator('.game-confetti').count(), 1);
+  assert.match(await page.textContent('.game-facts'), /16\/20câu đúng/);
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });

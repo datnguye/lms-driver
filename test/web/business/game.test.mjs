@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ITEM_LEAD, ITEM_POINTS, LIVES, MAX_LEVEL, choose, cruiseSeconds, go, levelOf, multiplier, readSeconds, scrollFactor, startRun, steer, stopRun, tick } from '../../../src/web/business/game.js';
+import { FINISH_BONUS, ITEM_LEAD, ITEM_POINTS, LIVES, MAX_LEVEL, choose, cruiseDistance, cruisePeak, cruiseSeconds, cruiseSpeed, go, levelOf, multiplier, readSeconds, scrollFactor, startRun, steer, stopRun, streakAfterHit, tick } from '../../../src/web/business/game.js';
 import { seeded } from '../../helpers.mjs';
 
 const RESULT = 1.5;
@@ -51,6 +51,31 @@ for (const [level, cruise, scroll] of [[1, 3, 1], [4, 2.5, 1.2], [10, 1.5, 1.6]]
 
 test('cruising never drops under 1.5 s', () => assert.equal(cruiseSeconds(20), 1.5));
 
+test('the cruise eases from ×1 to its peak mid-cruise and back, and its distance is the integral of its speed', () => {
+  for (const [elapsed, speed] of [[0, 1], [1.5, 3], [3, 1], [0.75, 2]]) close(cruiseSpeed(elapsed, 3, 3), speed);
+  close(cruiseDistance(0, 3, 3), 0);
+  close(cruiseDistance(3, 3, 3), 6);
+  close(cruiseDistance(1.5, 3, 1), 1.5);
+  const steps = 3000;
+  let sum = 0;
+  for (let i = 0; i < steps * ITEM_LEAD; i += 1) sum += cruiseSpeed(((i + 0.5) * 3) / steps, 3, 2.5) * (3 / steps);
+  assert.ok(Math.abs(sum - cruiseDistance(3 * ITEM_LEAD, 3, 2.5)) < 1e-3);
+});
+
+for (const [name, distance, seconds, peak] of [['a short road peaks ×2', 1, 3, 2], ['a tall road peaks ×4', 100, 1.5, 4]]) {
+  test(`cruisePeak: ${name}`, () => assert.equal(cruisePeak(distance, seconds), peak));
+}
+
+test('cruisePeak: in between, the road covers the distance exactly while the item comes', () => {
+  const peak = cruisePeak(5, 3);
+  assert.ok(peak > 2 && peak < 4);
+  close(cruiseDistance(3, 3, peak) - cruiseDistance(3 - 3 * ITEM_LEAD, 3, peak), 5);
+});
+
+for (const [streak, after] of [[0, 0], [2, 0], [3, 0], [5, 0], [6, 3], [9, 3]]) {
+  test(`hitting an obstacle on a streak of ${streak} leaves ${after}: the multiplier one step down`, () => assert.equal(streakAfterHit(streak), after));
+}
+
 for (const [streak, times] of [[0, 1], [1, 1], [2, 1], [3, 2], [5, 2], [6, 3], [10, 3]]) {
   test(`multiplier(${streak}) is ×${times}`, () => assert.equal(multiplier(streak), times));
 }
@@ -77,13 +102,15 @@ test('startRun: three lanes, the middle one, three helmets, cruising toward the 
   const r = run();
   assert.deepEqual({ ...r, order: undefined, plan: undefined }, {
     order: undefined, plan: undefined, items: [], met: null, index: 0, phase: 'cruise', clock: 3, read: readSeconds(r.order[0], 1), lane: 1, picked: null, lanes: 3, level: 1, lives: LIVES, score: 0, streak: 0, bestStreak: 0,
-    answered: 0, right: 0, missed: [], last: null, end: null, untimed: false, criticalFails: true,
+    answered: 0, right: 0, missed: [], last: null, end: null, untimed: false, criticalFails: true, target: null,
   });
   assert.equal(run({ untimed: true }).read, Infinity);
 });
 
-test('steer keeps the lane on the road', () => {
+test('steer keeps the lane on the road and forgets the picked option', () => {
   const r = run();
+  const picked = choose(toRead(r), 1);
+  assert.deepEqual([picked.picked, steer(picked, 1).picked], [1, null]);
   assert.equal(steer(r, -1).lane, 0);
   assert.equal(steer(steer(r, -1), -1).lane, 0);
   assert.equal(steer(steer(r, 1), 1).lane, 2);
@@ -118,7 +145,7 @@ test('tick moves cruise → read → result → cruise on time, and the clock co
 test('when the reading time runs out the lane the bike is in is the answer, with no early bonus', () => {
   const reading = toRead(run());
   const timedOut = tick(steer(reading, -1), reading.read + 5);
-  assert.deepEqual(timedOut.last, { id: 1, chosen: 1, right: true, points: 100, critical: false });
+  assert.deepEqual(timedOut.last, { id: 1, chosen: 1, right: true, points: 100, critical: false, finish: 0 });
 });
 
 test('untimed: the bike waits before the gate until the learner goes, and earns no early bonus', () => {
@@ -242,42 +269,66 @@ const POTHOLE = always(0);
 const CONE = always(0.5);
 const FUEL = always(0.7);
 
+test('reaching the target adds a one-off finish bonus to the score, not to the answer points', () => {
+  let r = road(always(0.99), { untimed: true, target: 2 });
+  r = answerWith(r, 2);
+  assert.deepEqual([r.last.finish, r.score], [0, 100]);
+  r = answerWith(r, 2);
+  assert.deepEqual([r.last.finish, r.last.points, r.score], [FINISH_BONUS, 100, 400]);
+  r = answerWith(r, 1);
+  r = answerWith(r, 2);
+  assert.equal(r.last.finish, 0, 'once a run');
+  assert.equal(answerWith(road(always(0.99), { untimed: true }), 2).last.finish, 0, 'no target, no bonus');
+});
+
 test('items: none on the first cruise, none at all under Chờ tôi đọc xong, and none for a cruise whose draw misses', () => {
   assert.deepEqual(road(POTHOLE).items, []);
   assert.deepEqual(toCruise(road(POTHOLE, { untimed: true })).items, []);
   assert.deepEqual(toCruise(road(always(0.75))).items, []);
 });
 
-for (const [name, random, kind, lane] of [['ổ gà', POTHOLE, 'pothole', 0], ['nón giao thông', CONE, 'cone', 1], ['can xăng', FUEL, 'fuel', 2]]) {
+const AIMED = always(0.5);
+const BESIDE = always(0.7);
+
+for (const [name, random, kind, lane, aimed] of [['ổ gà', POTHOLE, 'pothole', 1, true], ['nón giao thông', CONE, 'cone', 1, true], ['can xăng', FUEL, 'fuel', 0, false]]) {
   test(`items: a ${name} appears in lane ${lane + 1} as the cruise starts, ${ITEM_LEAD * 100}% of the cruise ahead of the bike`, () => {
     const cruising = toCruise(road(random));
-    assert.deepEqual(cruising.items, [{ kind, lane, due: cruiseSeconds(1) * ITEM_LEAD, lead: cruiseSeconds(1) * ITEM_LEAD }]);
+    assert.deepEqual(cruising.items, [{ kind, lane, due: cruiseSeconds(1) * ITEM_LEAD, lead: cruiseSeconds(1) * ITEM_LEAD, aimed }]);
   });
 }
 
-test('items: the lead time shrinks with the level, never under a second', () => {
-  for (const level of [1, 5, 10]) assert.ok(cruiseSeconds(level) * ITEM_LEAD >= 1, `level ${level}`);
+test('items: the first item comes in the bike\'s lane three times in five, else in another lane', () => {
+  for (const [bike, random, lane] of [[0, AIMED, 0], [2, AIMED, 2], [0, BESIDE, 2], [2, BESIDE, 1]]) {
+    const reading = toRead(road(random));
+    const answered = pick(reading, bike + 1);
+    assert.equal(tick(answered, answered.clock).items[0].lane, lane, `bike in lane ${bike + 1}`);
+  }
+});
+
+test('items: warned at least 2.25 s ahead at level 1 and 1.1 s at level 10', () => {
+  assert.ok(cruiseSeconds(1) * ITEM_LEAD >= 2.25);
+  assert.ok(cruiseSeconds(10) * ITEM_LEAD >= 1.1);
 });
 
 test('items: from level 3 a second item may come, never in the first one\'s lane, so a lane stays free', () => {
   let r = road(POTHOLE);
   for (let i = 0; i < 10; i += 1) r = toCruise(r);
   assert.equal(r.level, 3);
-  assert.deepEqual(r.items.map(({ kind, lane }) => [kind, lane]), [['pothole', 0], ['pothole', 1]]);
+  assert.deepEqual(r.items.map(({ kind, lane }) => [kind, lane]), [['pothole', 1], ['pothole', 2]]);
   let single = road(always(0.6));
   for (let i = 0; i < 10; i += 1) single = toCruise(single);
-  assert.deepEqual(single.items.map(({ kind, lane }) => [kind, lane]), [['cone', 1]]);
+  assert.deepEqual(single.items.map(({ kind, lane }) => [kind, lane]), [['cone', 0]]);
 });
 
 /** The run cruising toward the item `random` draws, after one right answer, the bike in `lane`. */
 const facing = (random, lane) => steer(steer(toCruise(road(random)), -2), lane);
 
-for (const [name, random, lane, points, streak] of [
-  ['hitting an ổ gà costs 50 and the streak', POTHOLE, 0, -ITEM_POINTS, 0],
-  ['hitting a nón giao thông costs 50 and the streak', CONE, 1, -ITEM_POINTS, 0],
-  ['picking up can xăng earns 50 and keeps the streak', FUEL, 2, ITEM_POINTS, 1],
-  ['dodging an ổ gà changes nothing', POTHOLE, 2, 0, 1],
-  ['passing can xăng by changes nothing', FUEL, 0, 0, 1],
+for (const [name, random, lane, points, streak, dodged] of [
+  ['hitting an ổ gà costs 50 and a step of the streak', POTHOLE, 1, -ITEM_POINTS, 0, false],
+  ['hitting a nón giao thông costs 50 and a step of the streak', CONE, 1, -ITEM_POINTS, 0, false],
+  ['picking up can xăng earns 50 and keeps the streak', FUEL, 0, ITEM_POINTS, 1, false],
+  ['dodging an ổ gà that came in the bike\'s lane changes nothing', POTHOLE, 2, 0, 1, true],
+  ['passing can xăng by in another lane changes nothing and is no dodge', FUEL, 2, 0, 1, false],
 ]) {
   test(`items: ${name}`, () => {
     const r = facing(random, lane);
@@ -285,14 +336,20 @@ for (const [name, random, lane, points, streak] of [
     const before = tick(r, due - 0.01);
     assert.deepEqual([before.met, before.items.length, before.score], [null, 1, r.score]);
     const after = tick(before, 0.02);
-    assert.deepEqual(after.met, { items: [{ kind, lane: r.items[0].lane, hit: points !== 0 }], points });
+    assert.deepEqual(after.met, { items: [{ kind, lane: r.items[0].lane, hit: points !== 0, dodged }], points });
     assert.deepEqual([after.items, after.score, after.streak, after.phase], [[], r.score + points, streak, 'cruise']);
     assert.equal(after.bestStreak, 1);
   });
 }
 
+test('items: a hit on ×3 drops the streak to ×2', () => {
+  const r = { ...facing(POTHOLE, 1), streak: 7 };
+  const met = tick(r, r.items[0].due);
+  assert.deepEqual([met.streak, multiplier(met.streak), met.bestStreak], [3, 2, 1]);
+});
+
 test('items: a hit never takes the score below 0, and a long tick meets every item before the question', () => {
-  const r = { ...facing(POTHOLE, 0), score: 20 };
+  const r = { ...facing(POTHOLE, 1), score: 20 };
   const met = tick(r, r.clock);
   assert.deepEqual([met.score, met.met.points, met.phase, met.items], [0, -20, 'read', []]);
 });

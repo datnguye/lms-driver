@@ -1,6 +1,6 @@
 /* Chạy Bằng Lái: the start screen, the run and the end screen. The --g-* colours paint the canvas (read by game-art.js). */
-:root, [data-theme="dark"] { --g-gate: #f2c14e; --g-gate-ink: #1e1715; --g-post: #e9e1d4; --g-ok: #7fd18e; --g-bad: #ff8a65; --g-spark: #ffe680; --g-bonus: rgb(242 193 78 / .14); }
-[data-theme="light"] { --g-gate: #f2c14e; --g-gate-ink: #1e1715; --g-post: #fbf6ee; --g-ok: #3f9a52; --g-bad: #d4542a; --g-spark: #fff3a0; --g-bonus: rgb(242 193 78 / .2); }
+:root, [data-theme="dark"] { --g-gate: #f2c14e; --g-gate-ink: #1e1715; --g-post: #e9e1d4; --g-ok: #7fd18e; --g-bad: #ff8a65; --g-spark: #ffe680; --g-bonus: rgb(255 190 50 / .26); }
+[data-theme="light"] { --g-gate: #f2c14e; --g-gate-ink: #1e1715; --g-post: #fbf6ee; --g-ok: #3f9a52; --g-bad: #d4542a; --g-spark: #fff3a0; --g-bonus: rgb(255 176 20 / .3); }
 
 .game canvas { display: block; image-rendering: pixelated; }
 .game kbd { font: inherit; font-size: .85em; border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 4px; }
@@ -73,6 +73,7 @@ body:has(.game-play) .page-tail { display: none; }
 .game-read i { display: block; height: 100%; background: var(--accent-fill); transform-origin: left; }
 .game-flash { position: absolute; left: 50%; bottom: 26%; transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: 999px; background: var(--panel); border: 2px solid var(--line-strong); font-weight: 800; white-space: nowrap; pointer-events: none; }
 .game-flash.level, .game-flash.combo { border-color: var(--accent); color: var(--accent); font-size: 1.2rem; }
+.game-flash.finish { font-size: 1.5rem; padding: 8px 20px; border-width: 3px; bottom: 3%; }
 .game-paused { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 4px; padding: 16px; background: color-mix(in srgb, var(--bg) 88%, transparent); }
 .game-paused[hidden], .game-board[hidden], .game-flash[hidden] { display: none; }
 .game-paused .row { justify-content: center; }
@@ -153,15 +154,28 @@ a.game-map:hover { border-color: var(--line-strong); }
   .game-options { gap: 4px; }
   .game-option { padding: 4px 8px; font-size: .875rem; gap: 8px; }
   .game-option .key { width: 22px; height: 22px; }
-  .game-hud { flex-wrap: nowrap; gap: 4px; }
-  .game-hud .game-lives { gap: 2px; }
-  .game-lives .icon { width: 18px; height: 18px; }
-  .game-goal-hud .icon { width: 16px; height: 16px; }
+  .game-hud { flex-wrap: nowrap; }
+  .game-hud .game-lives { gap: 1px; }
+  .game-lives .icon { width: 16px; height: 16px; }
+  .game-goal-hud .icon { width: 14px; height: 14px; }
   .game-hud .lbl-sm { display: none; }
   .ride-hud .btn-sm .lbl, .game-goal-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (max-width: 640px) { .crumbs:has(a[href$="/play"]) { white-space: normal; } }
-@media (max-width: 420px) { .game-hud { flex-wrap: wrap; row-gap: 4px; } }
+@media (max-width: 520px) {
+  .game-hud { gap: 4px; min-height: 44px; }
+  .game-hud p { gap: 3px; font-size: .9rem; }
+  .game-hud button { min-width: 44px; padding: 0; justify-content: center; }
+  .game-score b { font-size: 1.1rem; }
+}
+@media (max-width: 360px) {
+  main:has(> .game-play) { padding-inline: 8px; }
+  .game-hud { display: grid; grid-template-columns: auto auto auto 1fr 44px 44px; grid-template-rows: 22px 22px; column-gap: 4px; row-gap: 0; }
+  .game-hud > * { grid-row: 1 / 3; }
+  .game-hud > .game-lives { grid-column: 2; grid-row: 1; }
+  .game-hud > .game-level { grid-column: 2; grid-row: 2; font-size: .85rem; }
+  .game-hud:not(:has(.game-lives)) > .game-level { grid-row: 1 / 3; }
+}
 @media (max-width: 360px) {
   .game-board-head { flex-wrap: nowrap; }
   .game-board-head .tag { white-space: nowrap; }

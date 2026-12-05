@@ -5,6 +5,7 @@ export const LANE = 28;
 /** The low-resolution width the scene aims for; the page scales it up by a whole number. */
 const TARGET_WIDTH = 150;
 
+const BANNER_OVERHANG = 6;
 const PALETTE_VARS = ['gate', 'gate-ink', 'post', 'ok', 'bad', 'spark', 'bonus'];
 
 /** The gate and spark colours from the `--g-*` custom properties of `element` (dark or light with the page theme). */
@@ -48,16 +49,30 @@ function gates(g, palette, gate, left, width) {
   g.fillRect(Math.round(left + width) - 2, y - 6, 2, 8);
 }
 
-/** The checkered Về đích banner over the gates at height `y`, on two tall posts. */
+/** The checkered Về đích banner over the gates at height `y`, wider than the road, on two tall posts. */
 function banner(g, palette, y, left, width) {
-  const top = Math.round(y) - 18;
+  const top = Math.round(y) - 22;
+  const [from, to] = [left - BANNER_OVERHANG, left + width + BANNER_OVERHANG];
   g.fillStyle = palette.post;
-  g.fillRect(left - 1, top, 2, 20);
-  g.fillRect(left + width - 1, top, 2, 20);
-  for (let x = 0; x < width; x += 2) {
-    for (let row = 0; row < 2; row += 1) {
-      g.fillStyle = (x / 2 + row) % 2 ? palette['gate-ink'] : palette.post;
-      g.fillRect(left + x, top + row * 2, 2, 2);
+  g.fillRect(from - 1, top, 2, 24);
+  g.fillRect(to - 1, top, 2, 24);
+  for (let x = from; x < to; x += 2) {
+    for (let row = 0; row < 3; row += 1) {
+      g.fillStyle = ((x - from) / 2 + row) % 2 ? palette['gate-ink'] : palette.post;
+      g.fillRect(x, top + row * 2, 2, 2);
+    }
+  }
+}
+
+/** Đường thưởng: the road washed in warm gold, a gold and cream checkered strip inside each edge scrolling with it. */
+function bonusRoad(g, palette, left, right, h, scroll) {
+  g.fillStyle = palette.bonus;
+  g.fillRect(left, 0, right - left, h);
+  const shift = Math.round(scroll) % 4;
+  for (let y = shift - 4; y < h; y += 2) {
+    for (const [col, x] of [left + 2, left + 4, right - 6, right - 4].entries()) {
+      g.fillStyle = ((y - shift) / 2 + col) % 2 ? palette.gate : palette.post;
+      g.fillRect(x, y, 2, 2);
     }
   }
 }
@@ -65,7 +80,7 @@ function banner(g, palette, y, left, width) {
 /**
  * One frame of the run on the low-resolution context `g` (`w` × `h`).
  * `scene`: `{ scroll, roadWidth, lanes, bikeX, bikeY, gate: null | { y, lanes, right, chosen, finish }, sparks: [{ x, y, life }] (around the rider), items: [{ kind, x, y, alpha }], bonus, palette, theme, item, rider }`.
- * `theme(g, scroll, w, h, t, road)` paints the map (road and roadsides) for `road` `{ left, right, lanes }`, tinted when `bonus` (đường thưởng); `item(g, item, t)` paints an item on the road;
+ * `theme(g, scroll, w, h, t, road)` paints the map (road and roadsides) for `road` `{ left, right, lanes }`, washed gold with checkered edges when `bonus` (đường thưởng); `item(g, item, t)` paints an item on the road;
  * `rider(g, x, y)` draws the rider centred on (`x`, `y`); a gate with `finish` carries the Về đích banner.
  */
 export function drawScene(g, w, h, scene, t) {
@@ -73,10 +88,7 @@ export function drawScene(g, w, h, scene, t) {
   const left = Math.round((w - scene.roadWidth) / 2);
   const right = left + Math.round(scene.roadWidth);
   scene.theme(g, scene.scroll, w, h, t, { left, right, lanes: scene.lanes });
-  if (scene.bonus) {
-    g.fillStyle = palette.bonus;
-    g.fillRect(left, 0, right - left, h);
-  }
+  if (scene.bonus) bonusRoad(g, palette, left, right, h, scene.scroll);
   for (const item of scene.items) scene.item(g, item, t);
   if (scene.gate) gates(g, palette, scene.gate, left, right - left);
   if (scene.gate?.finish) banner(g, palette, scene.gate.y, left, right - left);

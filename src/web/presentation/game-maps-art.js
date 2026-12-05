@@ -851,11 +851,11 @@ const hexOf = (rgb) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2,
 const shade = (hex, k) => hexOf(rgbOf(hex).map((c) => c * k));
 const mix = (hex, other, k) => { const to = rgbOf(other); return hexOf(rgbOf(hex).map((c, i) => c + (to[i] - c) * k)); };
 
-/** The colours of the items on map `id`: an ổ gà sunk into its asphalt with a broken pale rim, a cone striped and a fuel can lit with its lane paint, both brighter at night. */
+/** The colours of the items on map `id`: an ổ gà sunk into its asphalt with a broken pale rim (near white by day, so it reads while fading in), a cone striped and a fuel can lit with its lane paint, both brighter at night. */
 function itemColors(id, dark) {
   const p = paletteOf(id, dark);
   const glow = dark ? 'night' : 'day';
-  return { a: mix(p.road, p.lane, 0.45), b: shade(p.road, 0.55), c: shade(p.road, 0.4), o: CONE[glow], w: p.lane, k: shade(p.road, 0.5), r: FUEL[glow], h: p.lane };
+  return { a: dark ? mix(p.road, p.lane, 0.45) : mix(p.lane, '#ffffff', 0.6), b: shade(p.road, 0.55), c: shade(p.road, 0.4), o: CONE[glow], w: p.lane, k: shade(p.road, 0.5), r: FUEL[glow], h: p.lane };
 }
 
 /**

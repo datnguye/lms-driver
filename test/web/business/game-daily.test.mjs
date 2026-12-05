@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addDays, cleanDaily, DAILY_QUESTIONS, dailyQuestions, dailyStatus, mergeDaily, recordDaily, scoreDaily } from '../../../src/web/business/game-daily.js';
+import { addDays, cleanDaily, DAILY_QUESTIONS, dailyCheers, dailyQuestions, dailyStatus, mergeDaily, recordDaily, scoreDaily } from '../../../src/web/business/game-daily.js';
 
 const question = (id, chapter) => ({ id, chapter, text: `q${id}`, options: ['a', 'b'], answer: 1, critical: id % 10 === 0, image: null });
 const bank = (sizes) => sizes.flatMap((size, c) => Array.from({ length: size }, (_, i) => question((c + 1) * 100 + i, c + 1)));
@@ -80,3 +80,7 @@ test('mergeDaily: the later day wins with the longer longest; a missing side giv
   assert.deepEqual(mergeDaily(day('2026-12-04'), 'junk'), day('2026-12-04'));
   assert.equal(mergeDaily(undefined, undefined), null);
 });
+
+for (const [end, right, cheers] of [['done', 16, true], ['done', 20, true], ['done', 15, false], ['stopped', 18, false]]) {
+  test(`dailyCheers: ${right} right, ${end}, ${cheers ? 'confetti' : 'no confetti'}`, () => assert.equal(dailyCheers({ end, right }), cheers));
+}
