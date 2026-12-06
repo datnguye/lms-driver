@@ -218,7 +218,9 @@ a.game-map:hover { border-color: var(--line-strong); }
 .game-context { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .game-ctx { min-height: 44px; padding: 4px 12px; gap: 6px; font-weight: 700; background: var(--panel); border: 2px solid var(--accent); box-shadow: 0 2px 8px rgb(0 0 0 / .3); }
 .game-ctx[aria-pressed="true"] { background: var(--accent-fill); color: var(--on-accent); }
-.game-ctx[aria-pressed="true"]::after { content: "✓"; }
+.game-ctx[aria-pressed="true"]::after, .game-controls button[aria-pressed="true"]:not(#game-brake)::after { content: "✓"; }
+.game-board:not([hidden]) ~ .game-flash { bottom: 1%; }
+@media (max-height: 600px) { .game-board { max-height: 88cqh; } .game-q-img { max-height: 8cqh; } }
 .game-ctx-key { font-size: .75rem; padding: 0 4px; border: 1px solid currentColor; border-radius: 4px; }
 @media (pointer: coarse) { .game-ctx-key { display: none; } }
 .game-dash { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; font-weight: 600; font-variant-numeric: tabular-nums; }

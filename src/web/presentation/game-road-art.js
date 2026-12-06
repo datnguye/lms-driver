@@ -63,9 +63,9 @@ function stopLine(g, scene, y, dashed = false) {
 function trafficLight(g, scene, y, red) {
   const x = scene.right + 2;
   R(g, POLE, x + 1, y - 2, 2, 10);
-  R(g, POLE, x, y - 10, 4, 9);
-  R(g, red ? LAMP.red : LAMP.off, x + 1, y - 9, 2, 2);
-  R(g, red ? LAMP.off : LAMP.green, x + 1, y - 5, 2, 2);
+  R(g, POLE, x - 1, y - 14, 6, 13);
+  R(g, red ? LAMP.red : LAMP.off, x, y - 13, 4, 4);
+  R(g, red ? LAMP.off : LAMP.green, x, y - 7, 4, 4);
 }
 
 /** The triangle of a warning sign (Nhường đường, the hazard), `size` wide, point down when `down`. */

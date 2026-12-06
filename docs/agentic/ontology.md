@@ -242,7 +242,7 @@ Từ đã rời bộ từ vựng. `check` giữ chúng khỏi `src/` và `docs/m
 | Cổng đáp án | Cổng Đúng/Sai |
 | Ghép biển báo | (đã bỏ, [0023](decisions/0023-it-game-ma-chat.md)) Chạy Bằng Lái, bản đồ Đại lộ biển báo |
 | Sa hình mini | (đã bỏ, [0023](decisions/0023-it-game-ma-chat.md)) Thẻ bài, Diễn tập |
+| Nón giao thông | (đã bỏ cùng ổ gà và can xăng của Chạy Bằng Lái; *ổ gà*, *vật trên đường* vẫn có trong lời vui và câu hỏi nguyên văn nên không cấm) Tình huống trên đường |
 | Mất mũ | (đã bỏ) Điểm thi, lỗi lý thuyết |
 | Hết mũ bảo hiểm | (đã bỏ) Trượt, Đình chỉ |
 | Cặp biển báo | (đã bỏ cùng Ghép biển báo) |
-| Lượt lái | (đã bỏ cùng Sa hình mini) |

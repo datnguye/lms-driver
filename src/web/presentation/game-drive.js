@@ -1,4 +1,4 @@
-import { EDGE, GAME_WINDOW, SCENE_LEAD } from '../business/road-test.js';
+import { EDGE, GAME_WINDOW, SCENE_LEAD, SETTLE_SECONDS } from '../business/road-test.js';
 import { ICON, esc } from './format.js';
 
 /**
@@ -51,16 +51,18 @@ export function tipOf(event, gearbox, spec) {
 /** The metres left to the end of an event's window (commands) or its line (situations), never below 0. */
 export const metresLeft = (event, distance) => Math.max(0, Math.round(event.to - distance));
 
-/** The bubble of the event that matters now (a command before a situation): icon, the verbatim name, the metres left, the tip when it is the first time. */
-export function bubbleHtml(event, distance, tip) {
+/** The bubble of the event that matters now (a command before a situation): icon, the verbatim name, the metres left (stopped for a stop command: the seconds left to finish it), the tip when it is the first time. */
+export function bubbleHtml(event, drive, tip) {
   const situation = isSituation(event.id);
-  const left = metresLeft(event, distance);
-  const count = left ? `<span class="game-cmd-m">${event.id === 'oncoming' ? 'gặp xe sau' : situation ? 'vạch sau' : 'còn'} <b>${left}</b> m</span>` : '';
+  const left = metresLeft(event, drive.distance);
+  const settle = event.stop && drive.parked ? Math.max(0, Math.ceil(SETTLE_SECONDS - (drive.time - event.stop.at))) : null;
+  const count = settle !== null ? `<span class="game-cmd-m">làm xong trong <b>${settle}</b> giây</span>` : left ? `<span class="game-cmd-m">${event.id === 'oncoming' ? 'gặp xe sau' : situation ? 'vạch sau' : 'còn'} <b>${left}</b> m</span>` : '';
   return `<span class="game-cmd-ico" aria-hidden="true">${situation ? WARN : SHV}</span>
     <p class="game-cmd-text"><span class="game-cmd-who">${situation ? 'Tình huống' : 'Sát hạch viên'}</span> <b>${esc(event.name)}</b>${event.dir ? `<span class="game-cmd-dir">${event.dir < 0 ? '◁ sang trái' : 'sang phải ▷'}</span>` : ''}${count}${tip ? `<span class="game-cmd-tip">${esc(tip)}</span>` : ''}</p>`;
 }
 
 /** The bubble while the car stands with nothing to do: how to drive off. */
+export const idleWords = (gearbox) => `Xe đang đứng. Bấm ${gearWords(gearbox)[1]} (↑) để chạy.`;
 export const idleHtml = (gearbox) => `<p class="game-cmd-text"><b>Xe đang đứng</b><span class="game-cmd-tip">Bấm ${gearWords(gearbox)[1]} (↑) để chạy.</span></p>`;
 
 /** The event the bubble shows: the newest command, else the newest situation, else none. */
@@ -88,7 +90,7 @@ export function contextOf(drive) {
     ids.has('hazard') && drive.parked && !drive.active.find((e) => e.id === 'hazard').triangle && 'triangle',
     ids.has('overtake') && 'horn',
     ids.has('overtake') && 'flash',
-    lanes && drive.lane > 0 && 'lane-left',
+    lanes && drive.lane > 0 && !(ids.size === 1 && ids.has('oncoming')) && 'lane-left',
     lanes && drive.lane < EDGE && 'lane-right',
   ].filter(Boolean);
 }
@@ -100,8 +102,10 @@ const CONTEXT = {
 
 /** The context buttons; `pressed` for the toggles that are on. */
 export function contextHtml(ids, drive) {
-  const on = { handbrake: drive.handbrake, hazard: drive.hazard };
-  return ids.map((id) => `<button class="game-ctx" data-act="${id}"${id in on ? ` aria-pressed="${on[id]}"` : ''}><span class="game-ctx-key" aria-hidden="true">${CONTEXT[id][0]}</span>${CONTEXT[id][1]}</button>`).join('');
+  const release = drive.handbrake && drive.active.some((e) => e.id === 'start');
+  const on = release ? { hazard: drive.hazard } : { handbrake: drive.handbrake, hazard: drive.hazard };
+  const label = (id) => (id === 'handbrake' && release ? 'Nhả phanh tay' : CONTEXT[id][1]);
+  return ids.map((id) => `<button class="game-ctx" data-act="${id}"${id in on ? ` aria-pressed="${on[id]}"` : ''}><span class="game-ctx-key" aria-hidden="true">${CONTEXT[id][0]}</span>${label(id)}</button>`).join('');
 }
 
 /** The dashboard and the control bar under the road. */
@@ -153,13 +157,12 @@ export function pastAfter(past, before, after, distance) {
   return [...past.filter((e) => e.line > distance - VIEW_BEHIND), ...over];
 }
 
-let voices = null;
-/** Read `text` aloud in a Vietnamese voice when the browser has one; true when it speaks, so the page plays a chime instead when it cannot. */
+/** Read `text` aloud in a Vietnamese voice when the browser has one (one on the device first); true when it speaks, so the page plays a chime instead when it cannot. */
 export function speak(text) {
   const synth = globalThis.speechSynthesis;
   if (!synth) return false;
-  voices ??= synth.getVoices();
-  const voice = voices.find((v) => v.lang?.toLowerCase().startsWith('vi')) ?? synth.getVoices().find((v) => v.lang?.toLowerCase().startsWith('vi'));
+  const vietnamese = synth.getVoices().filter((v) => v.lang?.toLowerCase().startsWith('vi'));
+  const voice = vietnamese.find((v) => v.localService) ?? vietnamese[0];
   if (!voice) return false;
   synth.cancel();
   const said = new SpeechSynthesisUtterance(text);

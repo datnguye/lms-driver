@@ -146,6 +146,14 @@ test('a gate owed while a situation is on waits until it ends', () => {
   assert.equal(until(waiting, (s) => s.drive.active.length === 0).phase, 'cruise', 'the gate lead starts over when the situation ends');
 });
 
+test('at a gate the car takes no action but letting go of the brake', () => {
+  const reading = toRead(run());
+  assert.equal(gearUp(reading), reading);
+  assert.equal(drive(reading, { type: 'brake', on: true }), reading);
+  const held = { ...reading, drive: { ...reading.drive, brake: true } };
+  assert.equal(drive(held, { type: 'brake', on: false }).drive.brake, false);
+});
+
 test('steer moves between the two gates only while a question is read, and forgets the picked option', () => {
   const r = run();
   assert.equal(steer(r, 1), r, 'no gate to steer to while driving');

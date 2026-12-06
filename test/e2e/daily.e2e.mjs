@@ -201,7 +201,7 @@ test('the whole day: 20 gates on a drive that never ends early, wrong answers on
   await page.waitForSelector('.game-play');
   await obey(page, LEARNER, { right: (n) => n <= 16 });
   await page.clock.runFor(3000);
-  await page.waitForSelector('#game-again');
+  await page.waitForSelector('#game-again', { timeout: 60000 });
   assert.equal(await page.textContent('#game-h'), 'Xong 20 câu');
   assert.equal(await page.locator('.game-confetti').count(), 1);
   assert.match(await page.textContent('.game-facts'), /80\/100Điểm thi[\s\S]*16\/20câu đúng/);

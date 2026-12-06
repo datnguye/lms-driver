@@ -2,9 +2,9 @@ import { vehicleOf } from '../business/classes.js';
 import { EVENT_POINTS, SAID_TRUE, choose, drive as act, go, levelOf, multiplier, startRun, steer, stopRun, tick } from '../business/game.js';
 import { JOURNEY, isOpen, mapQuestions, mapsOf, recordMapRun } from '../business/game-maps.js';
 import { gameStats, itemOf, selection, unlocked } from '../business/game-unlocks.js';
-import { GAME_ROAD, THEORY_TEXT, roadOf } from '../business/road-test.js';
+import { GAME_ROAD, THEORY_TEXT, roadOf, theoryPoints } from '../business/road-test.js';
 import { LANE, drawScene, fitCanvas, present, readPalette } from './game-art.js';
-import { bubbleHtml, contextHtml, contextOf, controlsHtml, faultWords, gearText, hush, idleHtml, leadOf, pastAfter, sceneryOf, speak, startWords, tipOf } from './game-drive.js';
+import { bubbleHtml, contextHtml, contextOf, controlsHtml, faultWords, gearText, hush, idleHtml, idleWords, leadOf, pastAfter, sceneryOf, speak, startWords, tipOf } from './game-drive.js';
 import { mapPickHtml } from './game-map-pick.js';
 import { drawRoad, drawRoadside } from './game-maps-art.js';
 import { createGameMusic } from './game-music.js';
@@ -39,7 +39,7 @@ const SPARKS = { 1: 10, 2: 20, 3: 30 };
 const CONFETTI = 24;
 
 const music = createGameMusic();
-const fresh = () => ({ key: null, setup: null, screen: 'start', run: null, paused: false, result: null, focus: null, endTimer: 0, frame: 0, last: 0, bikeX: null, gateY: null, readElapsed: 0, flashUntil: 0, shakeUntil: 0, scoreUntil: 0, sparks: [], finish: null, past: [], lanes: new Map(), triangles: [], shown: '', context: '', dash: '' });
+const fresh = () => ({ key: null, setup: null, screen: 'start', run: null, paused: false, result: null, focus: null, endTimer: 0, frame: 0, last: 0, bikeX: null, gateY: null, readElapsed: 0, flashUntil: 0, shakeUntil: 0, scoreUntil: 0, sparks: [], finish: null, past: [], lanes: new Map(), triangles: [], shown: '', context: '', dash: '', examUntil: 0, tips: new Map() });
 /** The commands and situations whose tip was shown, once a page load. */
 const tipped = new Set();
 let state = fresh();
@@ -111,8 +111,15 @@ const toggle = (id, label, on, hint) => `<label class="game-switch"><input type=
 
 /** Âm thanh and, when the mode offers it, Chờ tôi đọc xong, shared by every run of the module. */
 const switchesHtml = ({ muted, untimed }, readSwitch) => `<div class="game-switches">${toggle('game-sound-pick', 'Âm thanh', !muted)}${readSwitch ? toggle('game-untimed', 'Chờ tôi đọc xong', untimed, 'Câu Đúng/Sai không giới hạn thời gian đọc; xe vẫn đứng chờ ở mọi cổng.') : ''}</div>`;
-const KEYS_HELP = `<p class="muted small game-keys"><span class="game-keys-board">Bàn phím: <kbd>←</kbd> <kbd>→</kbd> đổi làn, <kbd>↑</kbd> <kbd>↓</kbd> số, <kbd>Q</kbd> <kbd>E</kbd> xi nhan trái, phải, <kbd>Space</kbd> phanh (giữ), <kbd>H</kbd> còi, <kbd>F</kbd> pha, <kbd>B</kbd> dây an toàn, <kbd>K</kbd> phanh tay, <kbd>Z</kbd> đèn khẩn cấp, <kbd>T</kbd> đặt biển cảnh báo; ở cổng: <kbd>1</kbd> Đúng, <kbd>2</kbd> Sai, bấm lần nữa hoặc <kbd>Space</kbd> để đi ngay; <kbd>Esc</kbd> tạm dừng, <kbd>M</kbd> âm thanh.</span>
-  <span>Điện thoại: thanh nút dưới đường (xi nhan, số, phanh giữ tay), vuốt ngang để đổi làn; nút cần lúc nào hiện lúc đó. Ở cổng: chạm Đúng hay Sai, chạm lần nữa hoặc chạm mặt đường để đi ngay.</span></p>`;
+/** The keys and the phone line of the start screen; a xe máy has no gears, belt, handbrake, hazard lights or triangle. */
+function keysHelp(gearbox) {
+  const car = gearbox !== 'none';
+  const drive = car
+    ? '<kbd>↑</kbd> <kbd>↓</kbd> số, <kbd>Q</kbd> <kbd>E</kbd> xi nhan trái, phải, <kbd>Space</kbd> phanh (giữ), <kbd>H</kbd> còi, <kbd>F</kbd> pha, <kbd>B</kbd> dây an toàn, <kbd>K</kbd> phanh tay, <kbd>Z</kbd> đèn khẩn cấp, <kbd>T</kbd> đặt biển cảnh báo'
+    : '<kbd>↑</kbd> <kbd>↓</kbd> nhanh, chậm, <kbd>Q</kbd> <kbd>E</kbd> xi nhan trái, phải, <kbd>Space</kbd> phanh (giữ), <kbd>H</kbd> còi';
+  return `<p class="muted small game-keys"><span class="game-keys-board">Bàn phím: <kbd>←</kbd> <kbd>→</kbd> đổi làn, ${drive}; ở cổng: <kbd>1</kbd> Đúng, <kbd>2</kbd> Sai, bấm lần nữa hoặc <kbd>Space</kbd> để đi ngay; <kbd>Esc</kbd> tạm dừng, <kbd>M</kbd> âm thanh.</span>
+  <span>Điện thoại: thanh nút dưới đường (xi nhan, ${car ? 'số' : 'nhanh, chậm'}, phanh giữ tay), vuốt ngang để đổi làn; nút cần lúc nào hiện lúc đó. Ở cổng: chạm Đúng hay Sai, chạm lần nữa hoặc chạm mặt đường để đi ngay.</span></p>`;
+}
 
 const gearboxRadio = (gearbox) => {
   const radio = (value, text) => `<label class="chip-radio"><input type="radio" name="gearbox" value="${value}"${gearbox === value ? ' checked' : ''}> ${text}</label>`;
@@ -124,16 +131,16 @@ function driveIntro(ctx, m) {
   const rule = ctx.progress.selectedRule(m);
   const road = roadOf(rule);
   const vehicle = vehicleFor(ctx, m);
-  const theory = Math.max(1, Math.round(road.start * 0.05));
+  const theory = theoryPoints(road);
   const what = road === GAME_ROAD
     ? '<p>Hạng này không thi đường trường: bạn lái <b>đường của trò chơi</b>, gặp đèn tín hiệu, người đi bộ, xe ngược chiều; lỗi ghi <i>(luật trò chơi)</i>.</p>'
     : `<p>Thi đường trường theo <b>${esc(road.source)}</b>: sát hạch viên ra lệnh, tình huống giao thông hiện trên đường; làm đúng và kịp, trong số mét của lệnh.</p>`;
   const practice = state.setup.practice;
   const critical = rule.criticalFails && !practice ? ' Sai câu điểm liệt là hết lượt ngay.' : '';
   const table = road === GAME_ROAD ? 'mỗi lỗi trừ điểm theo luật trò chơi' : 'mỗi lỗi trừ đúng số điểm của bảng lỗi';
-  const end = practice ? 'lượt vẫn chạy tới hết đường, dưới ${pass} là trượt' : `dưới ${road.passMark} hay bị đình chỉ là hết lượt, như thi thật`;
+  const end = practice ? `lượt vẫn chạy tới hết đường, dưới ${road.passMark} là trượt` : `dưới ${road.passMark} hay bị đình chỉ là hết lượt, như thi thật`;
   return `${what}
-    <p><b>Điểm thi</b> bắt đầu ${road.start}, ${table}; ${end.replace('${pass}', road.passMark)}. Giữa các bài là câu Đúng/Sai, xe đứng chờ: sai trừ ${theory} Điểm thi (luật trò chơi).${critical}</p>
+    <p><b>Điểm thi</b> bắt đầu ${road.start}, ${table}; ${end}. Giữa các bài là câu Đúng/Sai, xe đứng chờ: sai trừ ${theory} Điểm thi (luật trò chơi).${critical}</p>
     <p class="game-vehicle">${ICON[vehicle.type]}<span>Xe của bạn: <b>${VEHICLES[vehicle.type]}</b>${vehicle.gears ? '' : ', không số'}</span></p>
     ${vehicle.gears ? gearboxRadio(vehicle.gearbox) : ''}`;
 }
@@ -143,7 +150,7 @@ function startHtml(ctx, m) {
   const { setup } = state;
   const backRow = `<p class="back-row"><a href="#/m/${m.id}/play">${ICON.back}Về trò chơi</a></p>`;
   const switches = switchesHtml(game, setup.readSwitch);
-  if (setup.start) return `<section class="game game-start" aria-labelledby="game-h">${backRow}${setup.start(`${driveIntro(ctx, m)}${switches}`)}${KEYS_HELP}</section>`;
+  if (setup.start) return `<section class="game game-start" aria-labelledby="game-h">${backRow}${setup.start(`${driveIntro(ctx, m)}${switches}`)}${keysHelp(vehicleFor(ctx, m).gearbox)}</section>`;
   return `<section class="game game-start" aria-labelledby="game-h">${backRow}
     <div class="game-hero"><canvas class="game-preview" id="game-canvas" aria-hidden="true"></canvas>
     <div class="game-intro"><h1 id="game-h">${esc(setup.title)}</h1>
@@ -153,7 +160,7 @@ function startHtml(ctx, m) {
       <p class="game-goal">${esc(setup.goal)}</p>
       ${switches}
       <div class="row"><button class="primary" id="game-start">${ICON.play}Bắt đầu chạy</button>${setup.picker ? `<button class="game-to-maps" id="game-to-maps">${ICON.down}Chọn bản đồ</button>` : ''}</div>
-      ${KEYS_HELP}</div></div>
+      ${keysHelp(vehicleFor(ctx, m).gearbox)}</div></div>
     ${setup.picker}
   </section>`;
 }
@@ -161,7 +168,7 @@ function startHtml(ctx, m) {
 const examLabel = (drive) => `Điểm thi ${drive.score} trên ${drive.road.start}, đạt từ ${drive.road.passMark}`;
 const reached = (run) => run.right >= (state.setup.target ?? Infinity);
 const goalHtml = (run) => `${FLAG}<span class="game-goal-word">Đích </span>${reached(run) ? '✓<span class="sr-only"> · đường thưởng</span>' : `${run.right}/${state.setup.target}`}`;
-const countHtml = (run) => `Câu ${run.index + 1}/${run.order.length}`;
+const countHtml = (run) => `Câu ${Math.min(run.index + 1, run.order.length)}/${run.order.length}`;
 const soundLabel = (on) => `${ICON.sound}<span class="lbl">Âm thanh</span>`.replace('<svg class="icon"', `<svg class="icon${on ? '' : ' off'}"`);
 
 function playHtml(ctx, m) {
@@ -275,7 +282,7 @@ function overHtml(ctx, m) {
     <p class="game-reason">${esc(reasonOf(run))}</p>
     <p class="muted small">Lượt chơi, không phải bài thi thật: trò chơi chỉ chấm những lỗi mô phỏng được.</p>
     <div class="facts game-facts">
-      <div class="fact"><b class="game-exam-end ${run.drive.score >= run.drive.road.passMark && run.end !== 'stopped' ? 'ok' : 'bad'}">${run.drive.score}/${run.drive.road.start}</b><span>Điểm thi</span></div>
+      <div class="fact"><b class="game-exam-end ${run.drive.score >= run.drive.road.passMark && ['passed', 'quit'].includes(run.end) ? 'ok' : 'bad'}">${run.drive.score}/${run.drive.road.start}</b><span>Điểm thi</span></div>
       <div class="fact"><b>${fmtNumber(run.score)}</b><span>Điểm</span></div>
       ${record}
       <div class="fact"><b>${run.right}/${setup.practice ? run.order.length : run.answered}</b><span>câu đúng</span></div>
@@ -343,7 +350,7 @@ function dash() {
     const box = $('game-context');
     const inside = box.contains(document.activeElement) ? document.activeElement.dataset.act : null;
     box.innerHTML = contextHtml(ids, drive);
-    if (inside) (box.querySelector(`[data-act="${inside}"]`) ?? $('game-pause')).focus();
+    if (inside) (box.querySelector(`[data-act="${inside}"]`) ?? $('game-h')).focus();
   }
 }
 
@@ -353,15 +360,15 @@ function bubble() {
   const node = $('game-cmd');
   const lead = phase === 'cruise' ? leadOf(drive.active) : null;
   const idle = phase === 'cruise' && !lead && drive.parked;
-  const key = lead ? `${lead.id}:${lead.from}:${Math.max(0, Math.round(lead.to - drive.distance))}` : idle ? 'idle' : '';
+  const key = lead ? `${lead.id}:${lead.from}:${Math.max(0, Math.round(lead.to - drive.distance))}:${lead.stop && drive.parked ? Math.ceil(drive.time - lead.stop.at) : ''}` : idle ? 'idle' : '';
   if (key === state.shown) return;
   state.shown = key;
   node.hidden = !lead && !idle;
   node.classList.toggle('idle', idle);
-  if (lead) node.innerHTML = bubbleHtml(lead, drive.distance, state.tips.get(`${lead.id}:${lead.from}`));
+  if (lead) node.innerHTML = bubbleHtml(lead, drive, state.tips.get(`${lead.id}:${lead.from}`));
   else if (idle) {
     node.innerHTML = idleHtml(drive.gearbox);
-    announce(node.textContent.trim());
+    announce(idleWords(drive.gearbox));
   }
 }
 
@@ -435,7 +442,7 @@ function answered(prev, run, now) {
   state.setup.answered(ctx, m, run);
   const { text, fix } = verdictOf(run);
   const question = run.order[run.index];
-  const right = fix ? `. Đáp án đúng: ${question.options[question.answer - 1]}` : '';
+  const right = fix ? `. Đáp án đúng: ${spoken(question.options[question.answer - 1])}` : '';
   const lost = !last.right && !run.end && run.drive.score < prev.drive.score ? `. Trừ ${prev.drive.score - run.drive.score} Điểm thi, còn ${run.drive.score}` : '';
   const levelUp = run.level > prev.level;
   const showLevel = levelUp && last.right && !run.end;
@@ -477,6 +484,9 @@ function showOver() {
   state.focus = 'game-h';
   view.render();
 }
+
+/** A verbatim text read out mid-sentence: without its own last full stop. */
+const spoken = (text) => text.replace(/\.\s*$/, '');
 
 /** The x of the middle of `lane` of the road as drawn now. */
 const laneMiddle = (lane, lanes) => (view.size.w - lanes * LANE) / 2 + (lane + 0.5) * LANE;
@@ -528,7 +538,7 @@ function apply(next) {
     state.readElapsed = 0;
     showBoard(null);
     const q = next.order[next.index];
-    announce(`Câu ${next.index + 1}. Đáp án: ${q.options[next.shown[next.index] - 1]}. Đúng hay sai?`);
+    announce(`Câu ${next.index + 1}. Đáp án: ${spoken(q.options[next.shown[next.index] - 1])}. Đúng hay sai?`);
   }
   if (next.phase === 'cruise' && prev.phase === 'result') {
     state.gateY = null;
@@ -619,7 +629,7 @@ function frame(now) {
   const gate = state.gateY === null || !question ? null : { y: state.gateY, lanes: 2, right: state.run.last && state.run.phase !== 'read' ? truthOf(state.run.last) : 0, chosen: state.run.phase !== 'read' ? state.run.last?.said : 0, finish: state.finish === state.run.index };
   const scenery = sceneryOf(drive, state.past, state.lanes);
   state.triangles = state.triangles.filter((metre) => metre > drive.distance - 60);
-  const road = (g, { left, right, lanes }, t) => drawDrive(g, { w: view.size.w, h, left, right, lanes, carY, distance: drive.distance, still: reduced, events: scenery, triangles: state.triangles }, t);
+  const road = (g, { left, right, lanes }, t) => drawDrive(g, { w: view.size.w, h, left, right, lanes, carY: Math.round(carY - SIZE.top.h / 3 + bodyOf(view.look.bike).top), distance: drive.distance, still: reduced, events: scenery, triangles: state.triangles }, t);
   const lights = (g, x, y, t) => {
     const body = bodyOf(view.look.bike);
     const top = Math.round(y - SIZE.top.h / 3);
@@ -705,7 +715,7 @@ function resume() {
   music.resume();
   $('game-paused').hidden = true;
   unwall();
-  ($('game-board').hidden ? $('game-pause') : $('game-qn')).focus();
+  ($('game-board').hidden ? $('game-h') : $('game-qn')).focus();
   announce('Chạy tiếp');
 }
 
@@ -713,6 +723,7 @@ function setMuted(muted) {
   const { ctx, m } = view;
   ctx.progress.game(m, { muted });
   music.mute(muted);
+  if (muted) hush();
   const button = $('game-sound');
   if (button) {
     button.setAttribute('aria-pressed', String(!muted));
@@ -723,7 +734,7 @@ function setMuted(muted) {
 
 function begin() {
   const { ctx, m } = view;
-  Object.assign(state, { ...fresh(), key: state.key, setup: state.setup, screen: 'play', run: newRun(ctx, m), focus: 'game-h', tips: new Map() });
+  Object.assign(state, { ...fresh(), key: state.key, setup: state.setup, screen: 'play', run: newRun(ctx, m), focus: 'game-h' });
   state.setup.started(ctx, m);
   music.start(ctx.progress.game(m).muted);
   view.render();
@@ -741,7 +752,7 @@ const ACTS = {
 
 /** Do `action` in the car, when the run is on. */
 function doing(action) {
-  if (state.paused || !state.run || state.run.end) return;
+  if (state.paused || !state.run || state.run.end || (state.run.phase !== 'cruise' && action.type !== 'brake')) return;
   apply(act(state.run, action));
   if (action.type === 'horn' || action.type === 'flash') music.effect(action.type === 'horn' ? 'warn' : 'dodge');
 }
@@ -799,7 +810,7 @@ function onKey(event) {
 }
 
 function onKeyUp(event) {
-  if (event.key === ' ' && state.run?.drive.brake && !event.target.closest?.('button, a, input')) doing({ type: 'brake', on: false });
+  if (event.key === ' ' && state.run?.drive.brake) doing({ type: 'brake', on: false });
 }
 
 const onHidden = () => { if (document.hidden) pause(); };

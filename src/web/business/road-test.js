@@ -18,7 +18,7 @@ export const GAME_WINDOW = 80;
 export const SCENE_LEAD = 60;
 export const BOX = 12;
 export const WAIT_SECONDS = 4;
-export const SETTLE_SECONDS = 5;
+export const SETTLE_SECONDS = 10;
 export const TWO_LANES_SECONDS = 1.5;
 export const SLOW_KMH = 5;
 export const ROUNDS = 2;
@@ -371,6 +371,9 @@ export function act(state, action) {
   }
 }
 
+/** The Điểm thi a wrong Đúng/Sai answer takes off `road` (game rule): 5% of the scale, at least 1. */
+export const theoryPoints = (road) => Math.max(1, Math.round(road.start * THEORY_SHARE));
+
 /**
  * The seam with the Đúng/Sai gates of the run (game rule): a wrong answer takes 5% of the scale off the Điểm thi (5 of 100, 1 of 20), named `THEORY_TEXT`;
  * a wrong điểm liệt question, when the rule set fails on it, ends the drive (`critical`), and in practice counts as any wrong answer.
@@ -378,5 +381,5 @@ export function act(state, action) {
 export function theoryFault(state, { critical }) {
   if (state.end) return state;
   if (critical && !state.practice) return { ...state, end: 'critical' };
-  return charge(state, { id: 'theory', text: THEORY_TEXT, points: Math.max(1, Math.round(state.road.start * THEORY_SHARE)) });
+  return charge(state, { id: 'theory', text: THEORY_TEXT, points: theoryPoints(state.road) });
 }

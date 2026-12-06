@@ -74,9 +74,10 @@ export function steer(run, delta) {
   return run.end || run.phase !== 'read' ? run : { ...run, lane: clamp(run.lane + delta, 0, run.lanes - 1), picked: null };
 }
 
-/** One thing the learner does in the car (`act` of road-test); a run that is over changes nothing. */
+/** One thing the learner does in the car (`act` of road-test), only while driving: at a gate the car stands still and only a brake let go goes through; a run that is over changes nothing. */
 export function drive(run, action) {
-  return run.end ? run : over({ ...run, drive: act(run.drive, action) });
+  const letGo = action.type === 'brake' && !action.on;
+  return run.end || (run.phase !== 'cruise' && !letGo) ? run : over({ ...run, drive: act(run.drive, action) });
 }
 
 const over = (run) => (run.drive.end && !run.end ? { ...run, phase: 'over', end: run.drive.end } : run);

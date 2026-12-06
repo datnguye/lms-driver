@@ -868,7 +868,9 @@ a.game-map:hover { border-color: var(--line-strong); }
 .game-context { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .game-ctx { min-height: 44px; padding: 4px 12px; gap: 6px; font-weight: 700; background: var(--panel); border: 2px solid var(--accent); box-shadow: 0 2px 8px rgb(0 0 0 / .3); }
 .game-ctx[aria-pressed="true"] { background: var(--accent-fill); color: var(--on-accent); }
-.game-ctx[aria-pressed="true"]::after { content: "✓"; }
+.game-ctx[aria-pressed="true"]::after, .game-controls button[aria-pressed="true"]:not(#game-brake)::after { content: "✓"; }
+.game-board:not([hidden]) ~ .game-flash { bottom: 1%; }
+@media (max-height: 600px) { .game-board { max-height: 88cqh; } .game-q-img { max-height: 8cqh; } }
 .game-ctx-key { font-size: .75rem; padding: 0 4px; border: 1px solid currentColor; border-radius: 4px; }
 @media (pointer: coarse) { .game-ctx-key { display: none; } }
 .game-dash { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -3292,9 +3294,9 @@ function stopLine(g, scene, y, dashed = false) {
 function trafficLight(g, scene, y, red) {
   const x = scene.right + 2;
   R(g, POLE, x + 1, y - 2, 2, 10);
-  R(g, POLE, x, y - 10, 4, 9);
-  R(g, red ? LAMP.red : LAMP.off, x + 1, y - 9, 2, 2);
-  R(g, red ? LAMP.off : LAMP.green, x + 1, y - 5, 2, 2);
+  R(g, POLE, x - 1, y - 14, 6, 13);
+  R(g, red ? LAMP.red : LAMP.off, x, y - 13, 4, 4);
+  R(g, red ? LAMP.off : LAMP.green, x, y - 7, 4, 4);
 }
 
 /** The triangle of a warning sign (Nhường đường, the hazard), `size` wide, point down when `down`. */
@@ -3407,10 +3409,12 @@ function drawCarLights(g, { x, top, bottom, half }, { blinker, hazard, brake }, 
 }
 return { PX_PER_M, drawDrive, drawCarLights };
 })();
-/** Ported from src/web/presentation/game-drive.js (keep in step; generated, do not edit by hand): isSituation, gearText, gearWords, tipOf, metresLeft, bubbleHtml, idleHtml, leadOf, startWords, faultWords, contextOf, contextHtml, controlsHtml, sceneryOf, pastAfter, speak, hush. */
+/** Ported from src/web/presentation/game-drive.js (keep in step; generated, do not edit by hand): isSituation, gearText, gearWords, tipOf, metresLeft, bubbleHtml, idleWords, idleHtml, leadOf, startWords, faultWords, contextOf, contextHtml, controlsHtml, sceneryOf, pastAfter, speak, hush. */
 const DRIVE = (() => {
 const GAME_WINDOW = 80;
 const SCENE_LEAD = 60;
+const SETTLE_SECONDS = 10;
+const EDGE = 2;
 /**
  * The drive of Chạy Bằng Lái on the page: the dashboard (speed, gear, blinkers, distance), the control bar and the context buttons, the bubble of the sát hạch viên's command or the situation ahead
  * with its first-time tip, the words read out, the voice, and the scenery list the canvas draws. Pure text and HTML builders but `speak`.
@@ -3461,16 +3465,18 @@ function tipOf(event, gearbox, spec) {
 /** The metres left to the end of an event's window (commands) or its line (situations), never below 0. */
 const metresLeft = (event, distance) => Math.max(0, Math.round(event.to - distance));
 
-/** The bubble of the event that matters now (a command before a situation): icon, the verbatim name, the metres left, the tip when it is the first time. */
-function bubbleHtml(event, distance, tip) {
+/** The bubble of the event that matters now (a command before a situation): icon, the verbatim name, the metres left (stopped for a stop command: the seconds left to finish it), the tip when it is the first time. */
+function bubbleHtml(event, drive, tip) {
   const situation = isSituation(event.id);
-  const left = metresLeft(event, distance);
-  const count = left ? `<span class="game-cmd-m">${event.id === 'oncoming' ? 'gặp xe sau' : situation ? 'vạch sau' : 'còn'} <b>${left}</b> m</span>` : '';
+  const left = metresLeft(event, drive.distance);
+  const settle = event.stop && drive.parked ? Math.max(0, Math.ceil(SETTLE_SECONDS - (drive.time - event.stop.at))) : null;
+  const count = settle !== null ? `<span class="game-cmd-m">làm xong trong <b>${settle}</b> giây</span>` : left ? `<span class="game-cmd-m">${event.id === 'oncoming' ? 'gặp xe sau' : situation ? 'vạch sau' : 'còn'} <b>${left}</b> m</span>` : '';
   return `<span class="game-cmd-ico" aria-hidden="true">${situation ? WARN : SHV}</span>
     <p class="game-cmd-text"><span class="game-cmd-who">${situation ? 'Tình huống' : 'Sát hạch viên'}</span> <b>${esc(event.name)}</b>${event.dir ? `<span class="game-cmd-dir">${event.dir < 0 ? '◁ sang trái' : 'sang phải ▷'}</span>` : ''}${count}${tip ? `<span class="game-cmd-tip">${esc(tip)}</span>` : ''}</p>`;
 }
 
 /** The bubble while the car stands with nothing to do: how to drive off. */
+const idleWords = (gearbox) => `Xe đang đứng. Bấm ${gearWords(gearbox)[1]} (↑) để chạy.`;
 const idleHtml = (gearbox) => `<p class="game-cmd-text"><b>Xe đang đứng</b><span class="game-cmd-tip">Bấm ${gearWords(gearbox)[1]} (↑) để chạy.</span></p>`;
 
 /** The event the bubble shows: the newest command, else the newest situation, else none. */
@@ -3498,7 +3504,7 @@ function contextOf(drive) {
     ids.has('hazard') && drive.parked && !drive.active.find((e) => e.id === 'hazard').triangle && 'triangle',
     ids.has('overtake') && 'horn',
     ids.has('overtake') && 'flash',
-    lanes && drive.lane > 0 && 'lane-left',
+    lanes && drive.lane > 0 && !(ids.size === 1 && ids.has('oncoming')) && 'lane-left',
     lanes && drive.lane < EDGE && 'lane-right',
   ].filter(Boolean);
 }
@@ -3510,8 +3516,10 @@ const CONTEXT = {
 
 /** The context buttons; `pressed` for the toggles that are on. */
 function contextHtml(ids, drive) {
-  const on = { handbrake: drive.handbrake, hazard: drive.hazard };
-  return ids.map((id) => `<button class="game-ctx" data-act="${id}"${id in on ? ` aria-pressed="${on[id]}"` : ''}><span class="game-ctx-key" aria-hidden="true">${CONTEXT[id][0]}</span>${CONTEXT[id][1]}</button>`).join('');
+  const release = drive.handbrake && drive.active.some((e) => e.id === 'start');
+  const on = release ? { hazard: drive.hazard } : { handbrake: drive.handbrake, hazard: drive.hazard };
+  const label = (id) => (id === 'handbrake' && release ? 'Nhả phanh tay' : CONTEXT[id][1]);
+  return ids.map((id) => `<button class="game-ctx" data-act="${id}"${id in on ? ` aria-pressed="${on[id]}"` : ''}><span class="game-ctx-key" aria-hidden="true">${CONTEXT[id][0]}</span>${label(id)}</button>`).join('');
 }
 
 /** The dashboard and the control bar under the road. */
@@ -3563,13 +3571,12 @@ function pastAfter(past, before, after, distance) {
   return [...past.filter((e) => e.line > distance - VIEW_BEHIND), ...over];
 }
 
-let voices = null;
-/** Read `text` aloud in a Vietnamese voice when the browser has one; true when it speaks, so the page plays a chime instead when it cannot. */
+/** Read `text` aloud in a Vietnamese voice when the browser has one (one on the device first); true when it speaks, so the page plays a chime instead when it cannot. */
 function speak(text) {
   const synth = globalThis.speechSynthesis;
   if (!synth) return false;
-  voices ??= synth.getVoices();
-  const voice = voices.find((v) => v.lang?.toLowerCase().startsWith('vi')) ?? synth.getVoices().find((v) => v.lang?.toLowerCase().startsWith('vi'));
+  const vietnamese = synth.getVoices().filter((v) => v.lang?.toLowerCase().startsWith('vi'));
+  const voice = vietnamese.find((v) => v.localService) ?? vietnamese[0];
   if (!voice) return false;
   synth.cancel();
   const said = new SpeechSynthesisUtterance(text);
@@ -3581,7 +3588,7 @@ function speak(text) {
 
 /** Stop reading aloud (pause, the end). */
 const hush = () => globalThis.speechSynthesis?.cancel();
-return { isSituation, gearText, gearWords, tipOf, metresLeft, bubbleHtml, idleHtml, leadOf, startWords, faultWords, contextOf, contextHtml, controlsHtml, sceneryOf, pastAfter, speak, hush };
+return { isSituation, gearText, gearWords, tipOf, metresLeft, bubbleHtml, idleWords, idleHtml, leadOf, startWords, faultWords, contextOf, contextHtml, controlsHtml, sceneryOf, pastAfter, speak, hush };
 })();
 </script>
 <script>
@@ -3856,7 +3863,7 @@ function gamePlayHtml(m, title, target) {
   const cruise = r.phase === 'cruise';
   const lead = cruise ? DRIVE.leadOf(drive.active) : null;
   const idle = cruise && !lead && drive.parked;
-  const bubble = lead ? DRIVE.bubbleHtml(lead, drive.distance, r.tip ? DRIVE.tipOf(lead, drive.gearbox, lead.spec) : '') : idle ? DRIVE.idleHtml(drive.gearbox) : '';
+  const bubble = lead ? DRIVE.bubbleHtml(lead, drive, r.tip ? DRIVE.tipOf(lead, drive.gearbox, lead.spec) : '') : idle ? DRIVE.idleHtml(drive.gearbox) : '';
   const context = cruise ? DRIVE.contextHtml(DRIVE.contextOf(drive), drive) : '';
   const low = drive.score < drive.road.passMark ? ' low' : '';
   const inert = r.paused ? ' inert' : '';
@@ -4043,10 +4050,10 @@ function paintGame() {
   const r = S.run;
   if (r && !r.over) {
     const { drive } = r;
-    const carY = Math.round(h * 0.78);
+    const carY = Math.round(h * 0.64);
     const bikeX = (w - 3 * RUN_ART.LANE) / 2 + (drive.lane + 0.5) * RUN_ART.LANE;
     const scenery = DRIVE.sceneryOf(drive, r.past, new Map());
-    const road = (g, { left, right, lanes }, t) => ROAD_ART.drawDrive(g, { w, h, left, right, lanes, carY, distance: drive.distance, still: true, events: scenery, triangles: r.triangles }, t);
+    const road = (g, { left, right, lanes }, t) => ROAD_ART.drawDrive(g, { w, h, left, right, lanes, carY: Math.round(carY - SPRITES.SIZE.top.h / 3 + SPRITES.bodyOf(look.bike).top), distance: drive.distance, still: true, events: scenery, triangles: r.triangles }, t);
     const lights = (g, x, y, t) => {
       const body = SPRITES.bodyOf(look.bike);
       const top = Math.round(y - SPRITES.SIZE.top.h / 3);
