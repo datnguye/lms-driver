@@ -1,0 +1,21 @@
+.next-step { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; border: 1px solid var(--accent); background: var(--sel); border-radius: 12px; padding: 14px 16px; margin: 0 0 16px; }
+.next-step > div { flex: 1 1 260px; }
+.next-step h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 2px; }
+.next-step p { margin: 0; font-weight: 600; }
+.next-ico { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-fill); color: var(--on-accent); flex: none; }
+.guide-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.rules-card { margin-top: 16px; }
+.rules-card > summary { display: flex; gap: 10px; align-items: center; cursor: pointer; list-style: none; min-height: 44px; flex-wrap: wrap; }
+.rules-card > summary::-webkit-details-marker { display: none; }
+.rules-card > summary .muted { flex: 1; font-size: .88rem; }
+.rules-card .facts, .rules-card .rule-pick { margin-top: 8px; }
+.facts-h { display: flex; gap: 8px; align-items: center; font-size: .95rem; margin: 14px 0 0; }
+.facts-h .icon { color: var(--accent); }
+@media (max-width: 900px) {
+  .guide-grid { grid-template-columns: minmax(0, 1fr); }
+}
+/* Rủ bạn ôn cùng */
+.row.share-row { align-items: center; margin: 24px 0 16px; }
+.share-row p { margin: 0; }
+#share-status:empty { display: none; }
+.hub-stats { margin: 12px 0 0; }

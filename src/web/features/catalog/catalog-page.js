@@ -1,7 +1,6 @@
 import { classGroups } from '../../core/business/classes.js';
-import { ICON, esc } from '../../core/presentation/format.js';
+import { ICON, betaTag, esc } from '../../core/presentation/format.js';
 import { installGuide } from '../../core/presentation/views.js';
-import { betaTag } from '../sim/sim-page.js';
 
 const SEARCH_KEY = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
 

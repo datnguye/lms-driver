@@ -55,6 +55,8 @@ export const CREDIT = 'Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of 
 
 export const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const mmss = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+export const betaTag = (m) => (m.simulator?.beta ? '<span class="tag beta" title="Đang thử nghiệm">Beta</span>' : '');
+export const meter = (value, max, label) => `<span class="meter" role="img" aria-label="${esc(label)}"><i style="width:${Math.round((value / max) * 100)}%"></i></span>`;
 export const fmtNumber = (n) => n.toLocaleString('vi-VN');
 export const fmtDate = (iso) => iso.split('-').reverse().join('/');
 export function fmtDateTime(ms) {

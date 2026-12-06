@@ -45,3 +45,17 @@ export function mePage(ctx) {
     </div>
     <p class="muted small me-note">Tệp chỉ tạo và đọc trong trình duyệt, không gửi đi đâu.</p></section>`;
 }
+
+export function privacyView(ctx) {
+  return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
+    <p><b>Tiến độ, đáp án, lịch sử thi và điểm sa hình</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Code của trang không gửi chúng đi đâu, trừ câu bạn bấm <b>Hỏi Google</b>.</p>
+    <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
+    <p><b>Chép link câu</b> và <b>Thách bạn</b>: link chỉ rời máy khi bạn tự gửi, và chỉ mang số câu, đề hay lượt chạy, điểm và tên bạn tự gõ (tên chỉ lưu trong trình duyệt này); không có tiến độ hay đáp án bạn đã chọn. Mở link bạn bè gửi thì trang không gửi gì đi.</p>
+    <p><b>Bản sao lưu</b> cũng vậy: tạo và đọc trong trình duyệt, chỉ rời máy khi bạn tự gửi tệp.</p>
+    ${ctx.catalog.news ? '<p><b>Tin tức</b>: trang lấy tin qua máy chủ tin của trang; ảnh nhỏ tải thẳng từ báo gốc nên báo thấy địa chỉ IP của bạn, như khi bạn mở báo.</p>\n    ' : ''}<p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
+    ${ctx.catalog.feedback ? '<p><b>Báo lỗi câu hỏi</b>: mở Google Form của chủ trang, hạng và số câu nằm trong link nên Google thấy ngay khi mở (không có đáp án bạn chọn). <b>Góp ý</b> mở form trống. Google nhận thêm những gì bạn tự gõ.</p>' : ''}
+    <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
+    ${ctx.catalog.donate?.link ? '<p><b>Mời cà phê</b>: trên điện thoại, nút mở trang MoMo của chủ trang; trang không gửi gì kèm.</p>' : ''}
+    ${ctx.catalog.ads ? '<p><b>Rút lại đồng ý</b> bất cứ lúc nào: <button id="ads-settings">Cài đặt quảng cáo</button></p>' : ''}
+    <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;
+}

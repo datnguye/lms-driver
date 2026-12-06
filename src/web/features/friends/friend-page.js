@@ -6,7 +6,7 @@ import { ruleById } from '../../core/business/progress.js';
 import { roadOf } from '../game/business/road-test.js';
 import { ICON, askFriendButton, esc, fmtDate, fmtNumber, mmss } from '../../core/presentation/format.js';
 import { runnerSetup } from '../game/game-page.js';
-import { Who, explainHtml, leadLine, optionsHtml, questionHtml, who } from '../../core/presentation/views.js';
+import { explainHtml, optionsHtml, questionHtml } from '../../core/presentation/views.js';
 
 /** Học chung, chơi chung on the page: Câu bạn gửi, Thi cùng đề, Đua cùng lượt, the Thách bạn dialog and the words sent with each link. */
 
@@ -135,4 +135,15 @@ export function dailyCompare(rival, run) {
   const outcome = versus([run.score], [rival.score]);
   const line = leadLine(outcome, rival.nick, (gap) => `${fmtNumber(gap)} điểm`, { tie: 'Hòa.' });
   return [`${Who(rival.nick)}: ${fmtNumber(rival.score)} điểm, đúng ${rival.right}/${DAILY_QUESTIONS}.`, line];
+}
+
+/** Who challenged: the name they typed, else người thách (Người thách to start a sentence). */
+export const who = (nick) => nick || 'người thách';
+export const Who = (nick) => nick || 'Người thách';
+
+/** The So điểm sentence for a `versus()` outcome: `unit(gap)` words the first key's gap, `second` the lines when the second key decides and on a tie. */
+export function leadLine(outcome, nick, unit, second) {
+  if (outcome.lead === 'tie') return second.tie;
+  if (outcome.key === 0) return outcome.lead === 'me' ? `✓ Bạn hơn ${who(nick)} ${unit(outcome.gap)}.` : `✕ ${Who(nick)} hơn bạn ${unit(outcome.gap)}.`;
+  return outcome.lead === 'me' ? `✓ ${second.me(outcome.gap)}` : `✕ ${second.them(outcome.gap)}`;
 }

@@ -2,7 +2,7 @@ import { isMotorbike } from '../../core/business/catalog.js';
 import { upcomingRuleSets } from '../../core/business/exam.js';
 import { limitText, optionOrder, rehearsalPassed } from './business/rehearsal.js';
 import { bikeGlyph, carGlyph, courseSvg, figureSvg, hazardGlyph, markRing, motorbikeSvg } from './course-map.js';
-import { ICON, esc, fmtDate } from '../../core/presentation/format.js';
+import { ICON, betaTag, esc, fmtDate, meter } from '../../core/presentation/format.js';
 
 const CLIP_LABEL = { welcome: 'Câu chào khi vào xe', start: 'Bắt đầu', pass: 'Kết thúc: đạt', fail: 'Kết thúc: trượt' };
 /** Chime, tút and siren have no file: Web Audio makes them. */
@@ -27,8 +27,6 @@ export function pointsText(fault) {
 }
 
 const faultTable = (faults) => `<table class="fault-table"><tbody>${faults.map((f) => `<tr><td>${esc(f.text)}</td><td class="num${f.points === null ? ' stop' : ''}">${pointsText(f)}</td></tr>`).join('')}</tbody></table>`;
-export const betaTag = (m) => (m.simulator?.beta ? '<span class="tag beta" title="Đang thử nghiệm">Beta</span>' : '');
-export const meter = (value, max, label) => `<span class="meter" role="img" aria-label="${esc(label)}"><i style="width:${Math.round((value / max) * 100)}%"></i></span>`;
 const emptySim = (m, text) => `<div class="empty">${text} <a class="btn" href="#/m/${m.id}/sim">${ICON.back}Về sa hình</a></div>`;
 
 /** What the next simulator rule set changes, in words, from its own numbers. */

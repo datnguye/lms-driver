@@ -1,8 +1,7 @@
 import { questionOf } from '../../core/business/exam.js';
 import { journeySteps } from './business/journey.js';
-import { ICON, askFriendButton, esc, fmtDate } from '../../core/presentation/format.js';
-import { meter } from '../sim/sim-page.js';
-import { askGoogleLink, criticalNote, explainHtml, optionsHtml, questionHtml, rulePick, stageTitle, upcomingNotice } from '../../core/presentation/views.js';
+import { ICON, askFriendButton, esc, fmtDate, meter } from '../../core/presentation/format.js';
+import { askGoogleLink, explainHtml, optionsHtml, questionHtml, rulePick, upcomingNotice } from '../../core/presentation/views.js';
 
 const toStage = (m, stage) => (stage
   ? `<a class="btn primary" href="#/m/${m.id}/learn/${stage.no}">${ICON.cap}Học chặng ${stage.no}</a>`
@@ -80,3 +79,6 @@ export function journeyView(ctx, m) {
     <p class="muted">Kiểm chứng ngày ${fmtDate(m.journey.checked)}. Lệ phí và thủ tục có thể đổi: hỏi lại trường trước khi đóng tiền.</p>
     <div class="row">${m.day ? `<a class="btn" href="#/m/${m.id}/day">${ICON.calendar}Chuẩn bị ngày thi</a>` : ''}<a class="btn" href="#/m/${m.id}">${ICON.back}Về ${esc(m.short)}</a></div>`;
 }
+
+export const stageTitle = (stage) => `${stage.name}${stage.parts > 1 ? ` (${stage.part}/${stage.parts})` : ''}`;
+export const criticalNote = (rule) => (rule.criticalFails ? 'Câu điểm liệt: sai một câu là trượt cả bài thi, dù đủ điểm.' : 'Luật mới bỏ câu điểm liệt, nhưng các câu này vẫn có thể có trong đề.');

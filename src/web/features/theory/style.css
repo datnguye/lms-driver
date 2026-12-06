@@ -1,0 +1,10 @@
+.stack-col { display: grid; gap: 16px; align-content: start; }
+.cover-table .cover-col { padding-left: 16px; }
+.cover-n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cover-n.full { color: var(--ok); font-weight: 700; }
+.cover-table td:last-child { white-space: nowrap; }
+@media (max-width: 520px) {
+  .cover-table .cover-col { padding-left: 6px; }
+}
+.hist-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.hist-head h2 { margin: 0; flex: 1; }

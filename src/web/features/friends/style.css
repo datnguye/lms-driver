@@ -1,0 +1,10 @@
+.duel-card, .ask-next { margin-top: 16px; }
+.ask-reveal-row { margin-top: 12px; }
+.stack-form { display: grid; gap: 6px; margin-top: 12px; }
+.stack-form label { font-weight: 700; }
+.stack-form input { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; min-height: 44px; }
+.stack-form .row { margin-top: 8px; }
+.daily-rival .icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
+@media (max-width: 480px) {
+  .ask-next .row > * { flex: 1 1 100%; justify-content: center; }
+}
