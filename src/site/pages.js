@@ -1,5 +1,5 @@
 /** The pages for Google: static HTML built from lms-data at site build, one per question of the 600 bank, chapter and licence class, so search finds what the app holds behind its # routes. */
-import { CREDIT, ICON, esc, fmtDate } from '../web/presentation/format.js';
+import { CREDIT, ICON, esc, fmtDate } from '../web/core/presentation/format.js';
 
 /** The module that holds the 600 bank and its pictures. */
 export const BANK = 'b';

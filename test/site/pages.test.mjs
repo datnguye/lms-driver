@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { buildCatalog } from '../../src/web/business/catalog.js';
+import { buildCatalog } from '../../src/web/core/business/catalog.js';
 import { fillServiceWorker, homeMeta, robots, sitePages, sitemap } from '../../src/site/pages.js';
 import { dataIds, readData } from '../helpers.mjs';
 

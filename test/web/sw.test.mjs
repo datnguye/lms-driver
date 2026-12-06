@@ -89,7 +89,7 @@ test('a failed refresh behind the kept copy is not hidden unless it is the netwo
 
 test('other pages and code of the site come from the network first and are kept; offline they come from the store', async () => {
   const sw = worker();
-  for (const url of [`${SITE}/presentation/app.js`, `${SITE}/cau-hoi/12/`]) {
+  for (const url of [`${SITE}/core/presentation/app.js`, `${SITE}/cau-hoi/12/`]) {
     assert.equal((await sw.ask(url)).body, `net:${url}`);
     sw.net.online = false;
     assert.equal((await sw.ask(`${url}?v=2`)).body, `net:${url}`, 'offline: the kept copy, whatever the query');
@@ -99,7 +99,7 @@ test('other pages and code of the site come from the network first and are kept;
 
 test('code and data JSON skip the HTTP cache so every file is the same release; a page navigation is fetched as it is', async () => {
   const sw = worker();
-  for (const url of [`${SITE}/presentation/app.js`, `${DATA}/user/data/main/b/questions.json`]) await sw.ask(url);
+  for (const url of [`${SITE}/core/presentation/app.js`, `${DATA}/user/data/main/b/questions.json`]) await sw.ask(url);
   await sw.settled();
   await sw.ask(`${SITE}/`, 'GET', 'navigate');
   assert.deepEqual(sw.net.modes, ['no-cache', 'no-cache', undefined]);

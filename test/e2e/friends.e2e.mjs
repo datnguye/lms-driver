@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { packIds } from '../../src/web/business/challenge.js';
+import { packIds } from '../../src/web/features/friends/business/challenge.js';
 import { boardTruth, course, freeze, judgeGate, obey } from './drive.mjs';
 import { launchQuiet } from './quiet.mjs';
 

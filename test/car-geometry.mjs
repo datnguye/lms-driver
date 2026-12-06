@@ -1,5 +1,5 @@
 /** Where the exam car stands against the painted lines, bays and air tubes: the checks of the sample path run on these. */
-import { roadOutline } from '../src/web/business/course.js';
+import { roadOutline } from '../src/web/features/sim/business/course.js';
 
 const CELL = 4;
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);

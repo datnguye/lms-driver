@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { canGate, shownWrong } from '../../src/web/business/game-maps.js';
+import { canGate, shownWrong } from '../../src/web/features/game/business/game-maps.js';
 
 /** A careful learner for the Chạy Bằng Lái e2e journeys: on the page's fake clock it reads the command bubble and the dashboard, does what each command or situation asks, and judges each Đúng/Sai gate. */
 

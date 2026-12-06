@@ -4,8 +4,8 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { canGate, shownWrong } from '../../src/web/business/game-maps.js';
-import { gameStats, nextLocked, remaining, ruleText } from '../../src/web/business/game-unlocks.js';
+import { canGate, shownWrong } from '../../src/web/features/game/business/game-maps.js';
+import { gameStats, nextLocked, remaining, ruleText } from '../../src/web/features/garage/business/game-unlocks.js';
 import { boardTruth, course, freeze, judgeGate, obey } from './drive.mjs';
 import { launchQuiet } from './quiet.mjs';
 

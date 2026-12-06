@@ -3,9 +3,9 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { dailyQuestions } from '../../src/web/business/game-daily.js';
-import { selectableRuleSets } from '../../src/web/business/exam.js';
-import { localDate } from '../../src/web/business/progress.js';
+import { dailyQuestions } from '../../src/web/features/daily/business/game-daily.js';
+import { selectableRuleSets } from '../../src/web/core/business/exam.js';
+import { localDate } from '../../src/web/core/business/progress.js';
 import { course, freeze, obey } from './drive.mjs';
 import { launchQuiet } from './quiet.mjs';
 

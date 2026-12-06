@@ -32,7 +32,7 @@ export function makeRepo() {
 
 export const write = (root, rel, text) => fs.writeFileSync(path.join(root, rel), text);
 
-export { mulberry32 as seeded } from '../src/web/business/random.js';
+export { mulberry32 as seeded } from '../src/web/core/business/random.js';
 
 /** A Web Storage stand-in backed by a Map. */
 export function memoryStorage(entries = {}) {
