@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { classGroups, classProblems, findClasses } from '../../../src/web/business/classes.js';
+import { classGroups, classProblems, findClasses, vehicleOf } from '../../../src/web/business/classes.js';
 import { dataIds, readData } from '../../helpers.mjs';
 
 const LIST = {
@@ -71,4 +71,15 @@ test('lms-data/classes.json lists the 15 classes of the law', { skip: !dataIds.l
   const list = readData('classes.json');
   assert.deepEqual(classProblems(list), []);
   assert.equal(list.classes.length, 15);
+});
+
+test('vehicleOf: the class group drives, gears for all but the xe máy; a module outside the list drives a car', () => {
+  for (const [id, expected] of [['a1', { type: 'bike', gears: true }], ['b', { type: 'car', gears: true }], ['c', { type: 'truck', gears: true }], ['x', { type: 'car', gears: true }]]) assert.deepEqual(vehicleOf(LIST, id), expected, id);
+  assert.deepEqual(vehicleOf({ classes: [{ id: 'a1', group: 'motorbike' }] }, 'a1'), { type: 'motorbike', gears: false });
+});
+
+test('vehicleOf on the real classes: xe máy for A1, A, B1; ô tô con, tải, khách, kéo rơ moóc for the rest', { skip: !dataIds.length }, () => {
+  const classes = readData('classes.json');
+  const types = Object.fromEntries(['a1', 'a', 'b1', 'b', 'c1', 'c', 'd1', 'd2', 'd', 'be', 'c1e', 'ce', 'd1e', 'd2e', 'de'].map((id) => [id, vehicleOf(classes, id).type]));
+  assert.deepEqual(types, { a1: 'motorbike', a: 'motorbike', b1: 'motorbike', b: 'car', c1: 'truck', c: 'truck', d1: 'bus', d2: 'bus', d: 'bus', be: 'trailer', c1e: 'trailer', ce: 'trailer', d1e: 'trailer', d2e: 'trailer', de: 'trailer' });
 });

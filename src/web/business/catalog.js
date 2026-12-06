@@ -2,6 +2,7 @@
 import { NO_CLASSES, classProblems, isText } from './classes.js';
 import { isAbsolutePath, samplePath } from './course.js';
 import { stepPool } from './exam.js';
+import { roadProblems } from './road-test.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const EVERY = ['once', '3s', '5s', '15s', '60s', '120s'];
@@ -63,6 +64,7 @@ function ruleProblems(rules, questions) {
     if (!(rule.passMark >= 1 && rule.passMark <= rule.questions)) problems.push(`bộ luật ${rule.id}: passMark phải từ 1 đến ${rule.questions}`);
     if (!(rule.minutes > 0)) problems.push(`bộ luật ${rule.id}: minutes phải lớn hơn 0`);
     if (rule.draw) problems.push(...drawProblems(rule, questions));
+    if (rule.road !== undefined) problems.push(...roadProblems(rule.road).map((p) => `bộ luật ${rule.id}: ${p}`));
   });
   return problems;
 }

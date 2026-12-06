@@ -14,6 +14,12 @@ export function classProblems(data) {
   return ok ? [] : ['cần groups có id, name và classes có id, name, group, covers, age, old'];
 }
 
+/** The vehicle a module's class drives in the game: its group in `classes.json` (`motorbike`, `car`, `truck`, `bus`, `trailer`; `car` for a module outside the list) and whether it has gears (all but the xe máy). */
+export function vehicleOf({ classes }, moduleId) {
+  const type = classes.find((c) => c.id === moduleId)?.group ?? 'car';
+  return { type, gears: type !== 'motorbike' };
+}
+
 /** The catalogue: pinned classes first, then the ones being learnt, then by vehicle; a class is learnable when a module has its id, and a module outside the list is still shown. */
 export function classGroups({ groups, classes }, modules, pins, learning) {
   const named = [...groups, OTHER];

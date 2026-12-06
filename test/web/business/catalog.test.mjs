@@ -4,6 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { NO_CLASSES } from '../../../src/web/business/classes.js';
 import { buildCatalog, courseProblems, moduleProblems, ownQuestions, voiceCatalogue } from '../../../src/web/business/catalog.js';
+import { GAME_ROAD } from '../../../src/web/business/road-test.js';
 import { DATA, dataIds, fixtureSimModule, readData, realSimModule } from '../../helpers.mjs';
 
 const RULE = { id: 'r1', effective: '2025-06-01', questions: 2, minutes: 20, passMark: 2, criticalFails: true, draw: [{ from: 'critical', count: 1 }, { chapter: 1, count: 1 }] };
@@ -37,6 +38,7 @@ for (const [name, module, questions, images, fragment] of [
   ['critical draw without criticalFails', withRule({ criticalFails: false }), QUESTIONS, IMAGES, 'criticalFails'],
   ['pass mark above questions', withRule({ passMark: 3 }), QUESTIONS, IMAGES, 'passMark'],
   ['no minutes', withRule({ minutes: 0 }), QUESTIONS, IMAGES, 'minutes'],
+  ['a road that is not a table', withRule({ road: null }), QUESTIONS, IMAGES, 'bộ luật r1: road'],
 ]) {
   test(`moduleProblems: ${name}`, () => {
     const found = moduleProblems(module, questions, images);
@@ -54,6 +56,7 @@ for (const [name, module, questions] of [
   ['an explanation with no tip or source', MODULE, withQuestion(0, { explain: { why: 'vì', tip: null, source: null } })],
   ['a journey', withJourney({}), QUESTIONS],
   ['a journey with a timeline', withJourney({ timeline: [{ label: 'Khai giảng', text: 'Ngày đầu' }, { label: 'Thi', span: 'Ít nhất 7 ngày', text: 'Ngày thi' }] }), QUESTIONS],
+  ['a road test', withRule({ road: GAME_ROAD }), QUESTIONS],
   ['a provisional draw over every question of a chapter', withRule({ criticalFails: false, provisional: true, draw: [{ chapter: 1, count: 2 }] }), QUESTIONS],
 ]) {
   test(`moduleProblems accepts ${name}`, () => assert.deepEqual(moduleProblems(module, questions, IMAGES), []));
