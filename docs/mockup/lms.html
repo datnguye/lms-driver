@@ -813,12 +813,6 @@ a.game-map:hover { border-color: var(--line-strong); }
 .game-start > .back-row, .game-over > .back-row { margin-bottom: 4px; }
 @media (max-width: 520px) {
   body:has(.game-play) .crumbs { display: none; }
-  .game-board { max-height: 75cqh; padding: 8px 10px; gap: 4px; }
-  .game-q-text { margin-bottom: 4px; font-size: .8125rem; }
-  .game-q-img { max-height: 14cqh; margin-bottom: 4px; }
-  .game-shown { font-size: .9375rem; }
-  .game-option { padding: 4px 8px; }
-  .game-option .key { width: 22px; height: 22px; }
   .game-goal-hud .icon { width: 14px; height: 14px; }
   .game-hud .game-exam, .game-hud .game-score { flex-wrap: wrap; row-gap: 0; column-gap: 2px; align-content: center; }
   .game-hud .lbl-sm { flex-basis: 100%; font-size: .6875rem; line-height: 1.1; }
@@ -881,7 +875,6 @@ a.game-map:hover { border-color: var(--line-strong); }
 .game-ctx[aria-pressed="true"] { background: var(--accent-fill); color: var(--on-accent); }
 .game-ctx[aria-pressed="true"]::after, .game-controls button[aria-pressed="true"]:not(#game-brake)::after { content: "✓"; }
 .game-board:not([hidden]) ~ .game-flash { bottom: 1%; }
-@media (max-height: 600px) { .game-board { max-height: 88cqh; } .game-q-img { max-height: 8cqh; } }
 .game-ctx-key { font-size: .75rem; padding: 0 4px; border: 1px solid currentColor; border-radius: 4px; }
 @media not (pointer: fine) { .game-ctx-key { display: none; } }
 .game-dash { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -929,6 +922,25 @@ a.game-map:hover { border-color: var(--line-strong); }
   .game-ctx { padding: 4px 8px; font-size: .875rem; }
 }
 @media (prefers-reduced-motion: reduce) { .game-blink.on, .game-exam.loss b { animation: none; } }
+
+/* Phones and low windows: the car stands still at a gate, so the board covers the whole field and the dashboard and control bar give it their height. */
+@media (max-width: 520px), (max-height: 600px) {
+  .game-play:has(.game-board:not([hidden])) :is(.game-dash, .game-controls) { display: none; }
+  .game-board { inset: 0; max-height: none; border: 0; border-radius: 0; box-shadow: none; padding: 12px 14px; gap: 10px; }
+  .game-board-text { line-height: 1.5; }
+  .game-board-text:has(.game-q-img) { flex-shrink: .25; }
+  .game-q-text { margin-bottom: 8px; font-size: 1rem; color: var(--text); }
+  .game-q-img { max-height: 25cqh; margin-bottom: 8px; }
+  .game-answer { margin-top: auto; max-height: 40cqh; line-height: 1.45; }
+  .game-shown { font-size: 1.0625rem; padding-block: 6px; }
+  .game-shown-lbl { font-size: .8125rem; }
+  .game-option { min-height: 56px; padding: 4px 8px; gap: 6px; font-size: 1.0625rem; }
+  .game-option .key { width: 28px; height: 28px; }
+  .game-read { height: 8px; border-radius: 4px; }
+  .game-board:not([hidden]) ~ .game-flash { top: 33%; bottom: auto; }
+  .game-board:not([hidden]):not(:has(.game-verdict)) ~ .game-flash { display: none; }
+}
+@media (max-width: 520px), (max-height: 500px) { #app:has(.game-play) header.top { display: none; } }
 /* Ported from src/web/assets/game-hub.css (keep in step). */
 .sprite { image-rendering: pixelated; display: block; }
 .sprite-side { width: 144px; height: 152px; }
@@ -3685,7 +3697,7 @@ const FLAG = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="
 const PICK_HINT = '<span class="game-pick-hint" aria-hidden="true"><span class="touch">Chạm lần nữa để đi</span><span class="keys">Chọn lại hoặc Space để đi</span></span>';
 const FLAME = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2.5 1 4 2.5 4.5C11 9 10.5 5.5 12 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const KEYS_HELP = `<p class="muted small game-keys"><span class="game-keys-board">Bàn phím: <kbd>←</kbd> <kbd>→</kbd> đổi làn, <kbd>↑</kbd> <kbd>↓</kbd> số, <kbd>Q</kbd> <kbd>E</kbd> xi nhan trái, phải, <kbd>Space</kbd> phanh (giữ), <kbd>H</kbd> còi, <kbd>F</kbd> pha, <kbd>B</kbd> dây an toàn, <kbd>K</kbd> phanh tay, <kbd>Z</kbd> đèn khẩn cấp, <kbd>T</kbd> đặt biển cảnh báo; ở cổng: <kbd>1</kbd> Đúng, <kbd>2</kbd> Sai, bấm lần nữa hoặc <kbd>Space</kbd> để đi ngay; <kbd>Esc</kbd> tạm dừng, <kbd>M</kbd> âm thanh.</span>
-  <span class="game-keys-touch">Điện thoại: thanh nút dưới đường (xi nhan, số, phanh giữ tay), vuốt ngang để đổi làn; nút cần lúc nào hiện lúc đó. Ở cổng: chạm Đúng hay Sai, chạm lần nữa hoặc chạm mặt đường để đi ngay.</span></p>`;
+  <span class="game-keys-touch">Điện thoại: thanh nút dưới đường (xi nhan, số, phanh giữ tay), vuốt ngang để đổi làn; nút cần lúc nào hiện lúc đó. Ở cổng: chạm Đúng hay Sai, rồi chạm nút đó lần nữa hoặc Đi ngay để đi.</span></p>`;
 const GATES = [['✓', 'Đúng'], ['✕', 'Sai']];
 const DAILY_QUESTIONS = 20;
 const backRow = (m) => `<p class="back-row"><a href="#/m/${m.id}/play">${ICON.back}Về trò chơi</a></p>`;
@@ -3727,6 +3739,13 @@ function fakeDrive(m, extra) {
 }
 
 /** The fake `lms:<id>:game` and the screen each game scenario shows; `mid` is the module the scenario runs on. */
+/** Đáp án gộp (spec: Chạy Bằng Lái): never shown at a gate; a question whose answer is one is never a gate. */
+const COMBINED = /^(?:cả (?:hai|ba|bốn|[234]) |tất cả các (?:loại xe trên|hướng)|ý \d+ và ý \d+)/iu;
+const isCombined = (option) => COMBINED.test(option);
+const canGate = (q) => !isCombined(q.options[q.answer - 1]);
+const PICTURE_ITEMS = /^(?:biển|vạch|hướng|xe) \d/iu;
+const partOf = (o, a) => PICTURE_ITEMS.test(o) && PICTURE_ITEMS.test(a) && o.match(/\d+/g).every((n) => a.match(/\d+/g).includes(n));
+const shownWrong = (q) => q.options.map((_, i) => i + 1).filter((n) => n !== q.answer && !isCombined(q.options[n - 1]) && !partOf(q.options[n - 1], q.options[q.answer - 1]));
 function gameScenario(name, mid = (GAME_ROUTES[name] ?? '#/m/b').split('/')[2]) {
   const m = mod(mid);
   const type = vehicleType(m);
@@ -3739,11 +3758,12 @@ function gameScenario(name, mid = (GAME_ROUTES[name] ?? '#/m/b').split('/')[2]) 
   if (TT108.includes(name)) S.pick[m.id] = 'tt108-2026';
   if (name === 'daily-done') Object.assign(S.game.daily, { date: S.today, score: 1850, right: 15, answered: 18, streak: 4 });
   S.run = null;
-  const signQ = m.questions.find((q) => q.chapter === 5 && q.image && q.options.length === 3 && !q.critical);
-  const lastWrong = (q) => q.options.map((_, i) => i + 1).filter((n) => n !== q.answer).at(-1);
+  const gates = m.questions.filter(canGate);
+  const signQ = gates.find((q) => q.chapter === 5 && q.image && q.options.length === 3 && !q.critical);
+  const lastWrong = (q) => shownWrong(q).at(-1) ?? q.answer;
   const longOf = (q) => q.text.length + q.options[lastWrong(q) - 1].length;
-  const longQ = m.questions.reduce((a, q) => (longOf(q) > longOf(a) ? q : a));
-  const fixQ = m.questions.find((q) => q.chapter === 1 && !q.image && !q.critical && q.options.length === 3);
+  const longQ = gates.reduce((a, q) => (longOf(q) > longOf(a) ? q : a));
+  const fixQ = gates.find((q) => q.chapter === 1 && !q.image && !q.critical && q.options.length === 3);
   const road = roadOf(selectedRule(m));
   const run = (extra) => ({ phase: 'cruise', q: null, index: 7, score: 1250, streak: 4, level: 2, lane: 0, read: 0.62, answered: 7, right: 6, bestStreak: 4, missed: [], paused: false, picked: null, verdict: null, flash: null, tip: false, past: [], triangles: [], ...extra });
   const atGate = (q, extra) => run({ phase: 'read', q, lane: null, drive: fakeDrive(m, { speed: 0, gear: 1, distance: 640, score: 95, faults: [faultOf(road, road.faults.find((f) => f.in === 'start').id, 4)] }), ...extra });

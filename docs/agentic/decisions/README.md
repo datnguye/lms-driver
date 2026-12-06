@@ -25,6 +25,7 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0019](0019-san-xe-mo-to.md) | Sân xe mô tô: sơ đồ tĩnh có mốc từng bước, không khẩu lệnh (thu hẹp 0012) | Chấp nhận, thay một phần bởi 0020 |
 | [0020](0020-xe-may-chay.md) | Xe máy chạy trên sân xe mô tô theo đường đi mẫu (thay một phần 0019) | Chấp nhận (thu hẹp của 0021 bỏ ở 0023) |
 | [0021](0021-game-chay-bang-lai.md) | Trò chơi là các trang canvas trong SPA, tự vẽ, nhạc tự soạn, không tài nguyên từ nơi khác | Chấp nhận, thay một phần bởi 0022, 0023 |
-| [0022](0022-cong-dung-sai.md) | Chạy Bằng Lái hỏi Đúng/Sai về một đáp án, bảng câu hỏi gọn (thay một phần 0021) | Chấp nhận |
+| [0022](0022-cong-dung-sai.md) | Chạy Bằng Lái hỏi Đúng/Sai về một đáp án, bảng câu hỏi gọn (thay một phần 0021) | Chấp nhận, thay một phần bởi 0025 |
 | [0023](0023-it-game-ma-chat.md) | Ít trò chơi mà chất: bỏ Ghép biển báo và Sa hình mini (thay một phần 0021) | Chấp nhận |
 | [0024](0024-duong-truong-trong-tro-choi.md) | Đường trường trong trò chơi chấm bằng bảng lỗi nguyên văn của bộ luật, luật trò chơi ghi rõ | Chấp nhận |
+| [0025](0025-dap-an-gop-va-bang-phu.md) | Cổng Đúng/Sai bỏ đáp án gộp, bảng câu hỏi phủ vùng chơi trên điện thoại (thay một phần 0022) | Chấp nhận |
