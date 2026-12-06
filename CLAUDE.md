@@ -1,6 +1,6 @@
 # LMS
 
-LMS (repo `lms-driver`): a static single-page learning app (plain HTML, CSS and ES modules, no build, any static host). Each **module** is a folder of data with a **theory exam** and, when the subject needs hands, a **sa hình** part (the learner does not drive on the page). The first module is `b`, *Thi sát hạch bằng lái xe hạng B* (theory shared by manual and automatic): the official 600-question bank with mock exams, then sa hình (Beta): a lesson card per exercise with the manual/automatic steps on a 2D course figure, a rehearsal quiz scored with the real fault table, and an exam-day page; a module hub picks Lý thuyết or Sa hình.
+LMS (repo `lms-driver`): a static single-page learning app (plain HTML, CSS and ES modules, no build, any static host). Each **module** is a folder of data with a **theory exam** and, when the subject needs hands, a **sa hình** part (lessons and rehearsal; driving practice lives in the game, Chạy Bằng Lái). The first module is `b`, *Thi sát hạch bằng lái xe hạng B* (theory shared by manual and automatic): the official 600-question bank with mock exams, then sa hình (Beta): a lesson card per exercise with the manual/automatic steps on a 2D course figure, a rehearsal quiz scored with the real fault table, and an exam-day page; a module hub picks Lý thuyết or Sa hình.
 
 - **Contract:** `docs/agentic/spec.md` (behaviour), `docs/agentic/ontology.md` (words: Term in UI, Identifier in code; retired terms are banned), `docs/agentic/decisions/` (why), `docs/agentic/proposals/` (changes on the way in), `docs/agentic/practices/` (code and UI checklists every review walks). The approved look: `docs/mockup/lms.html` (open it in a browser; the *Kịch bản* select jumps between states).
 - **Spec first.** A `src/` change comes with a contract change and a test change; the Stop hook and `spec-guard` enforce it. A change a person sees updates the mockup first. Contributor flow: `CONTRIBUTING.md`.
@@ -19,7 +19,7 @@ LMS (repo `lms-driver`): a static single-page learning app (plain HTML, CSS and 
 | `npm test` | Every test (`node:test`), 100% line, branch and function coverage |
 | `npm run spec-guard [-- --base <ref>]` | `src/` changed → contract and tests must change too |
 | `npm run mockup-data` | Regenerate `docs/mockup/data/` from `../lms-data` so the mockup opens from `file://` |
-| `npm run shots [-- --only <view>] [-- --no-axe]` | Every mockup view × dark/light × 390/1024/1440 px into `temp/shots/`, plus layout, console and axe (WCAG 2.2 AA) problems and the journeys |
+| `npm run shots [-- --only <view>] [-- --no-axe]` | Every mockup view × dark/light × 390/1024/1440 px into `temp/shots/`, plus layout, console and axe (WCAG 2.2 AA) problems and the journeys (Chromium runs with `--allow-file-access-from-files`, muted) |
 
 ## SDLC harness
 
@@ -39,23 +39,25 @@ LMS (repo `lms-driver`): a static single-page learning app (plain HTML, CSS and 
 ## Layout
 
 ```
-src/web/                index.html, config.json, assets/ (style.css, fonts/, brand/)
-  presentation/         app.js views.js format.js: DOM, routing, events (e2e-tested)
-  business/             exam.js catalog.js progress.js services.js: rules and progress, no DOM (100% unit coverage)
-  data/                 repository.js storage.js load-error.js: fetch and Web Storage, no rules (100% unit coverage)
+src/web/                index.html, config.json, sw.js, assets/ (style.css: shared and the pages for Google; fonts/, brand/)
+  core/presentation/    app.js (thin shell) common.js dom.js views.js format.js: DOM, routing, shared widgets (e2e-tested)
+  core/business/        exam catalog classes consent ask random progress services: shared rules and progress, no DOM (100% unit coverage)
+  core/data/            repository storage load-error: fetch and Web Storage, no rules (100% unit coverage)
+  features/index.js     the registry: one import + one entry per feature
+  features/<feature>/   index.js (routes, handlers, css), views, business/ (pure, 100% unit coverage), style.css
 src/site/               pages.js: the pages for Google (one per question, chapter, licence class), written by `npm run site` with sitemap.xml
 src/worker/             the news server (Cloudflare Worker): reads the papers' RSS for Tin tức; deployed by .github/workflows/news-worker.yml
 ../lms-data/            separate repo github.com/datnguye/lms-data (index.json; <id>/ module.json, questions.json, images/), cloned beside this one
 test/                   mirrors src/ (test/web/, test/worker/), .claude/hooks/ (test/hooks/) and .github/scripts/ (test/scripts/); e2e/ (Playwright); helpers.mjs
 .github/workflows/      pages.yml: verify on every PR; on main, publish _site/ to the gh-pages branch. news-worker.yml deploys src/worker/; question-bank.yml (with .github/scripts/question-bank.mjs) opens an issue when the papers report a new question bank
 docs/agentic/           the contract
-docs/mockup/            lms.html, the approved look (fonts/ and data/ beside it)
+docs/mockup/            lms.html (frame), the approved look: js/<feature>.js (classic scripts), css/ (core, game generated by mockup-port, play, friends), fonts/ and data/ beside it
 docs/vision/            beyond the current proposals: sa hình extras
 docs/mockup/tools/      dev tools: serve.mjs (dev server), site.mjs (Pages build), mockup-data.mjs, mockup-shots.mjs, mockup-routes.mjs, mockup-layout.js
 .claude/                hooks/ (guards, tested), agents/, commands/, skills/, settings.json
 ```
 
-Three layers ([0010](docs/agentic/decisions/0010-three-layers.md)): presentation → business → data. Presentation never calls `fetch` or `localStorage`; business never touches the DOM; data holds no rules; `business/services.js` is the only place business meets data.
+Three layers ([0010](docs/agentic/decisions/0010-three-layers.md)): presentation → business → data. Presentation never calls `fetch` or `localStorage`; business never touches the DOM; data holds no rules; `core/business/services.js` is the only place business meets data. Feature slices ([0028](docs/agentic/decisions/0028-lat-tinh-nang.md)): a feature lives in `src/web/features/<feature>/` with its own views, business, style and tests; hub files (`core/presentation/app.js`, `features/index.js`, `docs/mockup/lms.html`) only register, so a change touches its slice plus at most one registration line.
 
 ## Rules
 
