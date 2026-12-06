@@ -46,6 +46,7 @@ export const VIEWS = [
   ['review-all', 'review', '', ['#only-wrong']],
   ['study', 'study', '', []],
   ['study-resume', 'study-resume', '', []],
+  ['study-jump', 'study', '', ['#study-pos']],
   ['study-critical', 'study-critical', '', ['#reveal-all']],
   ['study-group', 'study-group', '', []],
   ['sim', 'sim', '', []],

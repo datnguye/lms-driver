@@ -1104,6 +1104,27 @@ a.game-map:hover { border-color: var(--line-strong); }
 .daily-rival .icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
 @media (max-width: 480px) { .ask-next .row > *, .duel-compare .row > * { flex: 1 1 100%; justify-content: center; } }
 @media (max-width: 360px) { .ask-friend .ask-lbl { display: none; } .ask-friend { width: 44px; padding: 0; justify-content: center; } }
+.study-pos { flex: none; min-height: 44px; padding: 4px 12px; gap: 6px; border-radius: 999px; font-weight: 700; font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.study-pos .icon { width: 16px; height: 16px; color: var(--accent); }
+.jump-form { display: flex; gap: 8px; margin: 12px 0 4px; }
+.jump-form input { flex: 1; min-width: 0; min-height: 52px; padding: 0 14px; font: inherit; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 10px; }
+.jump-form input::placeholder { font-size: 1rem; font-weight: 500; color: var(--muted); }
+.jump-form input[aria-invalid="true"] { border-color: var(--bad); }
+.jump-form button { min-width: 52px; min-height: 52px; padding: 0; justify-content: center; }
+.jump-form button .icon { width: 22px; height: 22px; }
+.jump-err { min-height: 1.3em; margin: 0 0 6px; font-size: .875rem; font-weight: 600; color: var(--bad); }
+.jump-grid { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); max-height: min(44vh, 320px); overflow-y: auto; overscroll-behavior: contain; padding: 4px; margin: 6px 0 14px; }
+.jump-grid button { min-height: 44px; }
+.study-list li { scroll-margin-top: 8px; }
+.study-list li:focus { outline: none; }
+.study-list li.jumped { animation: jumped 1.6s ease-out; }
+@keyframes jumped { from { background: color-mix(in srgb, var(--accent) 18%, transparent); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .study-list li.jumped { animation: none; } }
+@media (max-width: 520px) {
+  .study-head .row { gap: 6px; }
+  #reveal-all { min-width: 44px; padding-inline: 10px; }
+  #reveal-all .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 </style>
 </head>
 <body>
@@ -5461,12 +5482,12 @@ function studyView(m, key, groupId) {
   const qs = m.questions.filter((q) => (critical ? q.critical : q.chapter === chapter.id) && (!group || q.group === group.id));
   const title = critical ? 'Câu điểm liệt' : (group ? `${chapter.short}: ${group.short}` : chapter.short);
   const resume = S.studyResume?.route === S.route ? S.studyResume.id : null;
-  return `<div class="exam-bar study-head"><div class="row"><h1>Ôn tập · ${esc(title)} <span class="muted" id="study-pos" style="font-weight:600;font-size:.9rem;white-space:nowrap" aria-live="off">Câu 1/${qs.length}</span></h1><button id="reveal-all">${S.study.reveal.size ? `${ICON.eyeOff}Ẩn mọi đáp án` : `${ICON.eye}Hiện mọi đáp án`}</button></div>
+  return `<div class="exam-bar study-head"><div class="row"><h1>Ôn tập · ${esc(title)}</h1><button class="study-pos" id="study-pos" aria-haspopup="dialog">${ICON.search}<span id="study-at" aria-live="off">Câu 1/${qs.length}</span><span class="sr-only">, đến câu khác</span></button><button id="reveal-all">${S.study.reveal.size ? `${ICON.eyeOff}<span class="lbl">Ẩn mọi đáp án</span>` : `${ICON.eye}<span class="lbl">Hiện mọi đáp án</span>`}</button></div>
     <nav class="chips nav-wrap" aria-label="Chương">${m.chapters.map((c) => `<a class="btn" href="#/m/${m.id}/study/${c.id}" ${chapter && chapter.id === c.id ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>${esc(c.short)}</a>`).join('')}<a class="btn" href="#/m/${m.id}/study/critical" ${critical ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>⚠ Điểm liệt</a></nav>${groups.length ? `<nav class="chips nav-wrap" aria-label="Nhóm">${[{ short: 'Mọi nhóm' }, ...groups].map((g) => `<a class="btn" href="#/m/${m.id}/study/${chapter.id}${g.id ? `/${g.id}` : ''}" ${g.id === group?.id ? 'aria-current="page" style="border-color:var(--accent)"' : ''}>${esc(g.short)}</a>`).join('')}</nav>` : ''}</div>
     ${critical ? '' : `<p class="muted">${esc(chapter.name)}${group ? ` · ${esc(group.name ?? group.short)}` : ''}</p>`}
     <ol class="study-list panel">${qs.map((q, i) => {
       const shown = S.study.reveal.has(q.id);
-      return `<li data-q="${q.id}">${q.id === resume ? `<p class="notice resume" role="status">Đang đọc tiếp từ câu ${resume} <button class="btn-sm" id="study-top">${ICON.up}Về đầu chương</button></p>` : ''}<div class="row q-tags"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}${askBtn(q.id)}</div>
+      return `<li id="sq-${q.id}" data-q="${q.id}">${q.id === resume ? `<p class="notice resume" role="status">Đang đọc tiếp từ câu ${resume} <button class="btn-sm" id="study-top">${ICON.up}Về đầu chương</button></p>` : ''}<div class="row q-tags"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}${askBtn(q.id)}</div>
         ${questionHtml(m, q, '')}${optionsHtml(m, q, null, shown ? 'review' : 'study')}${shown ? explainHtml(q) : ''}
         <button data-reveal="${q.id}" aria-expanded="${shown}" style="margin-top:10px">${shown ? `${ICON.eyeOff}Ẩn đáp án` : `${ICON.eye}Hiện đáp án`}</button></li>`;
     }).join('')}</ol>${adSlot()}`;
@@ -5744,7 +5765,7 @@ function render() {
 }
 
 function studyPos() {
-  const pos = document.getElementById('study-pos'); if (!pos) return;
+  const pos = document.getElementById('study-at'); if (!pos) return;
   const top = document.querySelector('main .exam-bar').getBoundingClientRect().bottom;
   const items = [...document.querySelectorAll('.study-list > li[data-q]')];
   pos.textContent = `Câu ${Math.max(1, items.filter((li) => li.getBoundingClientRect().top < top + 24).length)}/${items.length}`;
@@ -5886,6 +5907,30 @@ document.addEventListener('click', (ev) => {
   else if (t.id === 'drill-reset' || t.id === 'drill-again') { S.drill = {}; S.drillAt = 0; custom(); render(); document.getElementById('drill-pos').focus(); announce(`Câu 1/${S.weak.rows.length}`); }
   else if (t.id === 'drill-next') { S.drillAt += 1; custom(); render(); document.getElementById('drill-pos').focus(); announce(`Câu ${S.drillAt + 1}/${S.weak.rows.length}`); }
   else if (t.dataset.reveal) { const id = Number(t.dataset.reveal); S.study.reveal.has(id) ? S.study.reveal.delete(id) : S.study.reveal.add(id); render(); document.querySelector(`[data-reveal="${id}"]`).focus(); }
+  else if (t.id === 'study-pos') {
+    const m = mod(S.route.split('/')[2]); const [, , , , key, groupId] = S.route.split('/');
+    const qs = m.questions.filter((q) => (key === 'critical' ? q.critical : String(q.chapter) === key && (!groupId || q.group === groupId)));
+    const top = document.querySelector('main .exam-bar').getBoundingClientRect().bottom;
+    const items = [...document.querySelectorAll('.study-list > li[data-q]')];
+    const current = Number(items[Math.max(0, items.filter((li) => li.getBoundingClientRect().top < top + 24).length - 1)].dataset.q);
+    const dlg = document.getElementById('dlg'); dlg.className = 'jump';
+    dlg.innerHTML = `<h2 id="dlg-title">Đến câu</h2>
+    <form class="jump-form" id="study-jump" novalidate><input id="study-go" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="go" autocomplete="off" placeholder="Số câu, 1–${m.questions.length}" aria-label="Số câu trong bộ, 1 đến ${m.questions.length}" aria-describedby="study-go-err"><button class="primary" aria-label="Đến câu">${ICON.right}</button></form>
+    <p class="jump-err" id="study-go-err" role="alert"></p>
+    <p class="muted small">Hoặc chạm một câu của trang này:</p>
+    <ol class="nav-grid jump-grid">${qs.map((q) => `<li><button data-jump="${q.id}"${q.id === current ? ' class="current" aria-current="true"' : ''}>${q.id}</button></li>`).join('')}</ol>
+    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.close}Đóng</button></div>`;
+    dlg.showModal(); document.getElementById('study-go').focus();
+  }
+  else if (t.dataset.jump || t.closest('#study-jump')) {
+    const m = mod(S.route.split('/')[2]);
+    const id = Number(t.dataset.jump ?? document.getElementById('study-go').value.trim());
+    if (!m.questions.some((q) => q.id === id)) { const go = document.getElementById('study-go'); go.setAttribute('aria-invalid', 'true'); document.getElementById('study-go-err').textContent = `Không có câu ${go.value.trim() || 'nào'}: bộ có câu 1 tới ${m.questions.length}.`; go.focus(); return; }
+    document.getElementById('dlg').close();
+    const show = () => { const li = document.getElementById(`sq-${id}`); scrollTo(0, li.getBoundingClientRect().top + scrollY - document.querySelector('main .exam-bar').offsetHeight - 4); li.tabIndex = -1; li.focus({ preventScroll: true }); li.classList.add('jumped'); };
+    if (document.getElementById(`sq-${id}`)) show();
+    else { location.hash = `#/m/${m.id}/study/${m.questions.find((q) => q.id === id).chapter}`; setTimeout(show, 50); }
+  }
   else if (t.id === 'study-top') { S.studyResume = null; render(); scrollTo(0, 0); document.querySelector('[data-reveal]').focus({ preventScroll: true }); announce('Về đầu chương'); }
   else if (t.id === 'reveal-all') { const [, , , , key, groupId] = S.route.split('/'); S.study.reveal = S.study.reveal.size ? new Set() : new Set(mod(S.route.split('/')[2]).questions.filter((q) => (key === 'critical' ? q.critical : String(q.chapter) === key && (!groupId || q.group === groupId))).map((q) => q.id)); render(); document.getElementById('reveal-all').focus(); }
   else if (t.id === 'history-more') { const from = S.historyShown; S.historyShown += 10; render(); document.querySelectorAll('#h-hist ~ .table-wrap tbody a')[from]?.focus(); announce(`Đang hiện ${Math.min(S.historyShown, S.history.length)}/${S.history.length} lần thi`); }
@@ -5896,6 +5941,7 @@ document.addEventListener('click', (ev) => {
   }
   else if (t.id === 'dlg-clear') { S.history = []; document.getElementById('dlg').close(); custom(); render(); announce('Đã xóa lịch sử thi'); }
 });
+document.addEventListener('submit', (ev) => { if (ev.target.id === 'study-jump') ev.preventDefault(); });
 document.addEventListener('change', (ev) => {
   if (ev.target.id === 'rule-pick') { const steps = [...document.querySelectorAll('.journey details')]; S.openSteps = steps.length ? steps.flatMap((d, i) => (d.open ? [i] : [])) : undefined; const m = mod(S.route.split('/')[2]); S.pick[m.id] = ev.target.value; custom(); render(); document.getElementById('rule-pick').focus(); announce(`Luyện theo ${selectedRule(m).name}`); return; }
   if (ev.target.name === 'gearbox') { const m = mod(S.route.split('/')[2]); S.gearbox[m.id] = ev.target.value; custom(); render(); document.querySelector(`input[name=gearbox][value=${ev.target.value}]`).focus(); announce(ev.target.value === 'manual' ? 'Số sàn' : 'Số tự động'); return; }

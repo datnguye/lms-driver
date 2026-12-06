@@ -389,6 +389,42 @@ test('Ôn tập counts the question at the top while scrolling and picks up ther
   assert.equal(await page.evaluate(() => [scrollY, JSON.parse(localStorage.getItem('lms:b:study'))['1'] ?? null].join()), '0,');
 });
 
+test('Đến câu: the Câu i/n pill opens a box to type a number of the bank or tap one of the page; it lands under the sticky bar, on its own chapter when elsewhere', async () => {
+  const page = await phone();
+  await visit(page, '#/m/b/study/1', '.study-list');
+  const ids = await page.locator('.study-list > li').evaluateAll((all) => all.map((li) => Number(li.dataset.q)));
+  const near = async (id) => {
+    const li = await page.locator(`#sq-${id}`).boundingBox();
+    const bar = await page.locator('.study-head').boundingBox();
+    return Math.abs(li.y - (bar.y + bar.height)) <= 8;
+  };
+  const landed = (id) => page.waitForFunction((n) => document.activeElement?.id === `sq-${n}` && !document.getElementById('dlg').open, id);
+  assert.ok((await page.locator('#study-pos').boundingBox()).height >= 44);
+  await page.click('#study-pos');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'study-go', 'the box opens ready to type');
+  assert.equal(await page.getAttribute('.jump-grid .current', 'data-jump'), String(ids[0]), 'the question being read is marked');
+  assert.equal(await page.locator('.jump-grid button').count(), ids.length);
+  await page.fill('#study-go', String(ids[40]));
+  await page.press('#study-go', 'Enter');
+  await landed(ids[40]);
+  assert.ok(await near(ids[40]), 'the question sits just under the bar');
+  assert.equal(await page.textContent('#study-at'), `Câu 41/${ids.length}`);
+  await page.click('#study-pos');
+  assert.equal(await page.getAttribute('.jump-grid .current', 'data-jump'), String(ids[40]));
+  await page.click(`[data-jump="${ids[60]}"]`);
+  await landed(ids[60]);
+  await page.click('#study-pos');
+  await page.fill('#study-go', '601');
+  await page.click('#study-jump button');
+  assert.equal(await page.textContent('#study-go-err'), 'Không có câu 601: bộ có câu 1 tới 600.');
+  assert.equal(await page.getAttribute('#study-go', 'aria-invalid'), 'true');
+  await page.fill('#study-go', '300');
+  await page.press('#study-go', 'Enter');
+  await landed(300);
+  assert.doesNotMatch(page.url(), /study\/1$/, 'another chapter opens');
+  assert.ok(await near(300));
+});
+
 test('a reload resumes the exam and the timer submits when time runs out', async () => {
   const page = await freshPage();
   await startExam(page);

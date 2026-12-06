@@ -26,12 +26,12 @@ import { dailyPicture, dailySummary } from './game-share.js';
 import { askView, challengeDialog, duelView, pageLink, raceMissing, raceSetup, shareText } from './friend-page.js';
 import { paintSprites } from './game-sprites.js';
 import { playHubView } from './play-hub.js';
-import { HISTORY_MORE, HISTORY_PAGE, clearDialog, consentBar, examView, flagLabel, header, hubView, leaveDialog, navGrid, privacyView, resultView, reviewIndexes, reviewView, rulePick, siteFooter, studyPage, studyQuestions, studyView, submitDialog, theoryView, weakView, zoomDialog } from './views.js';
+import { HISTORY_MORE, HISTORY_PAGE, clearDialog, consentBar, examView, flagLabel, header, hubView, jumpDialog, leaveDialog, navGrid, privacyView, resultView, reviewIndexes, reviewView, rulePick, siteFooter, studyPage, studyQuestions, studyView, submitDialog, theoryView, weakView, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent, sim } = services;
 const sound = createSound();
-const ui = { asked: null, install: null, installed: false, platform: 'desktop', card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, weakAt: 0, drill: {}, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false, restored: null, garageFresh: null };
+const ui = { asked: null, install: null, installed: false, platform: 'desktop', card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, weakAt: 0, drill: {}, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false, studyJump: null, restored: null, garageFresh: null };
 const ctx = { ui, progress, sim, backup: services.backup, imageUrl: services.imageUrl, catalog: { base: '', modules: [], classes: NO_CLASSES, refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
@@ -272,6 +272,45 @@ function trackStudy() {
   if (progress.studyAt(m, page) !== id) progress.studyAt(m, page, id);
 }
 
+/** Đến câu: the question `id` of the bank, here when it is on this page, else on its chapter's page (the critical list keeps a critical one). */
+function jumpTo(m, id) {
+  const here = $(`sq-${id}`);
+  if (here) { showStudy(here); return; }
+  const q = m.questions.find((x) => x.id === id);
+  ui.studyJump = id;
+  location.hash = `#/m/${m.id}/study/${q.chapter}`;
+}
+
+/** Đến câu: open the box on the question being read. */
+function openJump(m) {
+  const items = [...document.querySelectorAll('.study-list > li')];
+  const current = Number(items[studyTop()]?.dataset.q);
+  openDialog(jumpDialog(m, studyQuestions(m, route()[3], route()[4]), current), 'study-go', 'jump');
+  const cell = document.querySelector('.jump-grid .current');
+  const grid = cell.closest('.jump-grid');
+  grid.scrollTop = cell.offsetTop - grid.offsetTop - grid.clientHeight / 2;
+}
+
+/** The number typed in Đến câu: go there, or say why not in the box. */
+function submitJump(m) {
+  const id = Number($('study-go').value.trim());
+  if (Number.isInteger(id) && m.questions.some((q) => q.id === id)) { $('dlg').close(); jumpTo(m, id); return; }
+  $('study-go').setAttribute('aria-invalid', 'true');
+  $('study-go-err').textContent = `Không có câu ${$('study-go').value.trim() || 'nào'}: bộ có câu 1 tới ${m.questions.length}.`;
+  $('study-go').focus();
+}
+
+/** Scroll `li` to just under the sticky head, focus and mark it. */
+function showStudy(li) {
+  li.scrollIntoView({ block: 'start' });
+  scrollBy(0, li.getBoundingClientRect().top - document.querySelector('.study-head').getBoundingClientRect().bottom - 4);
+  li.tabIndex = -1;
+  li.focus({ preventScroll: true });
+  li.classList.remove('jumped');
+  requestAnimationFrame(() => li.classList.add('jumped'));
+  announce(`Câu ${li.dataset.q}`);
+}
+
 function onRendered() {
   document.querySelectorAll('.study-head [aria-current]').forEach((chip) => chip.scrollIntoView({ block: 'nearest', inline: 'center' }));
   const resume = $('study-resume') && !ui.studyResumed && document.querySelector(`#sq-${progress.studyAt(currentModule(), studyPage(route()[3], route()[4]))}`);
@@ -280,6 +319,9 @@ function onRendered() {
     resume.scrollIntoView({ block: 'start' });
     scrollBy(0, resume.getBoundingClientRect().top - document.querySelector('.study-head').getBoundingClientRect().bottom - 4);
   }
+  const jumped = ui.studyJump && $(`sq-${ui.studyJump}`);
+  ui.studyJump = null;
+  if (jumped) { ui.studyResumed = true; showStudy(jumped); }
   if (document.querySelector('.study-list')) trackStudy();
   if ($('class-q')) filterClasses();
   paintSprites(document);
@@ -740,6 +782,8 @@ function onClick(event) {
   else if (t.id === 'weak-next') { ui.weakAt += 1; render(); document.querySelector('.weak-drill .q-text')?.focus(); }
   else if (t.id === 'study-top') { progress.studyAt(m, studyPage(route()[3], route()[4]), null); $('study-resume')?.remove(); scrollTo({ top: 0 }); $('main').focus({ preventScroll: true }); }
   else if (t.dataset.reveal) toggleReveal(t);
+  else if (t.id === 'study-pos') openJump(m);
+  else if (t.dataset.jump) { $('dlg').close(); jumpTo(m, Number(t.dataset.jump)); }
   else if (t.id === 'reveal-all') revealAll(m);
   else if (t.id === 'share-result') { const exam = progress.attempt(m, route()[3]); if (exam) sharePicture(shareSummary(m, exam, ctx.catalog.site)).then(({ file, html, focusId }) => { if ($('dlg').open || route()[2] !== 'h') return; ui.shareFile = file; openDialog(html, focusId, 'share'); }); }
   else if (t.id === 'share-link') sendLink(classLink(m, ctx.catalog.site), (text) => { $('share-status').textContent = text; });
@@ -837,6 +881,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
 document.addEventListener('click', onClick);
 document.addEventListener('change', onChange);
 document.addEventListener('submit', (event) => { if (event.target.id === 'challenge-form') sendChallenge(event); });
+document.addEventListener('submit', (event) => { if (event.target.id === 'study-jump') { event.preventDefault(); submitJump(currentModule()); } });
 document.addEventListener('keydown', onKey);
 document.addEventListener('keydown', onCatalogKey);
 document.addEventListener('input', (event) => { if (event.target.id === 'class-q') { ui.query = event.target.value; announce(`${filterClasses()} hạng`); } });
@@ -850,7 +895,7 @@ window.addEventListener('hashchange', () => {
   if (details) {
     details.open = true;
     details.querySelector('summary').focus();
-  } else $('main').focus({ preventScroll: true });
+  } else if (!document.activeElement?.closest('.study-list')) $('main').focus({ preventScroll: true });
   if (pageOf() === 'rehearse') playHear(currentModule());
 });
 window.addEventListener('resize', fitQuestion);
