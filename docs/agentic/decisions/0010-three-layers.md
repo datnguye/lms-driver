@@ -1,6 +1,6 @@
 # 0010. Mã nguồn chia ba lớp: trình bày, nghiệp vụ, dữ liệu
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Chấp nhận, thay một phần bởi [0028](0028-lat-tinh-nang.md) (chỗ đặt tệp; luật ba lớp giữ nguyên)
 - Ngày: 2026-12-01
 
 ## Bối cảnh

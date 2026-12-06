@@ -26,7 +26,11 @@ Tài liệu hợp đồng viết bằng **tiếng Việt**; code, định danh v
 6. **Duyệt:** `/review` chạy người duyệt đặc tả, code và giao diện cùng `/lazy:lazy-review`, chung sổ `temp/review-ledger.md` qua các vòng.
 7. **Giao:** `/ship` commit một dòng conventional và hỏi trước khi push.
 
-Refactor thuần bỏ qua bước 1; nói rõ trong PR. Thêm module là dữ liệu, không phải code: một thư mục trong repo `lms-data` đúng hình dạng đặc tả nói (xem đặc tả › Module), đẩy lên `main` là trang thấy trong vài phút. Thay đổi cần cả hai repo: đẩy trước phía mà bản đang chạy của phía kia vẫn đọc được (dữ liệu mới cần code mới thì đẩy code trước; workflow phát hành test với `lms-data` `main`, nên khi đó chạy lại nó sau khi đẩy dữ liệu).
+Refactor thuần bỏ qua bước 1; nói rõ trong PR.
+
+## Mã nguồn ở đâu
+
+Mỗi tính năng là một thư mục `src/web/features/<tính năng>/` ([0028](docs/agentic/decisions/0028-lat-tinh-nang.md)): `index.js` khai đường dẫn, đầu trang, cách dựng trang, sự kiện và `css`; bên cạnh là HTML của trang, `business/` (hàm thuần, phủ test 100%) và `style.css`. Test nằm ở `test/web/features/<tính năng>/`. Sửa một tính năng là sửa thư mục của nó; thêm một tính năng là một thư mục mới cộng một dòng trong `src/web/features/index.js`. `src/web/core/` chỉ nhận thứ mà từ hai tính năng trở lên dùng; nếu diff của bạn đụng `core/` hay lát khác, nói vì sao trong PR. Diff gọn thì người duyệt vui, merge cũng vui theo. Thêm module là dữ liệu, không phải code: một thư mục trong repo `lms-data` đúng hình dạng đặc tả nói (xem đặc tả › Module), đẩy lên `main` là trang thấy trong vài phút. Thay đổi cần cả hai repo: đẩy trước phía mà bản đang chạy của phía kia vẫn đọc được (dữ liệu mới cần code mới thì đẩy code trước; workflow phát hành test với `lms-data` `main`, nên khi đó chạy lại nó sau khi đẩy dữ liệu).
 
 ## Cài đặt
 

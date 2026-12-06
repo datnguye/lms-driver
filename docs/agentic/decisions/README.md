@@ -13,7 +13,7 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0007](0007-github-pages.md) | Phát hành lên GitHub Pages, tên miền riêng | Chấp nhận, thu hẹp bởi 0017 |
 | [0008](0008-coverage-pure-e2e-page.md) | Phủ 100% hàm thuần, trang đo bằng hành trình E2E | Chấp nhận |
 | [0009](0009-data-repo.md) | Dữ liệu module nằm ở repo riêng, trang nạp qua link raw đặt trong cấu hình | Chấp nhận, thu hẹp bởi 0017 |
-| [0010](0010-three-layers.md) | Mã nguồn chia ba lớp: trình bày, nghiệp vụ, dữ liệu | Chấp nhận |
+| [0010](0010-three-layers.md) | Mã nguồn chia ba lớp: trình bày, nghiệp vụ, dữ liệu | Chấp nhận, thay một phần bởi 0028 |
 | [0011](0011-adsense-with-consent.md) | Quảng cáo Google AdSense, chỉ sau khi người học chọn (thay một phần 0002, 0009; thu hẹp 0004) | Chấp nhận |
 | [0012](0012-sa-hinh-on-bang-the-bai.md) | Ôn sa hình bằng thẻ bài, diễn tập và hình 2D, không 3D | Chấp nhận, thu hẹp bởi 0019 (thu hẹp của 0021 bỏ ở 0023) |
 | [0013](0013-hoi-google-bang-link.md) | Hỏi Google bằng một link người học tự bấm (thu hẹp 0004) | Chấp nhận |
@@ -31,3 +31,4 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0025](0025-dap-an-gop-va-bang-phu.md) | Cổng Đúng/Sai bỏ đáp án gộp, bảng câu hỏi phủ vùng chơi trên điện thoại (thay một phần 0022) | Chấp nhận |
 | [0026](0026-link-mang-trang-thai.md) | Học chung, chơi chung bằng link mang trạng thái, không máy chủ | Chấp nhận |
 | [0027](0027-mo-ngay-tu-may.md) | Mở ngay từ bản lưu trong máy, dữ liệu làm mới phía sau (thay một phần 0018) | Chấp nhận |
+| [0028](0028-lat-tinh-nang.md) | Mã nguồn xếp theo lát tính năng, tệp trung tâm chỉ đăng ký (thay một phần 0010) | Chấp nhận |
