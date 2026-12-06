@@ -21,16 +21,33 @@ export const WAIT_SECONDS = 4;
 export const SETTLE_SECONDS = 10;
 export const TWO_LANES_SECONDS = 1.5;
 export const SLOW_KMH = 5;
-export const ROUNDS = 2;
-const GAP = { first: 30, most: 170, least: 110, step: 6, jitter: 30 };
+export const SIGNAL_GRACE = 20;
+export const SURPRISE_LEAD = 45;
+const SURPRISE_SHARE = 1 / 3;
+const SURPRISES = ['pedestrian', 'minorRoad', 'oncoming'];
+export const MOVE_OFF_GEAR = 2;
+const GAP = { first: 50, most: 110, least: 80, step: 4, jitter: 20, finish: 60 };
 const THEORY_SHARE = 0.05;
 export const THEORY_TEXT = 'Trả lời sai câu lý thuyết (luật trò chơi)';
+/** Nguyên nhân: what the learner did wrong in plain words, by `in.check` or by `check`; the verbatim text of the rule set stays beside it. */
+const CAUSES = {
+  'start.signal': 'Xuất phát không xi nhan trái', 'start.handbrake': 'Xuất phát chưa nhả phanh tay', 'overtake.signal': 'Vượt xe không xi nhan trái', 'turnLeft.signal': 'Rẽ trái không xi nhan',
+  'turnRight.signal': 'Rẽ phải không xi nhan', 'gearUp.change': 'Không tăng số kịp', 'gearDown.change': 'Không giảm số kịp', 'pedestrian.yield': 'Không dừng cho người đi bộ',
+  'minorRoad.yield': 'Không nhường xe trên đường chính', 'hazard.ignored': 'Không dừng xe khi có nguy hiểm',
+  belt: 'Chưa thắt dây an toàn', signal: 'Dừng xe không xi nhan phải', handbrake: 'Dừng xe không kéo phanh tay', gears: 'Không lên số kịp', late: 'Xuất phát quá chậm',
+  signalOff: 'Quên tắt xi nhan trái', warn: 'Vượt xe không còi hay nháy pha', twoLanes: 'Chuyển hai làn một lúc', slow: 'Không giảm tốc', lane: 'Không vào làn rẽ',
+  neutral: 'Dừng xe không về số N hay P', triangle: 'Không đặt biển cảnh báo', edge: 'Dừng xe không sát lề phải', gearDown: 'Không giảm số trước khi dừng', pastLine: 'Dừng quá vạch dừng',
+  red: 'Vượt đèn đỏ', accident: 'Ở làn trái khi gặp xe ngược chiều', laneSignal: 'Đổi làn không xi nhan', lowGear: 'Số cao mà chạy chậm', ignored: 'Không làm theo lệnh',
+};
+export const THEORY_CAUSE = 'Trả lời sai câu Đúng/Sai';
+const causeOf = (where, check) => CAUSES[`${where}.${check}`] ?? CAUSES[check];
 
 const COMMANDS = ['start', 'gearUp', 'gearDown', 'overtake', 'laneChange', 'turnLeft', 'turnRight', 'hazard', 'finish'];
 const SITUATIONS = ['light', 'pedestrian', 'minorRoad', 'oncoming'];
 const STOPS = ['hazard', 'finish'];
 const WAITS = ['light', 'pedestrian', 'minorRoad'];
 const TURN = ['signal', 'slow', 'lane'];
+const TURNS = ['turnLeft', 'turnRight'];
 /** The checks the judge knows, by the command or situation a fault is `in` (`any`: anywhere on the drive). */
 export const CHECKS = {
   start: ['belt', 'signal', 'handbrake', 'gears', 'late', 'signalOff'], gearUp: ['change'], gearDown: ['change'], overtake: ['warn', 'signal', 'ignored'], laneChange: ['twoLanes', 'ignored'],
@@ -60,6 +77,14 @@ export const GAME_ROAD = {
 
 /** The road the drive follows under a rule set: its own `road`, else the game's. */
 export const roadOf = (rule) => rule.road ?? GAME_ROAD;
+
+export const isSituation = (id) => SITUATIONS.includes(id);
+
+/** The metres a plan entry stays on before its line or end: the rule set's `window`, else the game's (a surprise situation shows up later). */
+export function windowOf(road, entry) {
+  if (entry.surprise) return SURPRISE_LEAD;
+  return [...road.commands, ...road.situations].find((e) => e.id === entry.id)?.window ?? (isSituation(entry.id) ? SCENE_LEAD : GAME_WINDOW);
+}
 
 const positive = (value) => typeof value === 'number' && value > 0;
 const missing = (entry, names) => names.filter((name) => !positive(entry[name]));
@@ -102,22 +127,35 @@ export function roadProblems(road) {
   return problems;
 }
 
-/** The middle of the drive: every command but start and finish and every situation, `ROUNDS` times or the whole rounds that hold `length` events, shuffled a round at a time with no kind twice in a row; the gaps shrink as the drive goes on. */
+/** The first round: shuffled, with the oncoming car right after an overtake (the car still out of the right lane). */
+function firstRound(kinds, random) {
+  const round = shuffle(kinds, random);
+  if (!round.includes('overtake') || !round.includes('oncoming')) return round;
+  const rest = round.filter((id) => id !== 'oncoming');
+  rest.splice(rest.indexOf('overtake') + 1, 0, 'oncoming');
+  return rest;
+}
+
+/**
+ * The middle of the drive: every command but start and finish and every situation in rounds, each shuffled, with no kind twice in a row, `length` events but at least one whole round;
+ * a third of the pedestrians, minor roads and oncoming cars are surprises (shown later, same line); the gaps shrink as the drive goes on.
+ */
 function drawPlan(road, random, length) {
   const kinds = [...road.commands.filter((c) => !['start', 'finish'].includes(c.id)), ...road.situations].map((e) => e.id);
-  const order = [];
-  const rounds = Math.max(ROUNDS, Math.ceil(length / kinds.length));
-  for (let round = 0; round < rounds; round += 1) {
+  const order = firstRound(kinds, random);
+  const count = Math.max(length, kinds.length);
+  while (order.length < count) {
     const next = shuffle(kinds, random);
     order.push(...(next[0] === order.at(-1) ? [...next.slice(1), next[0]] : next));
   }
   let at = GAP.first;
-  const plan = order.map((id, i) => {
-    const entry = { id, at, ...(id === 'laneChange' && { dir: random() < 0.5 ? -1 : 1 }) };
+  const plan = order.slice(0, count).map((id, i) => {
+    const surprise = SURPRISES.includes(id) && random() < SURPRISE_SHARE;
+    const entry = { id, at: at + (surprise ? windowOf(road, { id }) - SURPRISE_LEAD : 0), ...(surprise && { surprise }), ...(id === 'laneChange' && { dir: random() < 0.5 ? -1 : 1 }) };
     at += Math.max(GAP.least, GAP.most - GAP.step * i) + Math.floor(random() * GAP.jitter);
     return entry;
   });
-  return road.commands.length ? [{ id: 'start', at: 0 }, ...plan, { id: 'finish', at }] : plan;
+  return road.commands.length ? [{ id: 'start', at: 0 }, ...plan, { id: 'finish', at: at + GAP.finish }] : plan;
 }
 
 /**
@@ -139,16 +177,16 @@ const faultOf = (road, where, check) => road.faults.find((f) => f.in === where &
 /** Take the fault for `check` in event `where` off the Điểm thi, when the rule set has one; a `stop` fault or a score under the pass mark ends the drive. */
 function fault(state, where, check) {
   const found = faultOf(state.road, where, check);
-  if (!found || state.end) return state;
-  return charge(state, { id: found.id, text: found.text, points: found.points });
+  if (!found || state.end || state.locked) return state;
+  return charge(state, { id: found.id, text: found.text, cause: causeOf(where, check), points: found.points });
 }
 
 /** How the drive stands: `stopped` after a đình chỉ fault, `failed` under the pass mark, else `passed`. */
 const verdict = ({ faults, score, road }) => (faults.some((f) => f.points === 'stop') ? 'stopped' : score < road.passMark ? 'failed' : 'passed');
 
-function charge(state, { id, text, points }) {
+function charge(state, { id, text, cause, points }) {
   const score = points === 'stop' ? state.score : state.score - points;
-  const next = { ...state, score, faults: [...state.faults, { id, text, points, at: Math.round(state.distance) }] };
+  const next = { ...state, score, faults: [...state.faults, { id, text, cause, points, at: Math.round(state.distance) }] };
   const end = verdict(next);
   return { ...next, end: state.practice || end === 'passed' ? null : end };
 }
@@ -175,10 +213,9 @@ function issue(state, entry) {
 function open(state, entry) {
   const { id, dir } = issue(state, entry);
   const spec = [...state.road.commands, ...state.road.situations].find((e) => e.id === id);
-  const situation = SITUATIONS.includes(id);
-  const window = spec.window ?? (situation ? SCENE_LEAD : GAME_WINDOW);
+  const situation = isSituation(id);
   return {
-    id, kind: situation ? 'situation' : 'command', name: spec.name, do: spec.do, spec, dir, from: state.distance, to: state.distance + window, issued: state.time,
+    id, kind: situation ? 'situation' : 'command', name: spec.name, do: spec.do, spec, dir, from: state.distance, to: state.distance + windowOf(state.road, { id, surprise: entry.surprise }), issued: state.time,
     speed: state.speed, gear: state.gear, lowest: state.gear, braked: false, warned: false, done: false, doneAt: null, departed: false, reached: false, signalled: false,
     stop: null, neutral: false, handbraked: false, triangle: false, waited: 0, passedLine: false, faultsBefore: state.faults.length,
   };
@@ -227,13 +264,13 @@ function watchStop(event, state) {
   return { ...event, signalled, stop, neutral: event.neutral || neutral(state), handbraked: event.handbraked || state.handbrake };
 }
 
-/** Judge an event that is due and say whether it closes: `[state, closed]`. */
+/** Judge an event that is due and say whether it closes: `[state, closed, fields]` (`fields`: what the event keeps of the judging when it stays on). */
 function judge(event, state) {
   if (event.id === 'start') return judgeStart(event, state);
   if (event.id === 'gearUp' || event.id === 'gearDown') return event.done ? [state, true] : due(state, event, 'change');
   if (event.id === 'overtake') return event.done ? [state, true] : due(state, event, 'ignored');
   if (event.id === 'laneChange') return event.done ? [state, state.time - event.doneAt > TWO_LANES_SECONDS] : due(state, event, 'ignored');
-  if (event.id === 'turnLeft' || event.id === 'turnRight') return judgeTurn(event, state);
+  if (TURNS.includes(event.id)) return judgeTurn(event, state);
   if (STOPS.includes(event.id)) return judgeStop(event, state);
   if (event.id === 'oncoming') return state.distance < event.to ? [state, false] : [checks(state, 'oncoming', [['accident', state.lane === 0], ['slow', !slowed(event, state)]]), true];
   if (event.id === 'light') return judgeLight(event, state);
@@ -248,7 +285,9 @@ function judgeStart(event, state) {
   const late = faultOf(state.road, 'start', 'late');
   if (!event.departed) return late && state.time - event.issued >= late.seconds ? [fault(state, 'start', 'late'), true] : [state, false];
   if (state.distance < event.to) return [state, false];
-  return [checks(state, 'start', [['gears', geared(state) && !event.reached], ['signalOff', state.blinker === 'left']]), true];
+  const judged = event.geared ? state : checks(state, 'start', [['gears', geared(state) && !event.reached]]);
+  if (state.blinker === 'left' && state.distance < event.to + SIGNAL_GRACE) return [judged, false, { geared: true }];
+  return [checks(judged, 'start', [['signalOff', state.blinker === 'left']]), true];
 }
 
 function judgeTurn(event, state) {
@@ -289,15 +328,21 @@ function pastLine(state) {
   return patch(fault(state, 'light', 'pastLine'), event, { passedLine: true });
 }
 
+/** What the bubble asks that no fault of the table checks, needed for a clean close (game rule): slow down and keep to the right lane for an oncoming car, slow down to turn. */
+function reacted(event, state) {
+  if (event.id === 'oncoming') return slowed(event, state) && state.lane === EDGE;
+  return !TURNS.includes(event.id) || slowed(event, state);
+}
+
 function runEvents(state) {
   let next = state;
   const active = [];
   for (const event of state.active) {
     const seen = watch(event, next);
-    const [judged, closed] = judge(seen, next);
+    const [judged, closed, fields] = judge(seen, next);
     next = judged;
-    if (closed) next = { ...next, closed: [...next.closed, { id: seen.id, name: seen.name, clean: next.faults.length === seen.faultsBefore }] };
-    else active.push(seen);
+    if (closed) next = { ...next, closed: [...next.closed, { id: seen.id, name: seen.name, clean: next.faults.length === seen.faultsBefore && reacted(seen, next) }] };
+    else active.push({ ...seen, ...fields });
   }
   return { ...next, active };
 }
@@ -348,7 +393,7 @@ function steer(state, delta) {
 const mark = (state, id, field) => patch(state, state.active.find((e) => e.id === id), { [field]: true });
 
 /**
- * One thing the learner does: `{ type: 'lane', delta }` (±1, not while stopped), `{ type: 'gear', delta }` (±1 within N/P and 5; a gear up moves a stopped car off, even in top gear),
+ * One thing the learner does: `{ type: 'lane', delta }` (±1, not while stopped), `{ type: 'gear', delta }` (±1 within N/P and 5; a gear up moves a stopped car off, even in top gear, but a manual one only into gear 1 or 2),
  * `{ type: 'blinker', side }` (left or right, toggles), `{ type: 'brake', on }`, `handbrake`, `belt`, `hazard` (toggles), `horn` and `flash` (còi, nháy đèn pha), `triangle` (đặt biển cảnh báo, only when stopped).
  */
 export function act(state, action) {
@@ -357,7 +402,7 @@ export function act(state, action) {
     case 'lane': return steer(state, action.delta);
     case 'gear': {
       const gear = Math.min(TOP_GEAR, Math.max(0, state.gear + action.delta));
-      return { ...state, gear, parked: state.parked && action.delta <= 0 };
+      return { ...state, gear, parked: state.parked && (action.delta <= 0 || (geared(state) && gear > MOVE_OFF_GEAR)) };
     }
     case 'blinker': return { ...state, blinker: state.blinker === action.side ? null : action.side };
     case 'brake': return { ...state, brake: action.on };
@@ -379,7 +424,10 @@ export const theoryPoints = (road) => Math.max(1, Math.round(road.start * THEORY
  * a wrong điểm liệt question, when the rule set fails on it, ends the drive (`critical`), and in practice counts as any wrong answer.
  */
 export function theoryFault(state, { critical }) {
-  if (state.end) return state;
+  if (state.end || state.locked) return state;
   if (critical && !state.practice) return { ...state, end: 'critical' };
-  return charge(state, { id: 'theory', text: THEORY_TEXT, points: theoryPoints(state.road) });
+  return charge(state, { id: 'theory', text: THEORY_TEXT, cause: THEORY_CAUSE, points: theoryPoints(state.road) });
 }
+
+/** Chốt (Về đích, game rule): the drive's exam result is final; from now on no fault is taken off and nothing ends the drive early. */
+export const lock = (state) => ({ ...state, locked: true });

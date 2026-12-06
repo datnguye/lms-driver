@@ -17,6 +17,12 @@ export function course(id, rule) {
   return { bank: read(module.bank ?? id, 'questions.json'), road, idOf: (name) => events.find((e) => e.name === name)?.id ?? null, startGear: road?.commands[0].gear ?? 1 };
 }
 
+/** Stop the page's fake clock where it is now (a few seconds on), so game time moves only by `page.clock.runFor`: the installed clock would otherwise flow with real time between steps and a slow machine would drive late. */
+export async function freeze(page) {
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(now + 5000);
+}
+
 /** The question on the board and the gate of the right judgement: 1 (Đúng) when the shown option is the answer, else 2 (Sai). */
 export async function boardTruth(page, bank) {
   const text = await page.textContent('.game-q-text');
@@ -41,7 +47,8 @@ export const glance = (page) => page.evaluate(() => {
   return {
     kmh: Number($('game-kmh')?.textContent ?? 0),
     gear: $('game-gear')?.textContent ?? '',
-    cmd: cmd && !cmd.hidden && !cmd.classList.contains('idle') ? { name: cmd.querySelector('b')?.textContent, m: Number(cmd.querySelector('.game-cmd-m b')?.textContent ?? 0), dir: cmd.querySelector('.game-cmd-dir')?.textContent ?? '' } : null,
+    ahead: Boolean(cmd && !cmd.hidden && cmd.classList.contains('ahead')),
+    cmd: cmd && !cmd.hidden && !cmd.classList.contains('idle') && !cmd.classList.contains('ahead') ? { name: cmd.querySelector('b')?.textContent, m: Number(cmd.querySelector('.game-cmd-m b')?.textContent ?? 0), dir: cmd.querySelector('.game-cmd-dir')?.textContent ?? '' } : null,
     gate: Boolean(document.querySelector('#game-board:not([hidden]) #game-go')),
     over: Boolean(document.querySelector('.game-over')) || !document.querySelector('.game-play'),
   };
@@ -49,12 +56,13 @@ export const glance = (page) => page.evaluate(() => {
 
 /**
  * Drive on the fake clock until `done(glance)` or the end: obey every command and situation (`skip` lists the ids to ignore, to commit their faults), judge every gate with `right(n)` (n from 1),
- * `step` ms of game time between looks near a stop line (more elsewhere). Returns the last glance.
+ * `step` ms of game time between looks near a stop line (more elsewhere), `react()` ms of game time before acting on each new command, situation or gate (a person's reaction). Returns the last glance.
  */
-export async function obey(page, { bank, idOf, startGear }, { right = () => true, skip = [], done = () => false, step = 100, limit = 20000 } = {}) {
+export async function obey(page, { bank, idOf, startGear }, { right = () => true, skip = [], done = () => false, step = 100, limit = 20000, react = () => 0 } = {}) {
   let lane = 2;
   let blinker = null;
   let gates = 0;
+  let seen = '';
   let handled = '';
   const press = async (key, times = 1) => { for (let i = 0; i < times; i += 1) await page.keyboard.press(key); };
   const run = (ms) => page.clock.runFor(ms);
@@ -68,15 +76,24 @@ export async function obey(page, { bank, idOf, startGear }, { right = () => true
   };
   const tap = async () => { await page.keyboard.down(' '); await run(100); await page.keyboard.up(' '); };
   const moveOff = async () => { await press('ArrowDown', 5); await press('ArrowUp', 2); };
+  await run(50);
   for (let i = 0; i < limit; i += 1) {
     const now = await glance(page);
     if (now.over || done(now)) return now;
     if (now.gate) {
-      if (!(await page.$('.game-verdict'))) { gates += 1; await judgeGate(page, bank, right(gates)); }
+      const board = await page.textContent('#game-qn');
+      if (!(await page.$('.game-verdict')) && board !== seen) {
+        seen = board;
+        gates += 1;
+        await run(react());
+        const said = right(gates);
+        if (said !== null) await judgeGate(page, bank, said);
+      }
       await run(step);
       continue;
     }
     const id = now.cmd && idOf(now.cmd.name);
+    if (now.ahead) await signal('right');
     if (!now.cmd) {
       if (now.kmh === 0 && handled) await moveOff();
       if (!handled && !now.kmh) { await press('ArrowUp', 2); handled = 'go'; }
@@ -87,8 +104,9 @@ export async function obey(page, { bank, idOf, startGear }, { right = () => true
     const first = key !== handled;
     handled = key;
     if (skip.includes(id)) { await run(step); continue; }
+    if (first) await run(react());
     if (id === 'start' && first) { await press('b'); await signal('left'); await press('k'); await press('ArrowUp', startGear); }
-    else if (id === 'start' && now.cmd.m && now.cmd.m <= 5) await unsignal();
+    else if (id === 'start' && now.kmh && now.cmd.m <= 5) await unsignal();
     else if (id === 'gearUp' && first) await press('ArrowUp');
     else if (id === 'gearDown' && first) await press('ArrowDown');
     else if (WAITS.includes(id) && now.kmh) {

@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { course, judgeGate, obey } from './drive.mjs';
+import { course, freeze, judgeGate, obey } from './drive.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const PORT = String(Number(process.env.E2E_PORT ?? 4399) + 1);
@@ -45,7 +45,16 @@ async function gamePage({ storage = {}, ads = false, hash = GAME, random = 0.99,
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(URL + hash);
   await page.waitForSelector('.loading', { state: 'detached' });
+  await freeze(page);
   return Object.assign(page, { errors });
+}
+
+/** The axe (WCAG 2.2 AA) rules the page breaks; axe waits on timers, so the clock flows while it reads the page. */
+async function axeViolations(page) {
+  await page.clock.resume();
+  const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+  await freeze(page);
+  return violations.map((v) => v.id);
 }
 
 /** The question on the board, found in the bank by its verbatim text, its image and the verbatim option it shows; `shown` is that option's number. */
@@ -101,6 +110,7 @@ async function listen(page) {
 async function stopRun(page) {
   await page.keyboard.press('Escape');
   await page.click('#game-stop');
+  await page.clock.runFor(50);
   await page.waitForSelector('#game-again');
 }
 const firstIs = (page, selector) => page.$eval(selector, (node) => node.firstElementChild.matches('.back-row') && Boolean(node.firstElementChild.querySelector('a[href$="/play"]')));
@@ -122,7 +132,11 @@ test('the module hub and Lý thuyết link to Trò chơi, which opens Chạy B�
   assert.equal(await page.locator('.consent-bar, .ad-slot').count(), 0);
   const intro = await page.textContent('.game-start');
   assert.match(intro, /Thi đường trường theo Thông tư 12\/2025\/TT-BCA Phụ lục IV mục C\.II/);
-  assert.match(intro, /Điểm thi bắt đầu 100, mỗi lỗi trừ đúng số điểm của bảng lỗi; dưới 80 hay bị đình chỉ là hết lượt, như thi thật\./);
+  assert.match(intro, /Điểm thi thang 100, đạt từ 80\./);
+  assert.match(intro, /Điểm thi bắt đầu 100, đạt từ 80; mỗi lỗi trừ đúng số điểm của bảng lỗi; dưới 80 hay bị đình chỉ là hết lượt, như thi thật\./);
+  assert.equal(await page.getAttribute('.game-rules', 'open'), null, 'Luật chơi starts folded');
+  await page.click('.game-rules > summary');
+  assert.deepEqual([await page.isVisible('.game-keys-board'), await page.isVisible('.game-keys-touch')], [true, false], 'a mouse: the keyboard line only');
   assert.match(intro, /sai trừ 5 Điểm thi \(luật trò chơi\)/);
   assert.match(intro, /Xe của bạn: Ô tô con/);
   assert.match(intro, /Về đích khi đúng 10 câu trong một lượt/);
@@ -135,7 +149,7 @@ test('the module hub and Lý thuyết link to Trò chơi, which opens Chạy B�
   await page.waitForSelector('#play-game');
   await page.goto(`${URL}${GAME}`);
   await page.waitForSelector('#game-start');
-  assert.deepEqual((await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()).violations.map((v) => v.id), []);
+  assert.deepEqual(await axeViolations(page), []);
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
@@ -195,12 +209,14 @@ test('the start command: the bubble names it verbatim with the metres left and a
   await start(page);
   const said = await listen(page);
   await page.clock.runFor(300);
-  assert.match(await page.textContent('#game-cmd'), /Sát hạch viên\s*Xuất phát\s*còn 15 m\s*Bấm Thắt dây, xi nhan ◁, Phanh tay \(nhả\) rồi Số \+ tới số 3\./);
+  assert.match(await page.textContent('#game-cmd'), /Sát hạch viên\s*Xuất phát\s*còn 30 giây\s*Bấm Thắt dây, xi nhan ◁, Phanh tay \(nhả\) rồi Số \+ tới số 3; vào làn rồi tắt xi nhan\./);
   assert.deepEqual(await page.$$eval('#game-context button', (nodes) => nodes.map((n) => n.textContent.replace(/^\w\s?/, '').trim())), ['Thắt dây', 'Nhả phanh tay']);
   await page.click('[data-act="belt"]');
   await page.click('[data-act="blinker-left"]');
   await page.click('[data-act="handbrake"]');
   assert.equal(await page.getAttribute('[data-act="blinker-left"]', 'aria-pressed'), 'true');
+  await page.clock.runFor(50);
+  assert.match(await page.textContent('#game-cmd'), /Xi nhan ◁ đang bật/);
   for (let i = 0; i < 3; i += 1) await page.click('[data-act="gear-up"]');
   assert.equal(await page.locator('#game-context button').count(), 0, 'nothing more to do: the context buttons go');
   assert.deepEqual((await said()).slice(0, 4), ['Đã thắt dây an toàn', 'Xi nhan trái', 'Nhả phanh tay', 'Số 1']);
@@ -227,6 +243,8 @@ test('a gate: the question and one option verbatim, Đúng and Sai by key; only 
   const metres = await page.textContent('#game-metres');
   await page.clock.runFor(2000);
   assert.equal(await page.textContent('#game-metres'), metres, 'the car stands still at the gate');
+  assert.equal(await page.getAttribute('#game-dash', 'class'), 'game-dash frozen', 'the dashboard dims while the car waits');
+  assert.equal(await page.locator('.game-option.here').count(), 0, 'no gate chosen at first');
   await page.keyboard.press('ArrowRight');
   assert.equal(await live(page), 'Cổng Sai');
   await page.keyboard.press('ArrowLeft');
@@ -245,16 +263,44 @@ test('a gate: the question and one option verbatim, Đúng and Sai by key; only 
   await page.context().close();
 });
 
+test('a gate left alone until the reading time runs out is unanswered: wrong for the game, no drill saved', async () => {
+  const page = await gamePage();
+  await start(page);
+  await toGate(page);
+  const q = await boardQuestion(page);
+  while (!(await page.$('.game-verdict'))) await page.clock.runFor(250);
+  assert.equal(await page.textContent('.game-verdict'), q.shown === q.answer ? '✕ Hết giờ, đây là đáp án đúng' : '✕ Hết giờ, đáp án này sai');
+  assert.equal(await page.textContent('#game-exam-score'), '95');
+  assert.deepEqual((await storageOf(page, 'lms:b:drill')) ?? [], []);
+  await page.clock.runFor(4000);
+  await stopRun(page);
+  assert.match(await page.textContent('.game-judged'), /bạn chưa chọn\./);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
+test('the finish command is announced 50 m ahead, so the 5 m to signal right are reachable', async () => {
+  const page = await gamePage();
+  await start(page);
+  await obey(page, B12, { right: (n) => n < 2 || n > 4, done: (now) => now.ahead });
+  assert.match(await page.textContent('#game-cmd'), /Sát hạch viên · sắp tới\s*Kết thúc\s*sau \d+ m\s*Chuẩn bị bật xi nhan ▷ ngay khi có lệnh\./);
+  assert.match(await live(page), /Sát hạch viên, sắp tới: Kết thúc\./);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
 test('running a red light under Thông tư 12 takes 10 and the run goes on; Vì sao trừ điểm? names the verbatim fault, where, the metre and the source', async () => {
   const page = await gamePage();
   await start(page);
+  await page.evaluate(() => { window.__flashes = []; new MutationObserver(() => window.__flashes.push(document.getElementById('game-flash').textContent)).observe(document.getElementById('game-flash'), { childList: true, characterData: true, subtree: true }); });
   await obey(page, B12, { skip: ['light'], done: (now) => now.cmd?.name === 'Người đi bộ qua đường' });
   assert.equal(await page.textContent('#game-exam-score'), '90');
+  assert.ok((await page.evaluate(() => window.__flashes)).includes('−10 Vượt đèn đỏ'), 'the flash says what went wrong');
   await stopRun(page);
   assert.equal(await page.textContent('#game-h'), 'Đã dừng');
   const faults = await page.$$eval('.game-fault', (nodes) => nodes.map((n) => n.textContent));
   assert.equal(faults.length, 1);
-  assert.match(faults[0], /^−10Vi phạm quy tắc giao thông đường bộ, bị trừ 10 điểmĐèn tín hiệu giao thông · ở mét \d+/);
+  assert.match(faults[0], /^−10Vượt đèn đỏVi phạm quy tắc giao thông đường bộ, bị trừ 10 điểmĐèn tín hiệu giao thông · ở mét \d+/);
   assert.match(await page.textContent('#game-faults'), /Chữ của lỗi chép nguyên văn từ Thông tư 12\/2025\/TT-BCA Phụ lục IV mục C\.II/);
   assert.match(await page.textContent('.game-facts'), /90\/100Điểm thi/);
   assert.deepEqual(page.errors, []);
@@ -268,10 +314,11 @@ test('running a red light under Thông tư 108 is a đình chỉ: the run ends a
   await page.clock.runFor(3000);
   await page.waitForSelector('#game-again');
   assert.equal(await page.textContent('#game-h'), 'Đình chỉ');
-  assert.equal(await page.textContent('.game-reason'), 'Đình chỉ: Vi phạm tín hiệu đèn điều khiển giao thông (đi qua ngã tư khi đèn tín hiệu màu đỏ), bị đình chỉ sát hạch.');
-  assert.match(await page.textContent('#game-faults'), /Đình chỉVi phạm tín hiệu đèn điều khiển giao thông/);
+  assert.equal(await page.textContent('.game-reason'), 'Vượt đèn đỏ: Vi phạm tín hiệu đèn điều khiển giao thông (đi qua ngã tư khi đèn tín hiệu màu đỏ), bị đình chỉ sát hạch.');
+  assert.match(await page.textContent('#game-faults'), /Đình chỉVượt đèn đỏVi phạm tín hiệu đèn điều khiển giao thông/);
+  assert.equal(await page.getAttribute('.game-exam-end', 'class'), 'game-exam-end ', 'no colour on a đình chỉ');
   assert.match(await page.textContent('.game-over'), /Lượt chơi, không phải bài thi thật/);
-  assert.deepEqual((await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()).violations.map((v) => v.id), []);
+  assert.deepEqual(await axeViolations(page), []);
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
@@ -295,7 +342,7 @@ test('Esc and a hidden tab pause the run: the car, the reading time and the ques
   const bar = await page.getAttribute('#game-read', 'style');
   await page.clock.runFor(1000);
   assert.equal(await page.getAttribute('#game-read', 'style'), bar, 'the reading time does not run while paused');
-  assert.deepEqual((await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()).violations.map((v) => v.id), []);
+  assert.deepEqual(await axeViolations(page), []);
   await page.click('#game-resume');
   assert.equal(await page.isVisible('#game-paused'), false);
   assert.ok(await page.isVisible('#game-board'), 'and back once going on');
@@ -342,9 +389,15 @@ test('Chờ tôi đọc xong: no reading time, the gate waits for an answer', as
   assert.equal(await page.locator('#game-read').count(), 0);
   await page.clock.runFor(60000);
   assert.equal(await page.locator('.game-verdict').count(), 0, 'not answered by itself');
+  assert.equal(await page.locator('.game-option.here').count(), 0, 'no gate chosen at first');
+  await page.click('#game-go', { force: true });
+  assert.equal(await page.locator('.game-verdict').count(), 0, 'Đi ngay waits for a choice');
+  assert.equal(await page.getAttribute('#game-go', 'aria-disabled'), 'true');
+  await page.keyboard.press('1');
+  assert.equal(await page.getAttribute('#game-go', 'aria-disabled'), 'false');
   await page.click('#game-go');
   await page.waitForSelector('.game-verdict');
-  assert.equal(await page.textContent('.game-verdict'), rightGate(q) === 1 ? '✓ Đúng +100' : '✕ Sai, đáp án này sai');
+  assert.equal(await page.textContent('.game-verdict'), rightGate(q) === 1 ? '✓ Chính xác +100' : '✕ Chưa đúng, đáp án này sai');
   await page.context().close();
 });
 
@@ -359,7 +412,7 @@ test('five wrong answers take the Điểm thi under 80: Trượt, Vì sao trừ 
   assert.equal(await page.evaluate(() => document.activeElement.id), 'game-h');
   assert.equal(await page.textContent('#game-h'), 'Trượt');
   assert.equal(await page.textContent('.game-reason'), 'Điểm thi 75/100: trượt, dưới 80.');
-  assert.match(await page.textContent('.game-facts'), /75\/100Điểm thi[\s\S]*✓ Kỷ lục mới[\s\S]*1\/6câu đúng[\s\S]*Chuỗi dài nhất/);
+  assert.match(await page.textContent('.game-facts'), /75\/100Điểm thi[\s\S]*✓ Điểm cao nhất[\s\S]*1\/6câu đúng[\s\S]*Chuỗi dài nhất/);
   assert.ok(await firstIs(page, '.game-over'), 'Về trò chơi comes first on the end screen');
   assert.deepEqual(await page.$$eval('.game-fault-text', (nodes) => nodes.map((n) => n.textContent)), Array(5).fill('Trả lời sai câu lý thuyết (luật trò chơi)'));
   assert.match(await page.textContent('.game-fault'), /Câu Đúng\/Sai · ở mét/);
@@ -367,12 +420,12 @@ test('five wrong answers take the Điểm thi under 80: Trượt, Vì sao trừ 
   assert.deepEqual(await page.$$eval('.game-miss .q-text', (nodes) => nodes.map((n) => n.textContent)), missed.map((q) => q.text));
   assert.equal(await page.locator('.game-miss a[href*="google.com/"][target="_blank"]').count(), 5);
   assert.ok(await page.isVisible('#tail'), 'the footer is back');
-  assert.deepEqual((await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()).violations.map((v) => v.id), []);
+  assert.deepEqual(await axeViolations(page), []);
   const { best } = await storageOf(page, 'lms:b:game');
   assert.ok(best >= 100);
   await page.reload();
   await page.waitForSelector('#game-start');
-  assert.match(await page.textContent('.game-best'), new RegExp(`Kỷ lục ${best.toLocaleString('vi-VN')}`));
+  assert.match(await page.textContent('.game-goal'), new RegExp(`Kỷ lục ${best.toLocaleString('vi-VN')}`));
   await page.goto(`${URL}#/m/b/weak`);
   await page.waitForSelector('#h-weaklist');
   const said = missed.filter((q) => wrongGate(q) === 1).length;
@@ -508,7 +561,9 @@ test('a clean run that clears a map: chuỗi and Mức flashes, Về đích! +20
   await start(page);
   const said = await listen(page);
   await page.evaluate(() => { window.__flashes = []; new MutationObserver(() => window.__flashes.push(document.getElementById('game-flash').textContent)).observe(document.getElementById('game-flash'), { childList: true, characterData: true, subtree: true }); });
-  await obey(page, A1_GAME);
+  while (!(await page.textContent('#game-goal')).includes('✓')) await answer(page, true, A1, A1_GAME);
+  assert.match(await page.textContent('#game-goal'), /Đích ✓ · đường thưởng còn \d+ m/);
+  await obey(page, A1_GAME, { skip: ['light', 'pedestrian', 'oncoming'], right: () => false });
   const flashes = (await page.evaluate(() => window.__flashes)).join('\n');
   assert.match(flashes, /Về đích! ✓ \+200/);
   assert.match(flashes, /✓ Đèn tín hiệu \+50/);
@@ -517,7 +572,7 @@ test('a clean run that clears a map: chuỗi and Mức flashes, Về đích! +20
   const heard = (await said()).join('\n');
   assert.match(heard, /Chuỗi 3! ×2/);
   assert.match(heard, /· Mức 2/);
-  assert.match(heard, /Về đích! \+200 điểm/);
+  assert.match(heard, /Về đích! \+200 điểm\. Điểm thi chốt 100 trên 100/);
   assert.match(heard, /Tình huống: Đèn tín hiệu\. Đèn đỏ: Phanh, dừng trước vạch, chờ đèn xanh\./);
   assert.equal(await page.textContent('#game-h'), 'Về đích!');
   assert.equal(await page.textContent('.game-reason'), 'Điểm thi 100/100: đạt (từ 80).');
@@ -556,6 +611,8 @@ test('controls: Phanh held by the pointer stops the car, a 40 px drag changes la
   await page.clock.runFor(50);
   assert.equal(await page.getAttribute('#game-brake', 'aria-pressed'), 'false');
   await page.keyboard.press('ArrowUp');
+  assert.equal(await live(page), 'Số 4 cao quá để xuất phát: về số 1 rồi Số +.', 'a manual car does not move off in gear 4');
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp']) await page.keyboard.press(key);
   await page.clock.runFor(1500);
   const field = await page.locator('#game-field').boundingBox();
   const [x, y] = [field.x + field.width / 2, field.y + field.height / 2];

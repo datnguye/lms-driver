@@ -6,7 +6,7 @@ import { DEFAULTS, itemOf } from '../business/game-unlocks.js';
  * A sprite is a grid of colours (null is see-through); each part gets a dark 1-pixel outline, then the grid is painted one canvas pixel per cell and scaled up by CSS.
  */
 
-export const SIZE = { side: { w: 36, h: 38 }, top: { w: 20, h: 44 } };
+export const SIZE = { side: { w: 36, h: 38 }, top: { w: 20, h: 60 } };
 const HEADROOM = { side: 10, top: 0 };
 
 const INK = '#1e1715';
@@ -179,16 +179,17 @@ function topGoat(g, o) {
   part(g, (l) => { line(l, 7, 16, 6, 19, C.horn); line(l, 12, 16, 13, 19, C.horn); });
 }
 
-function smoke(g) {
-  [[10, 32, 2], [8, 36, 2.5], [12, 39, 2.5], [9, 42, 2]].forEach(([x, y, r]) => disc(g, x, y, r, '#b9b2a8'));
+/** A plume widening behind the tail row `t`, darker near the exhaust. */
+function smoke(g, t) {
+  [[10, t + 13, 3.6, '#d9d3ca'], [10, t + 9, 3, '#c9c2b8'], [10, t + 5, 2.2, '#b9b2a8'], [10, t + 2, 1.4, '#9c958b']].forEach(([x, y, r, c]) => disc(g, x, y, r, c));
 }
 
-function stars(g) {
-  [[9, 32], [13, 35], [6, 37], [11, 40], [15, 42], [4, 42]].forEach(([x, y]) => { rect(g, x - 1, y, 3, 1, '#f2c230'); rect(g, x, y - 1, 1, 3, '#f2c230'); });
+function stars(g, t) {
+  [[9, 2], [13, 5], [6, 7], [11, 10], [15, 12], [4, 12]].forEach(([x, y]) => { rect(g, x - 1, t + y, 3, 1, '#f2c230'); rect(g, x, t + y - 1, 1, 3, '#f2c230'); });
 }
 
-function rainbow(g) {
-  ['#d63a2f', '#e67e22', '#f2c230', '#2e9e57', '#2f7fd6', '#7d4fc4'].forEach((c, i) => rect(g, 7 + i, 30, 1, 14, c));
+function rainbow(g, t) {
+  ['#d63a2f', '#e67e22', '#f2c230', '#2e9e57', '#2f7fd6', '#7d4fc4'].forEach((c, i) => rect(g, 7 + i, t, 1, 14, c));
 }
 
 const GLASS = '#8ecae6';
@@ -241,7 +242,7 @@ function topCargo(l, kind, m, x, y, w, h) {
   if (kind === 'cars') for (let r = y + 1; r < y + h - 6; r += 9) rect(l, x + 2, r, w - 4, 7, ['#c0392b', '#2f7fd6', '#2e9e57'][(r - y) % 3]);
 }
 
-/** A model from above, nose up, on the 20 × 44 grid. */
+/** A model from above, nose up, on the 20 × 60 grid (its trail behind it). */
 function topVehicle(g, id) {
   const m = MODELS[id];
   const type = itemOf(id).vehicle;
@@ -364,7 +365,7 @@ export function riderGrid(view, look) {
     sideGoat(g, bike, outfit);
     sideFront(g, bike, outfit);
   } else {
-    (TRAILS[look.trail] ?? TRAILS[DEFAULTS.trail])(g);
+    (TRAILS[look.trail] ?? TRAILS[DEFAULTS.trail])(g, bodyOf(bike).bottom);
     topBike(g, bike);
     topGoat(g, outfit);
   }
@@ -375,7 +376,7 @@ function vehicleGrid(view, look) {
   const g = grid(SIZE[view].w, SIZE[view].h, HEADROOM[view]);
   if (view === 'side') sideVehicle(g, look.bike);
   else {
-    (TRAILS[look.trail] ?? TRAILS[DEFAULTS.trail])(g);
+    (TRAILS[look.trail] ?? TRAILS[DEFAULTS.trail])(g, bodyOf(look.bike).bottom);
     topVehicle(g, look.bike);
   }
   return g;

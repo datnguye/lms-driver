@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { EVENT_POINTS, FINISH_BONUS, GATES, MAX_LEVEL, choose, cruiseSeconds, drive, go, levelOf, multiplier, readSeconds, startRun, steer, stopRun, tick } from '../../../src/web/business/game.js';
+import { BONUS_METRES, EVENT_POINTS, FINISH_BONUS, GATES, MAX_LEVEL, choose, cruiseSeconds, drive, go, levelOf, multiplier, readSeconds, startRun, steer, stopRun, tick } from '../../../src/web/business/game.js';
 import { THEORY_TEXT } from '../../../src/web/business/road-test.js';
 import { seeded } from '../../helpers.mjs';
 
@@ -93,10 +93,10 @@ test(`startRun: at most ${GATES} questions, and a drive with at least as many co
   const many = Array.from({ length: 40 }, (_, i) => question(i + 1, 2));
   const r = run({ questions: many, report: NO_HISTORY });
   assert.equal(r.order.length, GATES);
-  assert.ok(r.drive.plan.length >= GATES);
+  assert.equal(r.drive.plan.length, GATES + 1, 'one spare: the last gate is owed before the drive ends');
   const daily = run({ order: many.slice(0, 20) });
   assert.equal(daily.order.length, 20, 'a fixed order is kept whole');
-  assert.ok(daily.drive.plan.length > 20);
+  assert.equal(daily.drive.plan.length, 21);
 });
 
 for (const [name, random, shown] of [['under one half the right option', 0.2, 4], ['else the first wrong one', 0.5, 2], ['or the last wrong one', 0.99, 3]]) {
@@ -120,15 +120,18 @@ test('startRun: the shown options come from the seed, each a real option', () =>
 test('startRun: driving, no gate yet, the car parked at the right edge, Điểm thi at the road start', () => {
   const r = run();
   assert.deepEqual({ ...r, order: undefined, shown: undefined, drive: undefined }, {
-    order: undefined, shown: undefined, drive: undefined, owed: 0, index: 0, phase: 'cruise', clock: 0, read: readSeconds(r.order[0], r.shown[0], 1), lane: 0, picked: null, lanes: 2, level: 1,
-    score: 0, streak: 0, bestStreak: 0, answered: 0, right: 0, missed: [], last: null, cleared: null, end: null, untimed: false, criticalFails: true, target: null,
+    order: undefined, shown: undefined, drive: undefined, owed: 0, index: 0, phase: 'cruise', clock: 0, read: readSeconds(r.order[0], r.shown[0], 1), lane: null, picked: null, lanes: 2, level: 1,
+    score: 0, streak: 0, bestStreak: 0, answered: 0, right: 0, missed: [], last: null, cleared: null, end: null, untimed: false, criticalFails: true, target: null, bonusAt: null,
   });
   assert.deepEqual([r.drive.score, r.drive.parked, r.drive.practice, r.drive.gearbox], [100, true, false, 'none']);
   assert.equal(run({ untimed: true }).read, Infinity);
 });
 
+/** Brake for a moment, as the bubble asks when an oncoming car comes. */
+const tapBrake = (r) => drive(tick(drive(r, { type: 'brake', on: true }), 0.3), { type: 'brake', on: false });
+
 test('a gate opens a lead after a command or situation ends, never while one is on, and the drive stands still while it is open', () => {
-  const r = until(run(), (s) => s.drive.closed.length === 1);
+  const r = until(tapBrake(until(run(), (s) => s.drive.active.length > 0)), (s) => s.drive.closed.length === 1);
   assert.deepEqual([r.phase, r.owed, r.clock, r.cleared], ['cruise', 1, cruiseSeconds(1), [{ id: 'oncoming', name: 'Xe ngược chiều', clean: true }]]);
   assert.equal(r.score, EVENT_POINTS, 'a clean situation earns points');
   const reading = toRead(r);
@@ -161,7 +164,7 @@ test('steer moves between the two gates only while a question is read, and forge
   const picked = choose(reading, 1);
   assert.deepEqual([picked.picked, steer(picked, 1).picked, steer(picked, 1).lane], [1, null, 1]);
   assert.equal(steer(steer(reading, 1), 1).lane, 1);
-  assert.equal(steer(reading, -1).lane, 0);
+  assert.deepEqual([reading.lane, steer(reading, -1).lane, steer(reading, 1).lane], [null, 0, 1], 'no choice at first: left is Đúng, right is Sai');
 });
 
 test('tick moves cruise → read → result → cruise on time, and the clock counts down', () => {
@@ -178,7 +181,10 @@ test('tick moves cruise → read → result → cruise on time, and the clock co
 test('when the reading time runs out the gate lane is the judgement, with no early bonus', () => {
   const reading = toRead(run({ random: () => 0.2 }));
   const timedOut = tick(steer(reading, -1), reading.read + 5);
-  assert.deepEqual(timedOut.last, { id: reading.order[0].id, shown: reading.order[0].answer, said: 1, right: true, points: 100, critical: false, finish: 0 });
+  assert.deepEqual(timedOut.last, { id: reading.order[0].id, shown: reading.order[0].answer, said: 1, truth: 1, right: true, points: 100, critical: false, finish: 0 });
+  const unanswered = tick(reading, reading.read + 5);
+  assert.deepEqual(unanswered.last, { id: reading.order[0].id, shown: reading.order[0].answer, said: null, truth: 1, right: false, points: 0, critical: false, finish: 0 });
+  assert.deepEqual([unanswered.missed, unanswered.drive.score], [[{ id: reading.order[0].id, shown: reading.order[0].answer, said: null }], 95]);
 });
 
 for (const [name, random, said, right] of [
@@ -189,7 +195,7 @@ for (const [name, random, said, right] of [
     const reading = toRead(run({ order: [question(7, 3, { answer: 3 })], random: () => random }));
     const shown = random < 0.5 ? 3 : 2;
     const done = pick(reading, said);
-    assert.deepEqual(done.last, { id: 7, shown, said, right, points: right ? 150 : 0, critical: false, finish: 0 });
+    assert.deepEqual(done.last, { id: 7, shown, said, truth: random < 0.5 ? 1 : 2, right, points: right ? 150 : 0, critical: false, finish: 0 });
     assert.deepEqual(done.missed, right ? [] : [{ id: 7, shown, said }]);
   });
 }
@@ -217,7 +223,8 @@ test('choose: the first pick only moves to its gate, even the gate already in; t
   const crossed = choose(steered, 2);
   assert.equal(crossed.last.said, 2);
   assert.equal(toRead(tick(crossed, crossed.clock)).picked, null);
-  assert.equal(go(reading).last.said, 1);
+  assert.equal(go(reading), reading, 'no choice yet: Đi ngay waits');
+  assert.equal(go(steer(reading, 1)).last.said, 2);
 });
 
 test('the verdict stays 1.5 s after a right answer and 3.5 s after a wrong one', () => {
@@ -312,8 +319,15 @@ test('reaching the target adds a one-off finish bonus to the score, not to the a
   assert.deepEqual([r.last.finish, gates(r)], [0, 100]);
   r = answerWith(r, true);
   assert.deepEqual([r.last.finish, r.last.points, gates(r)], [FINISH_BONUS, 100, 400]);
-  r = answerWith(answerWith(r, false), true);
+  assert.deepEqual([r.drive.locked, r.bonusAt > 0 && r.bonusAt < r.drive.distance, r.drive.score], [true, true, 100], 'Về đích locks the Điểm thi');
+  assert.deepEqual([r.end, stopRun(r).end, stopRun(r).phase], [null, 'passed', 'over'], 'Dừng chạy on Đường thưởng keeps the result');
+  r = answerWith(r, false);
+  assert.equal(r.drive.score, 100, 'a wrong answer on Đường thưởng takes nothing');
+  r = answerWith(r, true);
   assert.equal(r.last.finish, 0, 'once a run');
+  const empty = run({ questions: [], report: NO_HISTORY });
+  const bonus = until({ ...empty, bonusAt: 0, drive: { ...empty.drive, plan: [{ id: 'oncoming', at: 1e5 }] } }, (s) => s.end, 20000);
+  assert.deepEqual([bonus.end, bonus.phase, Math.floor(bonus.drive.distance / 10)], ['passed', 'over', BONUS_METRES / 10], 'Đường thưởng ends the run after its metres');
   assert.equal(answerWith(run({ order: many, random: always, untimed: true }), true).last.finish, 0, 'no target, no bonus');
 });
 

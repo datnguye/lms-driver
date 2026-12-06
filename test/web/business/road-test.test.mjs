@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { act, BOX, CHECKS, EDGE, GAME_ROAD, GEAR_KMH, ROUNDS, roadOf, roadProblems, SETTLE_SECONDS, startDrive, THEORY_TEXT, theoryFault, tick, WAIT_SECONDS } from '../../../src/web/business/road-test.js';
+import {
+  act, BOX, CHECKS, EDGE, GAME_ROAD, GAME_WINDOW, GEAR_KMH, isSituation, lock, MOVE_OFF_GEAR, roadOf, roadProblems, SCENE_LEAD, SETTLE_SECONDS, SIGNAL_GRACE, startDrive, SURPRISE_LEAD, THEORY_CAUSE, THEORY_TEXT,
+  theoryFault, tick, WAIT_SECONDS, windowOf,
+} from '../../../src/web/business/road-test.js';
 import { dataIds, readData, seeded } from '../../helpers.mjs';
 
 const STEP = 0.1;
@@ -59,6 +62,7 @@ function cruising(road, events, gearbox = 'manual') {
   return until(s, (x) => x.speed >= 30 && x.distance > 16);
 }
 
+const tapBrake = (state) => act(run(act(state, brake(true)), 0.3), brake(false));
 const stopHere = (state) => until(doing(state, brake(true)), (s) => s.parked);
 const reach = (state, id) => until(state, (s) => has(s, id));
 const pass = (state, id) => until(reach(state, id), (s) => !has(s, id));
@@ -104,6 +108,7 @@ for (const [name, road] of ROADS) {
       assert.ok(logged, `${ids(s).join(', ')}`);
       assert.deepEqual({ text: logged.text, points: logged.points }, { text: fault.text, points: fault.points });
       assert.ok(Number.isInteger(logged.at) && logged.at >= 0);
+      assert.ok(typeof logged.cause === 'string' && logged.cause.length > 5, 'a plain-words cause');
       if (fault.points === 'stop') assert.equal(s.end, 'stopped');
     });
   }
@@ -166,21 +171,44 @@ for (const [name, road] of ROADS) {
   }
 }
 
-test('the plan: start first and finish last on a road test, every other kind ROUNDS times, never twice in a row, gaps shrinking, the same for the same seed', () => {
-  const plan = (seed, road = FULL) => startDrive({ road, gearbox: 'manual', random: seeded(seed) }).plan;
-  const p = plan(3);
+const KINDS = [...COMMANDS.slice(1, -1), ...SITUATIONS];
+const planOf = (seed, road = FULL, length = 0) => startDrive({ road, gearbox: 'manual', random: seeded(seed), length }).plan;
+/** Where an entry's line would be without the surprise: a surprise shows up later by the lead it loses. */
+const lineOf = (e) => e.at - (e.surprise ? SCENE_LEAD - SURPRISE_LEAD : 0);
+
+test('the plan: start first and finish last, a whole first round of every kind with the oncoming car right after the overtake, never twice in a row, gaps shrinking, the same for the same seed', () => {
+  const p = planOf(3, FULL, 20);
   assert.deepEqual([p[0], p.at(-1).id], [{ id: 'start', at: 0 }, 'finish']);
   const middle = p.slice(1, -1).map((e) => e.id);
-  for (const id of [...COMMANDS.slice(1, -1), ...SITUATIONS]) assert.equal(middle.filter((x) => x === id).length, ROUNDS, id);
+  assert.equal(middle.length, 20);
+  assert.deepEqual([...middle.slice(0, KINDS.length)].sort(), [...KINDS].sort());
+  assert.equal(middle[middle.indexOf('overtake') + 1], 'oncoming');
   assert.ok(middle.every((id, i) => id !== middle[i - 1]));
   assert.ok(p.slice(1).every((e) => e.id !== 'laneChange' || [-1, 1].includes(e.dir)));
-  const gaps = p.slice(2).map((e, i) => e.at - p[i + 1].at);
-  assert.ok(gaps[0] > gaps.at(-1) && gaps.every((g) => g >= 110));
-  assert.deepEqual(plan(3), p);
-  assert.notDeepEqual(plan(4), p);
-  assert.ok(plan(3, GAME_ROAD).every((e) => SITUATIONS.includes(e.id)));
+  const lines = p.slice(1, -1).map(lineOf);
+  const gaps = lines.slice(1).map((at, i) => at - lines[i]);
+  assert.equal(lines[0], 50);
+  assert.ok(p.at(-1).at - p.at(-2).at >= 80 + 60, 'free road before the finish to announce it');
+  assert.ok(gaps[0] > gaps.at(-1) && gaps.every((g) => g >= 80 && g < 130));
+  assert.deepEqual(planOf(3, FULL, 20), p);
+  assert.notDeepEqual(planOf(4, FULL, 20), p);
+  assert.ok(planOf(3, GAME_ROAD).every((e) => SITUATIONS.includes(e.id)));
   const lone = { ...GAME_ROAD, situations: [GAME_ROAD.situations[0]] };
-  assert.deepEqual(plan(1, lone).map((e) => e.id), Array(ROUNDS).fill('light'));
+  assert.deepEqual(planOf(1, lone).map((e) => e.id), ['light']);
+});
+
+test('the plan: about a third of pedestrians, minor roads and oncoming cars are surprises, never a light or a command; a surprise shows up 45 m before its line', () => {
+  const entries = [1, 2, 3, 4, 5, 6].flatMap((seed) => planOf(seed, FULL, 30));
+  const surprising = entries.filter((e) => e.surprise);
+  assert.ok(surprising.every((e) => ['pedestrian', 'minorRoad', 'oncoming'].includes(e.id)));
+  const share = surprising.length / entries.filter((e) => ['pedestrian', 'minorRoad', 'oncoming'].includes(e.id)).length;
+  assert.ok(share > 0.2 && share < 0.5, String(share));
+  assert.deepEqual([windowOf(FULL, { id: 'pedestrian', surprise: true }), windowOf(FULL, { id: 'pedestrian' }), windowOf(FULL, { id: 'hazard' }), windowOf(FULL, { id: 'start' })], [SURPRISE_LEAD, SCENE_LEAD, GAME_WINDOW, 15]);
+  assert.deepEqual([isSituation('oncoming'), isSituation('hazard')], [true, false]);
+  const drawn = surprising[0];
+  const late = reach(cruising(FULL, [{ id: drawn.id, surprise: true }]), drawn.id);
+  const on = eventOf(late, drawn.id);
+  assert.equal(Math.round(on.to - on.from), SURPRISE_LEAD);
 });
 
 test('a new drive: Điểm thi at the start of the scale, parked at the edge in N with the handbrake on and the start command issued', () => {
@@ -211,20 +239,55 @@ test('the car: speed follows the gear, N coasts to a stop, the brake stops it, a
   const top = until(act(doing(s, gear(1), gear(1), gear(1), gear(1)), brake(true)), (x) => x.parked);
   const off = doing(top, brake(false), gear(-1));
   assert.ok(off.parked, 'a gear down keeps a stopped car still');
-  assert.ok(run(doing(top, brake(false), gear(1)), 1).speed > 0, 'a gear up in top gear moves a stopped car off');
+  assert.ok(run(doing(top, brake(false), gear(1)), 1).parked, 'a manual car does not move off in top gear');
+  const second = doing(until(act(s, brake(true)), (x) => x.parked), brake(false), gear(-1), gear(-1), gear(-1), gear(-1), gear(-1), gear(1), gear(1));
+  assert.equal(second.gear, MOVE_OFF_GEAR);
+  assert.ok(!second.parked, 'moving off in gear 1 or 2');
+  const third = doing(second, brake(true));
+  assert.ok(run(doing(until(third, (x) => x.parked), brake(false), gear(1)), 1).parked, 'gear 3 from standing: still');
+  const automatic = until(act(doing({ ...top, gearbox: 'automatic' }, brake(false)), gear(1)), (x) => x.speed > 0, 2);
+  assert.ok(automatic.speed > 0, 'an automatic moves off at any speed step');
 });
 
-test('the plan holds at least `length` middle events, in whole rounds', () => {
-  const plan = startDrive({ road: GAME_ROAD, gearbox: 'none', random: seeded(2), length: 10 }).plan;
-  assert.equal(plan.length, 12);
-  assert.equal(startDrive({ road: FULL, gearbox: 'manual', random: seeded(2), length: 1 }).plan.length, 2 + ROUNDS * 11);
+test('the plan holds `length` middle events, at least one whole round', () => {
+  assert.equal(planOf(2, GAME_ROAD, 10).length, 10);
+  assert.equal(planOf(2, FULL, 1).length, 2 + KINDS.length);
 });
 
 test('closed: every command and situation that ends, in order, clean when no fault came while it was on', () => {
   const s = pass(pass(cruising(FULL, [{ id: 'oncoming' }, { id: 'pedestrian' }]), 'oncoming'), 'pedestrian');
   assert.deepEqual(s.closed, [{ id: 'start', name: 'start', clean: true }, { id: 'oncoming', name: 'oncoming', clean: false }, { id: 'pedestrian', name: 'pedestrian', clean: false }]);
-  const clean = pass(cruising(FULL, [{ id: 'oncoming' }]), 'oncoming');
-  assert.deepEqual(clean.closed.at(-1), { id: 'oncoming', name: 'oncoming', clean: false });
+  const loose = { ...FULL, faults: FULL.faults.filter((f) => f.check !== 'slow') };
+  const passive = pass(cruising(loose, [{ id: 'oncoming' }]), 'oncoming');
+  assert.deepEqual([passive.closed.at(-1).clean, ids(passive)], [false, []], 'no fault in the table, but no +50 without slowing down');
+  const braked = pass(tapBrake(reach(cruising(loose, [{ id: 'oncoming' }]), 'oncoming')), 'oncoming');
+  assert.equal(braked.closed.at(-1).clean, true);
+  const middle = pass(tapBrake(doing(reach(cruising(loose, [{ id: 'oncoming' }]), 'oncoming'), blinker('left'), lane(-1))), 'oncoming');
+  assert.deepEqual([middle.closed.at(-1).clean, ids(middle)], [false, []], 'in the middle lane: no crash, no +50');
+  const turning = reach(cruising(loose, [{ id: 'turnRight' }]), 'turnRight');
+  assert.equal(pass(act(turning, blinker('right')), 'turnRight').closed.at(-1).clean, false, 'a turn without slowing is not clean');
+  assert.equal(pass(tapBrake(act(turning, blinker('right'))), 'turnRight').closed.at(-1).clean, true);
+});
+
+test('signalOff is judged 20 m after the start window: switched off in time, no fault and the start closes then', () => {
+  const s = drive(FULL, [{ id: 'start', at: 0 }]);
+  const leaving = until(doing(s, { type: 'belt' }, blinker('left'), { type: 'handbrake' }, gear(1), gear(1), gear(1)), (x) => x.distance > 16);
+  assert.ok(has(leaving, 'start'), 'still on in the grace');
+  assert.deepEqual(ids(leaving), []);
+  const off = until(act(leaving, blinker('left')), (x) => !has(x, 'start'));
+  assert.deepEqual(ids(off), []);
+  const kept = until(leaving, (x) => !has(x, 'start'));
+  assert.deepEqual(ids(kept), ['start-signalOff']);
+  assert.ok(kept.faults[0].at >= 15 + SIGNAL_GRACE - 1);
+});
+
+test('lock (Về đích): no fault, no wrong answer, no điểm liệt is taken off or ends the drive; the plan done says how it stood', () => {
+  const locked = lock(cruising({ ...FULL, passMark: 100 }, [{ id: 'oncoming' }]));
+  const crashed = pass(doing(reach(locked, 'oncoming'), lane(-1), lane(-1)), 'oncoming');
+  assert.deepEqual([crashed.end, ids(crashed), crashed.score], [null, [], 100]);
+  assert.equal(theoryFault(locked, { critical: true }), locked);
+  const done = until({ ...locked, plan: [], next: 0, active: [] }, (x) => x.end, 1);
+  assert.equal(done.end, 'passed');
 });
 
 test('practice: every fault is taken off but nothing ends the drive early; at the end of the plan it says how it went', () => {
@@ -304,14 +367,14 @@ test('ending: under the pass mark fails, a stop fault stops, the finish judged p
   const passed = until(doing(cruising(FULL, [{ id: 'finish' }]), blinker('right')), (x) => has(x, 'finish'));
   const done = run(doing(stopHere(passed), gear(-1), gear(-1), gear(-1), { type: 'handbrake' }), 0.3);
   assert.deepEqual([done.end, ids(done)], ['passed', ['finish-gearDown']]);
-  const movedOff = run(doing(stopHere(reach(cruising(FULL, [{ id: 'hazard' }]), 'hazard')), brake(false), gear(1)), 0.3);
+  const movedOff = run(doing(stopHere(reach(cruising(FULL, [{ id: 'hazard' }]), 'hazard')), brake(false), gear(-1), gear(-1), gear(1)), 0.3);
   assert.ok(!has(movedOff, 'hazard') && ids(movedOff).includes('hazard-triangle'));
 });
 
 test('the Đúng/Sai seam: a wrong answer takes 5% of the scale (at least 1), a wrong điểm liệt ends the drive, nothing after the end', () => {
   const s = startDrive({ road: FULL, gearbox: 'manual', random: seeded(1) });
   const wrong = theoryFault(s, { critical: false });
-  assert.deepEqual(wrong.faults, [{ id: 'theory', text: THEORY_TEXT, points: 5, at: 0 }]);
+  assert.deepEqual(wrong.faults, [{ id: 'theory', text: THEORY_TEXT, cause: THEORY_CAUSE, points: 5, at: 0 }]);
   assert.equal(wrong.score, 95);
   assert.equal(theoryFault(startDrive({ road: { ...FULL, start: 20, passMark: 15 }, gearbox: 'manual', random: seeded(1) }), { critical: false }).score, 19);
   assert.equal(theoryFault({ ...s, road: { ...FULL, start: 10 } }, { critical: false }).faults[0].points, 1);

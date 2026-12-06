@@ -296,7 +296,8 @@ test('on a phone a failed result leads to Ôn lại các câu sai, stacks its bu
   assert.deepEqual(labels.map(([content]) => content), ['"Bạn chọn "', '"· Đáp án "']);
   assert.equal(labels[0][1], labels[1][1], 'Bạn chọn and Đáp án share one line under the question');
   assert.equal(await page.locator('.wrong-link').first().evaluate((a) => getComputedStyle(a).alignItems), 'flex-start', 'the number sits on the first text line');
-  assert.match(await card.innerText(), new RegExp(`${exam.ids.indexOf(exam.ids[0]) + 1}`));
+  const firstMissed = exam.ids.find((id) => !exam.criticalIds.includes(id));
+  assert.match(await card.innerText(), new RegExp(`^${exam.ids.indexOf(firstMissed) + 1}\\s`), 'the first card is the first question missed, by its number in the exam');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 390);
 });
 

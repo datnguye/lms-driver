@@ -1,4 +1,4 @@
-import { EDGE, GAME_WINDOW, SCENE_LEAD, SETTLE_SECONDS } from '../business/road-test.js';
+import { EDGE, isSituation, MOVE_OFF_GEAR, SETTLE_SECONDS, windowOf } from '../business/road-test.js';
 import { ICON, esc } from './format.js';
 
 /**
@@ -6,10 +6,8 @@ import { ICON, esc } from './format.js';
  * with its first-time tip, the words read out, the voice, and the scenery list the canvas draws. Pure text and HTML builders but `speak`.
  */
 
-const SITUATIONS = ['light', 'pedestrian', 'minorRoad', 'oncoming'];
 const VIEW_AHEAD = 170;
 const VIEW_BEHIND = 90;
-export const isSituation = (id) => SITUATIONS.includes(id);
 
 const SHV = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M9 13l3 3 3-3"/></svg>';
 const WARN = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>';
@@ -31,7 +29,7 @@ export function tipOf(event, gearbox, spec) {
   const [down, up] = gearWords(gearbox);
   const manual = gearbox === 'manual';
   const tips = {
-    start: () => `Bấm Thắt dây, xi nhan ◁, Phanh tay (nhả) rồi ${up}${manual ? ` tới số ${spec.gear}` : ''}.`,
+    start: () => `Bấm Thắt dây, xi nhan ◁, Phanh tay (nhả) rồi ${up}${manual ? ` tới số ${spec.gear}` : ''}; vào làn rồi tắt xi nhan.`,
     gearUp: () => `Bấm ${up}${manual ? ` trong ${spec.window} m` : ''}: xe nhanh thêm.`,
     gearDown: () => `Bấm ${down}${manual ? ` trong ${spec.window} m` : ''}: xe chậm lại.`,
     overtake: () => 'Bấm Còi hoặc Pha, xi nhan ◁ rồi sang làn trái.',
@@ -51,19 +49,59 @@ export function tipOf(event, gearbox, spec) {
 /** The metres left to the end of an event's window (commands) or its line (situations), never below 0. */
 export const metresLeft = (event, distance) => Math.max(0, Math.round(event.to - distance));
 
-/** The bubble of the event that matters now (a command before a situation): icon, the verbatim name, the metres left (stopped for a stop command: the seconds left to finish it), the tip when it is the first time. */
+/** The seconds left to drive off before the start's `late` fault, while the car has not left the line; null when the road has no such fault or the car has left. */
+function startSeconds(event, drive) {
+  const late = event.id === 'start' && !event.departed && drive.road.faults.find((f) => f.in === 'start' && f.check === 'late');
+  return late ? Math.max(0, Math.ceil(late.seconds - (drive.time - event.issued))) : null;
+}
+
+/** The count of the bubble: seconds to finish a stop or to drive off, else the metres left to the end of the window or the line. */
+function countOf(event, drive) {
+  const settle = event.stop && drive.parked ? Math.max(0, Math.ceil(SETTLE_SECONDS - (drive.time - event.stop.at))) : null;
+  if (settle !== null) return `làm xong trong <b>${settle}</b> giây`;
+  const seconds = startSeconds(event, drive);
+  if (seconds !== null) return `còn <b>${seconds}</b> giây`;
+  const left = metresLeft(event, drive.distance);
+  return left ? `${event.id === 'oncoming' ? 'gặp xe sau' : isSituation(event.id) ? 'vạch sau' : 'còn'} <b>${left}</b> m` : '';
+}
+
+/** What the bubble keys its redraw on: the event, its count, the blinker. */
+export const bubbleKey = (event, drive) => `${event.id}:${event.from}:${countOf(event, drive)}:${drive.blinker}`;
+
+/** The bubble of the event that matters now (a command before a situation): icon, the verbatim name, the count, the blinker that is on, the tip the first times. */
 export function bubbleHtml(event, drive, tip) {
   const situation = isSituation(event.id);
-  const left = metresLeft(event, drive.distance);
-  const settle = event.stop && drive.parked ? Math.max(0, Math.ceil(SETTLE_SECONDS - (drive.time - event.stop.at))) : null;
-  const count = settle !== null ? `<span class="game-cmd-m">làm xong trong <b>${settle}</b> giây</span>` : left ? `<span class="game-cmd-m">${event.id === 'oncoming' ? 'gặp xe sau' : situation ? 'vạch sau' : 'còn'} <b>${left}</b> m</span>` : '';
+  const count = countOf(event, drive);
+  const blinker = drive.blinker ? `<span class="game-cmd-blink">Xi nhan ${drive.blinker === 'left' ? '◁' : '▷'} đang bật</span>` : '';
   return `<span class="game-cmd-ico" aria-hidden="true">${situation ? WARN : SHV}</span>
-    <p class="game-cmd-text"><span class="game-cmd-who">${situation ? 'Tình huống' : 'Sát hạch viên'}</span> <b>${esc(event.name)}</b>${event.dir ? `<span class="game-cmd-dir">${event.dir < 0 ? '◁ sang trái' : 'sang phải ▷'}</span>` : ''}${count}${tip ? `<span class="game-cmd-tip">${esc(tip)}</span>` : ''}</p>`;
+    <p class="game-cmd-text"><span class="game-cmd-who">${situation ? 'Tình huống' : 'Sát hạch viên'}</span> <b>${esc(event.name)}</b>${event.dir ? `<span class="game-cmd-dir">${event.dir < 0 ? '◁ sang trái' : 'sang phải ▷'}</span>` : ''}${count ? `<span class="game-cmd-m">${count}</span>` : ''}${blinker}${tip ? `<span class="game-cmd-tip">${esc(tip)}</span>` : ''}</p>`;
+}
+
+/** The finish command is announced this many metres ahead (game rule): its 5 m to signal are shorter than a reaction. */
+export const FINISH_PREVIEW = 50;
+
+/** The plan's finish when it is within `FINISH_PREVIEW` metres and nothing else is on, else null. */
+export function previewOf(drive) {
+  const next = drive.plan[drive.next];
+  return next?.id === 'finish' && !drive.active.length && next.at - drive.distance <= FINISH_PREVIEW ? next : null;
+}
+
+/** The bubble that announces the finish command ahead: its name, the metres to it, what to get ready. */
+export function previewHtml(entry, drive) {
+  const name = drive.road.commands.find((c) => c.id === 'finish').name;
+  return `<span class="game-cmd-ico" aria-hidden="true">${SHV}</span>
+    <p class="game-cmd-text"><span class="game-cmd-who">Sát hạch viên · sắp tới</span> <b>${esc(name)}</b><span class="game-cmd-m">sau <b>${metresLeft({ to: entry.at }, drive.distance)}</b> m</span><span class="game-cmd-tip">Chuẩn bị bật xi nhan ▷ ngay khi có lệnh.</span></p>`;
+}
+
+/** How to drive off a standing car: a gear up, or on a manual standing in gear 2 or above, back to gear 1 first (it does not move off in a high gear). */
+function idleTip({ gearbox, gear }) {
+  const [down, up] = gearWords(gearbox);
+  return gearbox === 'manual' && gear >= MOVE_OFF_GEAR ? `Bấm ${down} về số 1 rồi ${up} để chạy.` : `Bấm ${up} (↑) để chạy.`;
 }
 
 /** The bubble while the car stands with nothing to do: how to drive off. */
-export const idleWords = (gearbox) => `Xe đang đứng. Bấm ${gearWords(gearbox)[1]} (↑) để chạy.`;
-export const idleHtml = (gearbox) => `<p class="game-cmd-text"><b>Xe đang đứng</b><span class="game-cmd-tip">Bấm ${gearWords(gearbox)[1]} (↑) để chạy.</span></p>`;
+export const idleWords = (drive) => `Xe đang đứng. ${idleTip(drive)}`;
+export const idleHtml = (drive) => `<p class="game-cmd-text"><b>Xe đang đứng</b><span class="game-cmd-tip">${idleTip(drive)}</span></p>`;
 
 /** The event the bubble shows: the newest command, else the newest situation, else none. */
 export const leadOf = (active) => [...active].reverse().find((e) => !isSituation(e.id)) ?? active.at(-1) ?? null;
@@ -71,8 +109,11 @@ export const leadOf = (active) => [...active].reverse().find((e) => !isSituation
 /** What the live region reads when an event starts. */
 export const startWords = (event, tip) => `${isSituation(event.id) ? 'Tình huống' : 'Sát hạch viên'}: ${event.name}${event.dir ? `, sang ${side(event.dir)}` : ''}.${tip ? ` ${tip}` : ''}`;
 
-/** A fault as read out and in the flash: `−10 · text` or `Đình chỉ · text`. */
-export const faultWords = (fault) => (fault.points === 'stop' ? `Đình chỉ: ${fault.text}` : `Lỗi: ${fault.text}, trừ ${fault.points} điểm`);
+/** A fault as read out: its cause, then its verbatim text and the points or Đình chỉ. */
+export const faultWords = (fault) => (fault.points === 'stop' ? `Đình chỉ: ${fault.cause}. ${fault.text}` : `Lỗi: ${fault.cause}. ${fault.text}, trừ ${fault.points} điểm`);
+
+/** A fault in the flash: `−10 Vượt đèn đỏ` or `Đình chỉ: cause`. */
+export const faultFlash = (fault) => (fault.points === 'stop' ? `Đình chỉ: ${fault.cause}` : `−${fault.points} ${fault.cause}`);
 
 /**
  * The context buttons the drive needs now, by id: Thắt dây and Phanh tay before the start, Phanh tay at a stop, Đèn khẩn cấp and Đặt biển cảnh báo at a hazard stop,
@@ -128,20 +169,15 @@ export function controlsHtml(drive) {
     </div>`;
 }
 
-const windowOf = (road, id) => {
-  const spec = [...road.commands, ...road.situations].find((e) => e.id === id);
-  return spec?.window ?? (isSituation(id) ? SCENE_LEAD : GAME_WINDOW);
-};
-
 /**
- * The scenery the canvas draws for the drive now: the plan entries a little ahead (their line where they will be), the events on, and `past` (events over, kept until well behind).
+ * The scenery the canvas draws for the drive now: the plan entries a little ahead (their line where they will be; a surprise is not seen before it comes), the events on, and `past` (events over, kept until well behind).
  * `lanes` remembers the lane of the car each overtake met first, by its start metre.
  */
 export function sceneryOf(drive, past, lanes) {
   const ahead = [];
   for (let i = drive.next; i < drive.plan.length && drive.plan[i].at <= drive.distance + VIEW_AHEAD; i += 1) {
-    const { id, at } = drive.plan[i];
-    ahead.push({ id, from: at, line: at + windowOf(drive.road, id), done: false, seed: i });
+    const entry = drive.plan[i];
+    if (!entry.surprise) ahead.push({ id: entry.id, from: entry.at, line: entry.at + windowOf(drive.road, entry), done: false, seed: i });
   }
   const on = drive.active.map((e) => {
     if (e.id === 'overtake' && !lanes.has(e.from)) lanes.set(e.from, drive.lane);

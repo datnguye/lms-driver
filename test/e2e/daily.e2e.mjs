@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test';
 import { dailyQuestions } from '../../src/web/business/game-daily.js';
 import { selectableRuleSets } from '../../src/web/business/exam.js';
 import { localDate } from '../../src/web/business/progress.js';
-import { course, obey } from './drive.mjs';
+import { course, freeze, obey } from './drive.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const PORT = String(Number(process.env.E2E_PORT ?? 4399) + 2);
@@ -50,6 +50,7 @@ async function dailyPage(game) {
   await page.goto(`${URL}#/m/b/daily`);
   await page.waitForSelector('.loading', { state: 'detached' });
   await page.waitForSelector('#h-daily');
+  await freeze(page);
   return Object.assign(page, { errors });
 }
 
@@ -60,12 +61,13 @@ async function answerOne(page) {
   await obey(page, LEARNER, { done: (now) => now.gate });
   await page.keyboard.press('1');
   await page.keyboard.press('1');
-  await page.waitForFunction(() => /✓ Đúng|✕ Sai/.test(document.getElementById('live').textContent));
+  await page.waitForFunction(() => /✓ Chính xác|✕ Chưa đúng/.test(document.getElementById('live').textContent));
 }
 
 async function stopRun(page) {
   await page.keyboard.press('Escape');
   await page.click('#game-stop');
+  await page.clock.runFor(50);
   await page.waitForSelector('#game-again');
 }
 
