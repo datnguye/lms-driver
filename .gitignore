@@ -9,3 +9,4 @@ coverage/
 /temp/
 .claude/scheduled_tasks.lock
 /_site/
+/.claude/worktrees/
