@@ -1033,6 +1033,7 @@ a.game-map:hover { border-color: var(--line-strong); }
 @media (max-width: 360px) { .game-hud { column-gap: 2px; } .game-hud .game-goal-hud .icon { width: 12px; height: 12px; } }
 .game-controls button .lbl { white-space: nowrap; }
 @media (max-width: 360px) { .game-controls button .lbl, .game-controls button[data-act^="blinker"] .lbl { font-size: .6875rem; } }
+.game-leave-note { max-width: 34ch; margin: 4px auto 8px; font-weight: 700; color: var(--accent); }
 /* Ported from src/web/assets/game-hub.css (keep in step). */
 .sprite { image-rendering: pixelated; display: block; }
 .sprite-side { width: 144px; height: 152px; }
@@ -4052,6 +4053,7 @@ function gameScenario(name, mid = (GAME_ROUTES[name] ?? '#/m/b').split('/')[2]) 
     'game-board-none': () => atGate(signQ, { shown: lastWrong(signQ) }),
     'game-board-timeout': () => atGate(fixQ, { phase: 'result', index: 4, score: 820, streak: 0, level: 1, answered: 5, right: 3, bestStreak: 3, shown: lastWrong(fixQ), verdict: { said: null, right: false, text: '✕ Hết giờ, đáp án này sai' } }),
     'game-paused': () => atGate(signQ, { shown: lastWrong(signQ), paused: true }),
+    'game-leave': () => atGate(signQ, { shown: lastWrong(signQ), paused: true, leaving: true }),
     'daily-board': () => atGate(signQ, { lane: 0, daily: true }),
     'game-board-long': () => atGate(longQ, { index: 10, score: 2150, streak: 6, level: 3, answered: 10, right: 8, bestStreak: 6, shown: lastWrong(longQ) }),
     'game-board-fix': () => atGate(fixQ, { phase: 'result', index: 4, score: 820, streak: 0, level: 1, lane: 0, answered: 5, right: 3, bestStreak: 3, shown: lastWrong(fixQ), verdict: { said: 1, right: false, text: '✕ Chưa đúng, đáp án này sai' } }),
@@ -4086,7 +4088,7 @@ const GAME_ROUTES = {
   'play-hub': '#/m/a1/play', 'play-hub-b': '#/m/b/play', 'game-start': '#/m/b/game', 'game-start-a1': '#/m/a1/game', 'game-map-pick': '#/m/b/game/cao-toc',
   'game-drive-start': '#/m/b/game', 'game-drive-gear': '#/m/b/game', 'game-light': '#/m/b/game', 'game-pedestrian': '#/m/b/game', 'game-minor': '#/m/b/game', 'game-oncoming': '#/m/b/game', 'game-oncoming-a1': '#/m/a1/game', 'game-idle-a1': '#/m/a1/game',
   'game-overtake': '#/m/b/game', 'game-hazard': '#/m/b/game', 'game-hazard-placed': '#/m/b/game', 'game-end-cmd': '#/m/b/game', 'game-fault': '#/m/b/game',
-  'game-board': '#/m/b/game', 'game-board-none': '#/m/b/game', 'game-board-timeout': '#/m/b/game', 'game-finish-ahead': '#/m/b/game', 'game-bonus': '#/m/b/game', 'game-board-long': '#/m/b/game', 'game-board-fix': '#/m/b/game', 'game-combo': '#/m/b/game', 'game-finish': '#/m/b/game', 'game-paused': '#/m/b/game',
+  'game-board': '#/m/b/game', 'game-board-none': '#/m/b/game', 'game-board-timeout': '#/m/b/game', 'game-finish-ahead': '#/m/b/game', 'game-bonus': '#/m/b/game', 'game-board-long': '#/m/b/game', 'game-board-fix': '#/m/b/game', 'game-combo': '#/m/b/game', 'game-finish': '#/m/b/game', 'game-paused': '#/m/b/game', 'game-leave': '#/m/b/game',
   'game-over': '#/m/b/game', 'game-over-pass': '#/m/b/game', 'game-over-done': '#/m/b/game/lang-que', 'game-over-stopped': '#/m/b/game', 'game-over-critical': '#/m/b/game', 'game-over-quit': '#/m/b/game',
   'daily-new': '#/m/b/daily', 'daily-done': '#/m/b/daily', 'daily-board': '#/m/b/daily', 'daily-over': '#/m/b/daily', 'daily-over-empty': '#/m/b/daily',
   garage: '#/m/b/garage', 'garage-c': '#/m/c/garage', 'garage-d': '#/m/d/garage', 'garage-ce': '#/m/ce/garage', 'garage-a1': '#/m/a1/garage',
@@ -4266,6 +4268,7 @@ function gamePlayHtml(m, title, target) {
       <div class="game-paused" id="game-paused" role="dialog" aria-modal="true" aria-labelledby="game-paused-h"${r.paused ? '' : ' hidden'}>
         <h2 id="game-paused-h">Đang tạm dừng</h2>
         <p class="muted">Xe và thời gian đọc đứng yên tới khi bạn chạy tiếp.</p>
+        <p class="game-leave-note" id="game-leave-note"${r.leaving ? '' : ' hidden'}>Rời trang lúc này là mất lượt đang chạy. Bấm <b>Dừng chạy</b> để xem kết quả trước.</p>
         <div class="row"><button class="primary" id="game-resume">${ICON.play}Chạy tiếp</button><button id="game-stop">${ICON.close}Dừng chạy</button></div>
       </div>
     </div>
@@ -4648,6 +4651,7 @@ const SCENARIOS = [
   ['game-board-timeout', 'Chạy Bằng Lái: hết giờ mà chưa chọn'],
   ['game-finish-ahead', 'Chạy Bằng Lái: lệnh kết thúc báo trước'],
   ['game-paused', 'Chạy Bằng Lái: tạm dừng'],
+  ['game-leave', 'Chạy Bằng Lái: bấm quay lại giữa lượt'],
   ['game-over-pass', 'Chạy Bằng Lái: Đạt, Vì sao trừ điểm?'],
   ['game-over', 'Chạy Bằng Lái: Trượt, Vì sao trừ điểm?, Vì sao sai?, mở khóa'],
   ['game-over-stopped', 'Chạy Bằng Lái: Đình chỉ, vượt đèn đỏ (Luật mới)'],

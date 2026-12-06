@@ -20,7 +20,7 @@ import { gameStats, itemOf, newlyUnlocked, pick } from '../business/game-unlocks
 import { dailySetup } from './game-daily.js';
 import { garageView } from './game-garage.js';
 import { mapMissingHtml, startMapPreviews } from './game-map-pick.js';
-import { gamePage, gameRunning, mountGame, retheme, rewallGame, runnerSetup, unmountGame } from './game-page.js';
+import { gameLive, gamePage, gameRunning, holdGame, mountGame, retheme, rewallGame, runnerSetup, unmountGame } from './game-page.js';
 import { dailyPicture, dailySummary } from './game-share.js';
 import { paintSprites } from './game-sprites.js';
 import { playHubView } from './play-hub.js';
@@ -642,6 +642,11 @@ function onClick(event) {
   const t = event.target.closest('button, a');
   if (!t) return;
   if (t.tagName === 'A') ui.followed = t.getAttribute('href')?.startsWith('#') ? t.dataset.open ?? '' : null;
+  if (t.tagName === 'A' && gameLive() && t.getAttribute('href')?.startsWith('#')) {
+    event.preventDefault();
+    holdGame();
+    return;
+  }
   if (t.tagName === 'A' && runningHere() && t.getAttribute('href')?.startsWith('#') && !t.closest('dialog')) {
     event.preventDefault();
     openDialog(leaveDialog(t.getAttribute('href')));
@@ -804,7 +809,7 @@ window.addEventListener('hashchange', () => {
 });
 window.addEventListener('resize', fitQuestion);
 window.addEventListener('scroll', onStudyScroll, { passive: true });
-window.addEventListener('beforeunload', (event) => { if (runningHere()) event.preventDefault(); });
+window.addEventListener('beforeunload', (event) => { if (runningHere() || gameLive()) event.preventDefault(); });
 ctx.catalog = await services.loadCatalog();
 ctx.catalog.refused.forEach((m) => console.warn(`lms-data/${m.id} refused:`, m.problems));
 for (const { module, exam } of progress.submitExpired(ctx.catalog.modules)) {

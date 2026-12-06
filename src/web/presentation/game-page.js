@@ -106,6 +106,30 @@ export function runnerSetup(ctx, m, map) {
 /** True while a run is on screen (no footer, the page fits the window). */
 export const gameRunning = () => state.screen === 'play';
 
+/** A run is on and not over: leaving the page would drop it. */
+export const gameLive = () => state.screen === 'play' && Boolean(state.run) && !state.run.end;
+
+/** The learner tried to leave a live run (Back, a link): pause it and say how to leave without losing it. */
+export function holdGame() {
+  pause();
+  $('game-leave-note').hidden = false;
+  announce('Rời trang lúc này là mất lượt đang chạy. Bấm Dừng chạy để xem kết quả trước.');
+}
+
+const GUARD = { gameGuard: true };
+
+/** Back while a run is live: stay on the page (a fresh guard entry) and hold the run. */
+function onBack() {
+  if (!gameLive() || location.href !== state.guarded) return;
+  history.pushState(GUARD, '');
+  holdGame();
+}
+
+/** The run is over: drop the guard entry, so Back leaves the page at once. */
+function dropGuard() {
+  if (history.state?.gameGuard) history.back();
+}
+
 /** The vehicle of the module's class and its gearbox: số sàn or số tự động as chosen (shared with sa hình), none on a xe máy. */
 function vehicleFor(ctx, m) {
   const vehicle = vehicleOf(ctx.catalog.classes, m.id);
@@ -221,6 +245,7 @@ function playHtml(ctx, m) {
       <div class="game-paused" id="game-paused" role="dialog" aria-modal="true" aria-labelledby="game-paused-h" hidden>
         <h2 id="game-paused-h">Đang tạm dừng</h2>
         <p class="muted">Xe và thời gian đọc đứng yên tới khi bạn chạy tiếp.</p>
+        <p class="game-leave-note" id="game-leave-note" hidden>Rời trang lúc này là mất lượt đang chạy. Bấm <b>Dừng chạy</b> để xem kết quả trước.</p>
         <div class="row"><button class="primary" id="game-resume">${ICON.play}Chạy tiếp</button><button id="game-stop">${ICON.close}Dừng chạy</button></div>
       </div>
     </div>
@@ -528,6 +553,7 @@ function answered(prev, run, now) {
 function finish(run) {
   const { ctx, m } = view;
   music.finale(cleared(run) ? 'finish' : 'over');
+  dropGuard();
   const vehicle = vehicleFor(ctx, m).type;
   hush();
   const before = unlocked(gameStats(ctx.progress.game(m)), vehicle);
@@ -825,6 +851,7 @@ function pause() {
 
 function resume() {
   state.paused = false;
+  $('game-leave-note').hidden = true;
   state.last = performance.now();
   music.resume();
   $('game-paused').hidden = true;
@@ -852,6 +879,8 @@ function begin() {
   runs += 1;
   Object.assign(state, { ...fresh(), key: state.key, setup: state.setup, screen: 'play', run: newRun(ctx, m), focus: 'game-h', traffic: newTraffic(mulberry32(runs)) });
   state.setup.started(ctx, m);
+  if (!history.state?.gameGuard) history.pushState(GUARD, '');
+  state.guarded = location.href;
   music.start(ctx.progress.game(m).muted);
   view.render();
   const { drive } = state.run;
@@ -983,6 +1012,7 @@ export function mountGame(ctx, m, render) {
     document.addEventListener('keyup', onKeyUp);
     document.addEventListener('visibilitychange', onHidden);
     addEventListener('blur', pause);
+    addEventListener('popstate', onBack);
   }
   resizer.disconnect();
   if (view.canvas) {
@@ -1018,6 +1048,7 @@ export function unmountGame() {
   document.removeEventListener('visibilitychange', onHidden);
   hush();
   removeEventListener('blur', pause);
+  removeEventListener('popstate', onBack);
   unwall();
   view = null;
   state = fresh();

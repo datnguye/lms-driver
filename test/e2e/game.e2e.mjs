@@ -358,6 +358,27 @@ test('Esc and a hidden tab pause the run: the car, the reading time and the ques
   await page.context().close();
 });
 
+test('Back or a link during a run holds it paused with how to leave, Dừng chạy ends it and then Back leaves', async () => {
+  const page = await gamePage();
+  await start(page);
+  const url = page.url();
+  await page.evaluate(() => history.back());
+  await page.waitForSelector('#game-leave-note:not([hidden])');
+  assert.ok(await page.isVisible('#game-paused'));
+  assert.equal(page.url(), url, 'Back stays on the run');
+  await page.click('#game-resume');
+  assert.equal(await page.isVisible('#game-leave-note'), false);
+  await page.click('.crumbs a');
+  await page.waitForSelector('#game-leave-note:not([hidden])');
+  assert.ok(await page.isVisible('.game-play'), 'a link does not drop the run');
+  assert.equal(page.url(), url);
+  await page.click('#game-stop');
+  await page.clock.runFor(50);
+  await page.waitForSelector('#game-again');
+  await page.waitForFunction(() => !history.state?.gameGuard);
+  await page.context().close();
+});
+
 test('music starts on Bắt đầu chạy, past the silent switch, suspends on pause and on mute, and mute is remembered', async () => {
   const page = await gamePage();
   assert.equal(await audioState(page), 'none', 'no sound before the learner starts');

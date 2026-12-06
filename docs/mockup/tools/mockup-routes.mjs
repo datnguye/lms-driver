@@ -117,6 +117,7 @@ export const VIEWS = [
   ['game-finish', 'game-finish', '', []],
   ['game-bonus', 'game-bonus', '', []],
   ['game-paused', 'game-paused', '', []],
+  ['game-leave', 'game-leave', '', []],
   ['game-over-pass', 'game-over-pass', '', []],
   ['game-over', 'game-over', '', []],
   ['game-over-stopped', 'game-over-stopped', '', []],

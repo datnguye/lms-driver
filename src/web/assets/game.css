@@ -383,3 +383,4 @@ a.game-map:hover { border-color: var(--line-strong); }
 @media (max-width: 360px) { .game-hud { column-gap: 2px; } .game-hud .game-goal-hud .icon { width: 12px; height: 12px; } }
 .game-controls button .lbl { white-space: nowrap; }
 @media (max-width: 360px) { .game-controls button .lbl, .game-controls button[data-act^="blinker"] .lbl { font-size: .6875rem; } }
+.game-leave-note { max-width: 34ch; margin: 4px auto 8px; font-weight: 700; color: var(--accent); }
