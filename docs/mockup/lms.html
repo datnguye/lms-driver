@@ -673,8 +673,6 @@ body:has(.game-play) .page-tail { display: none; }
 .game-hud .grow { flex: 1; }
 .game-score b { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
 .game-mult { color: var(--accent); }
-.game-lives .icon { width: 22px; height: 22px; color: var(--accent); fill: none; stroke: currentColor; stroke-width: 2; }
-.game-lives .icon.lost { color: var(--line-strong); opacity: .5; }
 .game-hud button { min-width: 44px; padding: 0; justify-content: center; }
 .game-hud .lbl { display: none; }
 .game-hud button .icon.off { opacity: .4; }
@@ -682,7 +680,7 @@ body:has(.game-play) .page-tail { display: none; }
 
 .game-field { position: relative; flex: 1; min-height: 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); container-type: size; touch-action: none; user-select: none; }
 .game-field canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.game-board { position: absolute; top: 8px; left: 8px; right: 8px; max-height: 50cqh; display: flex; flex-direction: column; gap: 6px; overflow: hidden; touch-action: pan-y; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 10px; padding: 10px 12px; box-shadow: 0 4px 16px rgb(0 0 0 / .3); }
+.game-board { position: absolute; top: 8px; left: 8px; right: 8px; max-height: 60cqh; display: flex; flex-direction: column; gap: 6px; overflow: hidden; touch-action: pan-y; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 10px; padding: 10px 12px; box-shadow: 0 4px 16px rgb(0 0 0 / .3); }
 .game-board-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .game-board-head h2 { margin: 0; font-size: 1rem; }
 .game-board-head .grow { flex: 1; }
@@ -716,15 +714,21 @@ body:has(.game-play) .page-tail { display: none; }
 .game-option.picked .game-pick-hint { display: block; }
 .game-pick-hint .touch { display: none; }
 @media (pointer: coarse) { .game-pick-hint .touch { display: inline; } .game-pick-hint .keys { display: none; } }
-.game-goal-hud, .game-level { white-space: nowrap; }
+.game-goal-hud { white-space: nowrap; }
 .game-goal-hud .icon { width: 18px; height: 18px; color: var(--accent); }
+.game-score b { transition: color .2s; }
+.game-score.gain b { color: var(--ok); }
+.game-score.loss b { color: var(--bad); }
+.game-score.gain b, .game-score.loss b { animation: game-score .6s ease-out; }
+@keyframes game-score { 30% { transform: scale(1.25); } }
+.game-score b { display: inline-block; }
 .game-verdict { margin: 0; font-weight: 800; }
 .game-verdict.ok { color: var(--ok); }
 .game-verdict.bad { color: var(--bad); }
 .game-read { flex: none; height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
 .game-read i { display: block; height: 100%; background: var(--accent-fill); transform-origin: left; }
 .game-flash { position: absolute; left: 50%; bottom: 26%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px); margin: 0; padding: 6px 14px; border-radius: 999px; background: var(--panel); border: 2px solid var(--line-strong); font-weight: 800; text-align: center; pointer-events: none; }
-.game-flash.level { border-color: var(--accent); color: var(--accent); font-size: 1.2rem; }
+.game-flash.level, .game-flash.combo { border-color: var(--accent); color: var(--accent); font-size: 1.2rem; }
 .game-flash.finish { font-size: 1.5rem; padding: 8px 20px; border-width: 3px; bottom: 1%; }
 .game-paused { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 4px; padding: 16px; background: color-mix(in srgb, var(--bg) 88%, transparent); }
 .game-paused[hidden], .game-board[hidden], .game-flash[hidden] { display: none; }
@@ -734,11 +738,12 @@ body:has(.game-play) .page-tail { display: none; }
 .game-over > .row { margin-top: 16px; }
 .game-facts:not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, 1fr); }
 .game-facts .fact b { font-size: 1.2rem; }
+.game-facts:has(> :nth-child(5)) > :first-child { grid-column: 1 / -1; }
 .game-record { color: var(--ok); }
 #game-missed { margin-top: 24px; }
 .game-missed { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
-.game-judged { margin: 8px 0 0; }
 .game-miss .q-img { max-height: 220px; }
+.game-judged { margin: 8px 0 0; }
 
 @media (max-width: 640px) {
   .game-start .game-hero { grid-template-columns: 1fr; }
@@ -749,7 +754,7 @@ body:has(.game-play) .page-tail { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .game-flash { transition: none; }
-  .game-option.picked { animation: none; }
+  .game-option.picked, .game-score b { animation: none; }
 }
 .hub-stats { display: flex; flex-wrap: wrap; column-gap: 24px; }
 .game-link { margin-top: 12px; }
@@ -769,9 +774,7 @@ a.game-map:hover { border-color: var(--line-strong); }
 .game-map-art { width: 100%; height: auto; aspect-ratio: 3 / 2; image-rendering: pixelated; border-radius: 8px; }
 .game-map-name { font-weight: 700; }
 .game-map-topic, .game-map-state { font-size: .875rem; }
-.game-map-state { display: flex; gap: 4px; align-items: flex-start; }
-.game-map-state .icon { flex: none; margin-top: 2px; }
-.game-map-state .nowrap { white-space: nowrap; }
+.game-map-state { display: flex; gap: 4px; align-items: center; }
 .game-map.is-locked .game-map-art { filter: grayscale(1) brightness(.7); }
 .daily-card { margin-top: 16px; }
 .daily-score { font-size: 1.15rem; margin: 4px 0 8px; }
@@ -779,26 +782,62 @@ a.game-map:hover { border-color: var(--line-strong); }
 .daily-streak { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 .daily-streak .icon { flex: none; width: 22px; height: 22px; color: var(--muted); }
 .daily-streak.lit .icon { color: #f2a33a; }
-.game-to-maps { display: none; }
-@media (max-width: 640px) { .game-to-maps { display: inline-flex; } }
+.game-play:has(.game-paused:not([hidden])) .game-board { visibility: hidden; }
+.game-unlocked { margin-bottom: 12px; }
+.game-unlocked .game-notes { margin-bottom: 4px; }
+.game-unlocked > a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .game-keys > span { display: block; }
 @media (pointer: coarse) { .game-keys .game-keys-board { display: none; } }
-@media (max-width: 520px) { body:has(.game-play) .crumbs { display: none; } }
-.game-flash.combo { bottom: 30%; border-color: var(--accent); color: var(--accent); font-size: 1.2rem; }
+.game-to-maps { display: none; }
+@media (max-width: 640px) { .game-to-maps { display: inline-flex; } }
 .game-over { position: relative; }
-.game-confetti { position: absolute; inset: 0 0 auto; height: 180px; pointer-events: none; }
-.game-confetti i { position: absolute; top: -12px; width: 6px; height: 10px; background: var(--accent); animation: game-confetti 2.4s linear infinite; }
-.game-confetti i:nth-child(3n) { background: var(--g-ok); }
-.game-confetti i:nth-child(3n + 1) { background: var(--g-gate); }
-@keyframes game-confetti { to { transform: translateY(190px) rotate(540deg); } }
+.game-confetti { position: absolute; inset: 0 0 auto; height: 60vh; overflow: hidden; pointer-events: none; }
+.game-confetti i { position: absolute; top: -12px; left: var(--x); width: 6px; height: 10px; background: var(--g-gate); animation: confetti 1.8s ease-in var(--d) both; }
+.game-confetti i:nth-child(4n+1) { background: var(--g-ok); }
+.game-confetti i:nth-child(4n+2) { background: var(--g-bad); }
+.game-confetti i:nth-child(4n+3) { background: var(--accent); }
+@keyframes confetti { to { transform: translateY(60vh) rotate(540deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .game-confetti { display: none; } }
+.game-map-state { align-items: flex-start; }
+.game-map-state .icon { flex: none; margin-top: 2px; }
+.game-start > .back-row, .game-over > .back-row { margin-bottom: 4px; }
 @media (max-width: 520px) {
-  .game-board { max-height: 60cqh; padding: 8px 10px; gap: 4px; }
+  body:has(.game-play) .crumbs { display: none; }
+  .game-board { max-height: 75cqh; padding: 8px 10px; gap: 4px; }
   .game-q-text { margin-bottom: 4px; font-size: .8125rem; }
   .game-q-img { max-height: 14cqh; margin-bottom: 4px; }
   .game-shown { font-size: .9375rem; }
   .game-option { padding: 4px 8px; }
   .game-option .key { width: 22px; height: 22px; }
+  .game-goal-hud .icon { width: 14px; height: 14px; }
+  .game-hud .game-exam, .game-hud .game-score { flex-wrap: wrap; row-gap: 0; column-gap: 2px; align-content: center; }
+  .game-hud .lbl-sm { flex-basis: 100%; font-size: .6875rem; line-height: 1.1; }
+  .game-goal-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 640px) { .crumbs:has(a[href$="/play"]) { white-space: normal; } }
+@media (max-width: 520px) {
+  .game-hud { gap: 4px; min-height: 44px; }
+  .game-hud p { gap: 3px; font-size: .9rem; }
+  .game-score b { font-size: 1.1rem; }
+  .game-flash.finish { font-size: 1rem; padding: 6px 12px; }
+}
+@media (max-width: 360px) {
+  main:has(> .game-play) { padding-inline: 8px; }
+  .game-hud { display: grid; grid-template-columns: auto auto auto 1fr 44px 44px; grid-template-rows: 22px 22px; column-gap: 4px; row-gap: 0; }
+  .game-hud > * { grid-row: 1 / 3; }
+  .game-hud { column-gap: 3px; }
+  .game-score b { font-size: 1.05rem; }
+  .game-hud .game-mult, .game-hud .game-goal-hud { font-size: .8rem; }
+  .game-goal-hud .icon { width: 14px; height: 14px; }
+}
+@media (max-width: 360px) {
+  .game-board-head { row-gap: 2px; }
+  .game-board-head h2, .game-board-head .tag { white-space: nowrap; }
+  .game-board-head .game-verdict { font-size: .85rem; }
+  #game-go { min-width: 44px; padding-inline: 10px; }
+  #game-go .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .game-facts .fact { padding: 8px; }
+  .game-facts .fact b { font-size: 1rem; }
 }
 @media (max-height: 640px) { .game-q-img { max-height: 10cqh; } }
 @media (min-width: 700px) {
@@ -806,6 +845,73 @@ a.game-map:hover { border-color: var(--line-strong); }
   .game-board-text:has(.game-q-img) > * { grid-column: 1; }
   .game-board-text:has(.game-q-img) > .game-q-img { grid-column: 2; grid-row: 1; align-self: start; max-width: 32cqw; margin: 0; }
 }
+
+/* The drive: Điểm thi in the top row, the command bubble, the context buttons, the dashboard and the control bar. */
+.game-exam b { font-size: 1.3rem; font-variant-numeric: tabular-nums; color: var(--ok); display: inline-block; }
+.game-exam-of { color: var(--muted); font-weight: 600; }
+.game-exam.low b { color: var(--bad); }
+.game-exam.loss b { color: var(--bad); animation: game-score .6s ease-out; }
+.game-cmd { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; background: var(--panel); border: 2px solid var(--accent); border-radius: 14px; box-shadow: 0 4px 16px rgb(0 0 0 / .3); }
+.game-cmd::after { content: ""; position: absolute; left: 22px; bottom: -9px; width: 14px; height: 14px; background: var(--panel); border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.game-cmd[hidden], .game-context:empty { display: none; }
+.game-cmd.idle { border-color: var(--line-strong); }
+.game-cmd.idle::after { border-color: var(--line-strong); }
+.game-cmd-ico { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); }
+.game-cmd-ico .icon { width: 20px; height: 20px; }
+.game-cmd-text { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; line-height: 1.3; }
+.game-cmd-who { flex-basis: 100%; font-size: .75rem; font-weight: 700; color: var(--muted); }
+.game-cmd-text b { font-size: 1rem; }
+.game-cmd-dir { font-weight: 800; color: var(--accent); white-space: nowrap; }
+.game-cmd-m { margin-left: auto; font-size: .875rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.game-cmd-m b { font-size: 1.05rem; color: var(--accent); }
+.game-cmd-tip { flex-basis: 100%; font-size: .875rem; color: var(--text); }
+.game-context { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.game-ctx { min-height: 44px; padding: 4px 12px; gap: 6px; font-weight: 700; background: var(--panel); border: 2px solid var(--accent); box-shadow: 0 2px 8px rgb(0 0 0 / .3); }
+.game-ctx[aria-pressed="true"] { background: var(--accent-fill); color: var(--on-accent); }
+.game-ctx[aria-pressed="true"]::after { content: "✓"; }
+.game-ctx-key { font-size: .75rem; padding: 0 4px; border: 1px solid currentColor; border-radius: 4px; }
+@media (pointer: coarse) { .game-ctx-key { display: none; } }
+.game-dash { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.game-dash-cell b { font-size: 1.1rem; }
+.game-blink { font-size: 1.2rem; color: var(--line-strong); }
+.game-blink.on { color: #ffb52e; animation: game-blink .5s steps(1) infinite; }
+@keyframes game-blink { 50% { opacity: .25; } }
+.game-controls { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.game-controls button { min-height: 52px; padding: 4px; flex-direction: column; justify-content: center; gap: 0; font-weight: 700; font-size: .875rem; line-height: 1.1; touch-action: none; user-select: none; -webkit-user-select: none; }
+.game-controls button[data-act^="blinker"] { flex-direction: row; gap: 4px; font-size: 1.2rem; }
+.game-controls button[data-act^="blinker"] .lbl { font-size: .8rem; }
+.game-controls button[aria-pressed="true"] { border-color: #ffb52e; box-shadow: inset 0 0 0 2px #ffb52e; }
+.game-controls #game-brake { border-color: var(--bad); color: var(--bad); }
+.game-controls #game-brake[aria-pressed="true"] { background: var(--bad); color: var(--bg); box-shadow: none; }
+.game-flash.fault { border-color: var(--bad); color: var(--bad); font-size: 1.1rem; }
+.game-flash.clean { border-color: var(--ok); color: var(--ok); }
+.game-vehicle { display: flex; gap: 8px; align-items: center; }
+.game-vehicle .icon { width: 22px; height: 22px; color: var(--accent); }
+.game-gearbox { border: 0; padding: 0; margin: 4px 0 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.game-gearbox legend { width: 100%; margin-bottom: 4px; font-weight: 600; }
+.game-exam-end.ok { color: var(--ok); }
+.game-exam-end.bad { color: var(--bad); }
+#game-faults { margin-top: 24px; }
+.game-faults { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 8px; }
+.game-fault { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.game-fault .muted { grid-column: 2; }
+.game-fault-pts { grid-row: 1 / 3; font-weight: 800; color: var(--bad); font-variant-numeric: tabular-nums; }
+.game-fault.stop { border-color: var(--bad); }
+@media (max-width: 520px) {
+  .game-exam b { font-size: 1.1rem; }
+  .game-exam-of { font-size: .8rem; }
+  .game-cmd { padding: 6px 10px; gap: 8px; }
+  .game-cmd-ico { width: 26px; height: 26px; }
+  .game-cmd-tip { font-size: .8125rem; }
+  .game-controls button { min-height: 48px; font-size: .8125rem; }
+  .game-controls button[data-act^="blinker"] .lbl { display: none; }
+  .game-play { gap: 6px; }
+}
+@media (max-width: 360px) {
+  .game-controls { gap: 4px; }
+  .game-ctx { padding: 4px 8px; font-size: .875rem; }
+}
+@media (prefers-reduced-motion: reduce) { .game-blink.on, .game-exam.loss b { animation: none; } }
 /* Ported from src/web/assets/game-hub.css (keep in step). */
 .sprite { image-rendering: pixelated; display: block; }
 .sprite-side { width: 144px; height: 152px; }
@@ -857,40 +963,8 @@ a.game-map:hover { border-color: var(--line-strong); }
   .garage-item .sprite-side { width: 108px; height: 114px; }
   .garage-item .sprite-top { width: 40px; height: 88px; }
 }
-.game-hud .lbl-sm { display: inline; }
-@media (max-width: 520px) {
-  .game-hud { gap: 4px; min-height: 44px; }
-  .game-hud p { gap: 3px; font-size: .9rem; }
-  .game-score b { font-size: 1.1rem; }
-  .game-flash.finish { font-size: 1rem; padding: 6px 12px; }
-  .game-hud .game-lives { gap: 1px; }
-  .game-hud .game-lives .icon { width: 16px; height: 16px; }
-  .game-goal-hud .icon { width: 14px; height: 14px; }
-  .game-hud .lbl-sm { display: none; }
-  .game-goal-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
-@media (max-width: 360px) {
-  main:has(> .game-play) { padding-inline: 8px; }
-  .game-hud { display: grid; grid-template-columns: auto auto auto 1fr 44px 44px; grid-template-rows: 22px 22px; column-gap: 4px; row-gap: 0; }
-  .game-hud > * { grid-row: 1 / 3; }
-  .game-hud > .game-lives { grid-column: 2; grid-row: 1; }
-  .game-hud > .game-level { grid-column: 2; grid-row: 2; font-size: .85rem; }
-  .game-hud:not(:has(.game-lives)) > .game-level { grid-row: 1 / 3; }
-  .game-hud { column-gap: 3px; }
-  .game-score b { font-size: 1.05rem; }
-  .game-hud .game-mult, .game-hud .game-goal-hud { font-size: .8rem; }
-  .game-goal-hud .icon { width: 14px; height: 14px; }
-  .game-board-head { row-gap: 2px; }
-  .game-board-head h2, .game-board-head .tag { white-space: nowrap; }
-  .game-board-head .game-verdict { font-size: .85rem; }
-  #game-go { min-width: 44px; padding-inline: 10px; }
-  #game-go .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .game-facts .fact { padding: 8px; }
-  .game-facts .fact b { font-size: 1rem; }
-  .game-lives .icon { width: 18px; height: 18px; }
-}
-.game-play:has(.game-paused:not([hidden])) .game-board { visibility: hidden; }
-@media (max-width: 640px) { .crumbs:has(a[href$="/play"]) { white-space: normal; } }
+/* The mockup hides .lbl-sm for the exam bar (line 77); the run shows its labels as the page does. */
+.game-play .lbl-sm { display: inline; }
 </style>
 </head>
 <body>
@@ -1636,8 +1710,151 @@ function simClick(t) {
 
 </script>
 <script>
-/** Ported from src/web/presentation/game-maps-art.js (keep in step): drawRoad, drawRoadside, drawScene, drawItem. */
+/** Ported from src/web/business/road-test.js (keep in step; generated, do not edit by hand): GAME_ROAD, THEORY_TEXT. */
+const ROAD = (() => {
+const THEORY_TEXT = 'Trả lời sai câu lý thuyết (luật trò chơi)';
+const BREACH = 'Vi phạm quy tắc giao thông (luật trò chơi)';
+/** Hạng A1, A and B1 have no road test: the game's own traffic situations, faults and pass mark, all game rules. */
+const GAME_ROAD = {
+  source: 'Luật trò chơi: hạng này không thi đường trường', start: 100, passMark: 80, commands: [],
+  situations: [
+    { id: 'light', name: 'Đèn tín hiệu', do: 'Đèn đỏ: dừng trước vạch dừng, đèn xanh mới đi', window: null },
+    { id: 'pedestrian', name: 'Người đi bộ qua đường', do: 'Dừng trước vạch, chờ người đi bộ qua hết', window: null },
+    { id: 'oncoming', name: 'Xe đi ngược chiều', do: 'Đi về bên phải, không ở làn trái khi gặp xe', window: null },
+  ],
+  faults: [
+    { id: 'red', in: 'light', check: 'red', text: BREACH, points: 10 },
+    { id: 'yield', in: 'pedestrian', check: 'yield', text: BREACH, points: 10 },
+    { id: 'lane-signal', in: 'any', check: 'laneSignal', text: BREACH, points: 10 },
+    { id: 'accident', in: 'any', check: 'accident', text: 'Va chạm với xe ngược chiều (luật trò chơi)', points: 'stop' },
+  ],
+};
+return { GAME_ROAD, THEORY_TEXT };
+})();
+/** Ported from src/web/business/game-unlocks.js (keep in step; generated, do not edit by hand): KINDS, UNLOCKS, MODELS, itemOf, catalogue, DEFAULTS, cleanStats, gameStats, remaining, unlocked, newlyUnlocked, selection, pick, ruleText. */
+const GARA = (() => {
+const isTable = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+const readMaps = (maps) => (isTable(maps) ? maps : {});
+/** Gara as pure functions: the bikes, outfits and trails the goat can use, what opens each one, and the learner's choice kept valid. */
+
+const KINDS = ['bike', 'outfit', 'trail'];
+
+/** Every item; `rule` is null for the one each kind starts with, else `{ stat, at }`: open once the stat reaches `at`. */
+const UNLOCKS = [
+  { id: 'xe-so', kind: 'bike', name: 'Xe số', rule: null },
+  { id: 'xe-ga', kind: 'bike', name: 'Xe ga', rule: { stat: 'totalRight', at: 50 } },
+  { id: 'xe-dien', kind: 'bike', name: 'Xe điện', rule: { stat: 'dailyStreak', at: 3 } },
+  { id: 'xe-co', kind: 'bike', name: 'Xe máy cổ', rule: { stat: 'mapsCleared', at: 2 } },
+  { id: 'xe-cao', kind: 'bike', name: 'Xe địa hình', rule: { stat: 'totalRight', at: 300 } },
+  { id: 'mo-to', kind: 'bike', name: 'Mô tô phân khối lớn', rule: { stat: 'bestScore', at: 20000 } },
+  { id: 'mu-do', kind: 'outfit', name: 'Mũ bảo hiểm đỏ', rule: null },
+  { id: 'mu-vang', kind: 'outfit', name: 'Mũ bảo hiểm vàng', rule: { stat: 'totalRight', at: 20 } },
+  { id: 'mu-xanh', kind: 'outfit', name: 'Mũ bảo hiểm xanh', rule: { stat: 'bestScore', at: 10000 } },
+  { id: 'ao-mua', kind: 'outfit', name: 'Áo mưa', rule: { stat: 'dailyStreak', at: 2 } },
+  { id: 'kinh-ram', kind: 'outfit', name: 'Kính râm', rule: { stat: 'mapsCleared', at: 1 } },
+  { id: 'khan', kind: 'outfit', name: 'Khăn quàng', rule: { stat: 'totalRight', at: 150 } },
+  { id: 'mu-ca-ham', kind: 'outfit', name: 'Mũ cả hàm', rule: { stat: 'bestScore', at: 30000 } },
+  { id: 'khong', kind: 'trail', name: 'Không vệt', rule: null },
+  { id: 'vet-khoi', kind: 'trail', name: 'Vệt khói', rule: { stat: 'totalRight', at: 100 } },
+  { id: 'vet-sao', kind: 'trail', name: 'Vệt sao', rule: { stat: 'dailyStreak', at: 7 } },
+  { id: 'cau-vong', kind: 'trail', name: 'Vệt cầu vồng', rule: { stat: 'mapsCleared', at: 5 } },
+];
+
+const MODEL_NAMES = {
+  car: [['sedan', 'Sedan'], ['hatchback', 'Hatchback'], ['suv', 'SUV'], ['xe-7-cho', 'Xe 7 chỗ'], ['ban-tai', 'Bán tải'], ['the-thao', 'Xe thể thao']],
+  truck: [['tai-nho', 'Xe tải nhỏ'], ['tai-thung', 'Xe tải thùng kín'], ['tai-ben', 'Xe ben'], ['tai-cau', 'Xe tải cẩu'], ['tai-lanh', 'Xe tải đông lạnh'], ['tai-nang', 'Xe tải nặng']],
+  bus: [['khach-16', 'Xe khách 16 chỗ'], ['khach-29', 'Xe khách 29 chỗ'], ['xe-buyt', 'Xe buýt'], ['giuong-nam', 'Xe giường nằm'], ['hai-tang', 'Xe buýt hai tầng'], ['du-lich', 'Xe du lịch']],
+  trailer: [['dau-keo', 'Đầu kéo rơ moóc'], ['so-mi', 'Sơ mi rơ moóc'], ['container', 'Đầu kéo container'], ['mooc-san', 'Rơ moóc sàn'], ['mooc-bon', 'Rơ moóc bồn'], ['mooc-xe', 'Rơ moóc chở xe']],
+};
+const BIKES = UNLOCKS.filter((item) => item.kind === 'bike');
+
+/** The vehicle models of the classes that do not ride a xe máy (`vehicleOf`), in the `bike` place: the n-th model of a type opens by the n-th bike's rule. */
+const MODELS = Object.entries(MODEL_NAMES).flatMap(([vehicle, names]) => names.map(([id, name], i) => ({ id, kind: 'bike', vehicle, name, rule: BIKES[i].rule })));
+
+const byId = new Map([...UNLOCKS, ...MODELS].map((item) => [item.id, item]));
+const itemOf = (id) => byId.get(id) ?? null;
+
+/** Gara for a vehicle type: its models and the trails every type shares; the outfits dress the goat on a xe máy only, so `motorbike` (or a type without models) has the bikes, outfits and trails. */
+function catalogue(vehicle = 'motorbike') {
+  const models = MODELS.filter((item) => item.vehicle === vehicle);
+  return models.length ? [...models, ...UNLOCKS.filter((item) => item.kind === 'trail')] : UNLOCKS;
+}
+
+const firstOf = (items, kind) => items.find((item) => item.kind === kind);
+/** Đang dùng when nothing valid is saved: the first item of each kind. */
+const DEFAULTS = Object.fromEntries(KINDS.map((kind) => [kind, firstOf(UNLOCKS, kind).id]));
+const defaultsOf = (items) => Object.fromEntries(KINDS.map((kind) => [kind, firstOf(items, kind)?.id ?? DEFAULTS[kind]]));
+
+const count = (value) => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
+
+/** The stats the rules read, from anything: a non-negative whole number each; `mapsCleared` counts distinct map ids. */
+function cleanStats(stats) {
+  const ok = isTable(stats) ? stats : {};
+  const maps = Array.isArray(ok.mapsCleared) ? new Set(ok.mapsCleared.filter((id) => typeof id === 'string')).size : 0;
+  return { totalRight: count(ok.totalRight), bestScore: count(ok.bestScore), dailyStreak: count(ok.dailyStreak), mapsCleared: maps };
+}
+
+/** The stats from the saved `lms:<id>:game` object: `right` (right answers over all runs), `best`, `daily.longest`, the maps cleared in `maps`. */
+function gameStats(game) {
+  const ok = isTable(game) ? game : {};
+  const cleared = Object.entries(readMaps(ok.maps)).filter(([, entry]) => entry.cleared).map(([id]) => id);
+  return cleanStats({ totalRight: ok.right, bestScore: ok.best, dailyStreak: isTable(ok.daily) ? ok.daily.longest : 0, mapsCleared: cleared });
+}
+
+/** How much more of the rule's stat (from `gameStats`) the item needs; 0 once open. */
+function remaining(item, stats) {
+  return item.rule ? Math.max(0, item.rule.at - stats[item.rule.stat]) : 0;
+}
+
+/** The ids open for these stats, in the order of the `vehicle` type's catalogue. */
+const unlocked = (stats, vehicle) => catalogue(vehicle).filter((item) => !remaining(item, stats)).map((item) => item.id);
+
+/** Mới: items open now that are neither in `seen` (ids already shown) nor where every learner starts. */
+function newlyUnlocked(stats, seen, vehicle) {
+  const known = new Set(Array.isArray(seen) ? seen : []);
+  return unlocked(stats, vehicle).filter((id) => itemOf(id).rule && !known.has(id));
+}
+
+/** Đang dùng: the saved choice with each kind kept only when it names an open item of that kind in the `vehicle` type's catalogue, else that catalogue's first (an outfit outside the catalogue: the starting one). */
+function selection(saved, stats, vehicle) {
+  const ok = isTable(saved) ? saved : {};
+  const open = new Set(unlocked(stats, vehicle));
+  const first = defaultsOf(catalogue(vehicle));
+  return Object.fromEntries(KINDS.map((kind) => [kind, open.has(ok[kind]) && itemOf(ok[kind]).kind === kind ? ok[kind] : first[kind]]));
+}
+
+/** Chọn: put item `id` in its kind's place; an id unknown, locked or not in the `vehicle` type's catalogue changes nothing. */
+function pick(saved, id, stats, vehicle) {
+  const current = selection(saved, stats, vehicle);
+  const item = catalogue(vehicle).find((entry) => entry.id === id);
+  return item && !remaining(item, stats) ? { ...current, [item.kind]: id } : current;
+}
+
+const RULE_TEXT = {
+  totalRight: (n) => `Trả lời đúng ${n} câu trong trò chơi`,
+  bestScore: (n) => `Đạt kỷ lục ${n.toLocaleString('vi-VN')} điểm ở Chạy Bằng Lái`,
+  dailyStreak: (n) => `Làm Thử thách hằng ngày ${n} ngày liền`,
+  mapsCleared: (n) => `Về đích ${n} bản đồ`,
+};
+
+/** Cách mở khóa, in words (`Trả lời đúng 50 câu trong trò chơi`); empty for a starting item. */
+function ruleText(item) {
+  return item.rule ? RULE_TEXT[item.rule.stat](item.rule.at) : '';
+}
+return { KINDS, UNLOCKS, MODELS, itemOf, catalogue, DEFAULTS, cleanStats, gameStats, remaining, unlocked, newlyUnlocked, selection, pick, ruleText };
+})();
+/** Ported from src/web/presentation/game-maps-art.js (keep in step; generated, do not edit by hand): drawRoad, drawRoadside, drawScene. */
 const MAP_ART = (() => {
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 /** Bản đồ art for Chạy Bằng Lái: per-map pixel tilesets for a top-down road scrolling forward. Every size is in low-resolution canvas pixels (the page scales the canvas up whole, without smoothing). Decoration is picked by a hash of the row, so it never flickers; each tile is drawn once into an offscreen canvas and reused. */
 
 const TILE_W = 48;
@@ -1650,17 +1867,6 @@ const NIGHT_MIX = 0.52;
 
 const tiles = new Map();
 const nights = new Map();
-
-function mulberry(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** A stable non-negative integer for a few integers. */
 function hash(...parts) {
@@ -2072,9 +2278,9 @@ const DEO_NUI = {
     rock: '#8a8177', rockShade: '#7a7269', rockDark: '#6a6259', rockLight: '#a99f92', crack: '#4f4943', moss: '#6a8a46', gutter: '#9b9a94', gutterDark: '#77766f',
     slope: '#6f8f4a', slopeDark: '#5a7a3c', rail: '#e2e2e2', post: '#5c5c5c', reflector: '#e0402c',
     pine: '#2f6b3f', pineDark: '#1f4a2c', pineLight: '#4f8d55', valley: '#3f6a45',
-    mist: 'rgba(240,244,248,0.16)',
+    mist: 'rgba(240,244,248,0.3)',
   },
-  dark: { road: '#26282e', speck: '#2c2f35', lane: '#c9c7bd', edge: '#c9c7bd', mist: 'rgba(170,190,220,0.10)', reflector: '#ff6a4c' },
+  dark: { road: '#26282e', speck: '#2c2f35', lane: '#c9c7bd', edge: '#c9c7bd', mist: 'rgba(170,190,220,0.18)', reflector: '#ff6a4c' },
   sides: [
     {
       near(g, p, rnd) {
@@ -2117,22 +2323,26 @@ const DEO_NUI = {
     },
   ],
   overlay(ctx, w, h, t, s, road, p) {
+    const clear = p.mist.replace(/[\d.]+\)$/, '0)');
+    const drift = (x0, x1, y) => {
+      const fade = ctx.createLinearGradient(x0, 0, x1, 0);
+      fade.addColorStop(0, p.mist);
+      fade.addColorStop(1, clear);
+      ctx.fillStyle = fade;
+      ctx.fillRect(Math.min(x0, x1), y, Math.abs(x1 - x0), 2);
+    };
     for (let i = 0; i < 3; i += 1) {
       const band = 24 + (i % 2) * 10;
       const top = Math.round(((t * 5 + s * 0.35 + (i * h) / 3) % (h + band * 2)) - band);
-      for (let k = 0; k < band; k += 2) {
-        const depth = Math.min(k, band - k);
-        if (depth < 2) continue;
+      for (let k = 2; k < band; k += 2) {
         const sway = Math.round(Math.sin((top + k) * 0.21 + t * 0.6 + i) * 6);
-        const reach = 12 + depth * 3 + sway;
-        R(ctx, p.mist, 0, top + k, Math.min(road.left, reach * 3), 2);
-        R(ctx, p.mist, Math.max(road.right, w - reach * 3), top + k, w, 2);
-        if (depth > 5) {
-          R(ctx, p.mist, 0, top + k, road.left, 2);
-          R(ctx, p.mist, road.right, top + k, w - road.right, 2);
-        }
+        const reach = (12 + Math.min(k, band - k) * 3 + sway) * 3;
+        ctx.globalAlpha = Math.sin((Math.PI * k) / band);
+        drift(0, Math.min(road.left, reach), top + k);
+        drift(w, Math.max(road.right, w - reach), top + k);
       }
     }
+    ctx.globalAlpha = 1;
   },
 };
 
@@ -2406,7 +2616,7 @@ function tile(id, dark, side, kind, variant) {
     canvas.height = TILE_H;
     const g = canvas.getContext('2d');
     if (side) { g.translate(TILE_W, 0); g.scale(-1, 1); }
-    set[kind](g, paletteOf(id, dark), mulberry(hash(MAP_SEED[id], side, kind.length, variant)));
+    set[kind](g, paletteOf(id, dark), mulberry32(hash(MAP_SEED[id], side, kind.length, variant)));
     tiles.set(key, canvas);
   }
   return tiles.get(key);
@@ -2426,15 +2636,15 @@ function speckle(p) {
     canvas.width = TILE_H;
     canvas.height = TILE_H;
     const g = canvas.getContext('2d');
-    const rnd = mulberry(99);
+    const rnd = mulberry32(99);
     for (let i = 0; i < 40; i += 1) R(g, p.speck, Math.floor(rnd() * TILE_H), Math.floor(rnd() * TILE_H), rnd() < 0.3 ? 2 : 1, 1);
     speckles.set(p, canvas);
   }
   return speckles.get(p);
 }
 
-/** The road of map `id` between `road.left` and `road.right`: asphalt, edge lines, dashed lane lines, and the map's own markings (zebra crossings, start lines, cat's eyes); call before `drawRoadside`. */
-function drawRoad(ctx, id, scrollY, w, h, t, { road, dark }) {
+/** The road of map `id` between `road.left` and `road.right`: asphalt, edge lines, dashed lane lines, and the map's own markings (zebra crossings, start lines, cat's eyes) unless `plain` (a drive draws its own); call before `drawRoadside`. */
+function drawRoad(ctx, id, scrollY, w, h, t, { road, dark, plain = false }) {
   const p = paletteOf(id, dark);
   const s = Math.round(scrollY);
   const width = road.right - road.left;
@@ -2445,18 +2655,18 @@ function drawRoad(ctx, id, scrollY, w, h, t, { road, dark }) {
   R(ctx, p.edge, road.right - 2, 0, 1, h);
   const lane = (width - 4) / road.lanes;
   for (const { y } of rowsOf(s, h, DASH)) for (let i = 1; i < road.lanes; i += 1) R(ctx, p.lane, road.left + 2 + Math.round(i * lane) - 1, y, lane >= 18 ? 2 : 1, DASH / 2);
-  const decor = ART[id].roadDecor;
+  const decor = !plain && ART[id].roadDecor;
   if (decor) for (const { row, y } of rowsOf(s, h, TILE_H)) decor(ctx, road, y, row, t, p);
 }
 
-/** Both roadsides of map `id` for a road scrolled `scrollY` pixels forward at `t` seconds: near tiles against the kerb, far tiles out to the canvas edge, then the moving bits (lanterns, traffic lights, lamps, mist, fireflies). */
-function drawRoadside(ctx, id, scrollY, w, h, t, { road, dark }) {
+/** Both roadsides of map `id` for a road scrolled `scrollY` pixels forward at `t` seconds: near tiles against the kerb, far tiles out to the canvas edge, then the moving bits (lanterns, traffic lights, lamps, mist, fireflies); `plain` leaves out the special rows (crossroads with their lights). */
+function drawRoadside(ctx, id, scrollY, w, h, t, { road, dark, plain = false }) {
   const art = ART[id];
   const p = paletteOf(id, dark);
   const s = Math.round(scrollY);
   const edges = [road.left, road.right];
   for (const { row, y } of rowsOf(s, h, TILE_H)) {
-    const special = Boolean(art.special?.(row));
+    const special = !plain && Boolean(art.special?.(row));
     for (const side of [0, 1]) {
       const room = side ? w - road.right : road.left;
       for (let col = 0; col * TILE_W < room; col += 1) {
@@ -2481,51 +2691,14 @@ function drawScene(ctx, id, scrollY, w, h, t, { lanes = 3, laneW, dark }) {
   drawRoadside(ctx, id, scrollY, w, h, t, { road, dark });
   return road;
 }
-const ITEM_ART = {
-  pothole: ['..aaa.aa..', '.abbbbbba.', 'abbcccccba', '.bcccccbba', 'abbbbbbba.', '..aa.aaa..'],
-  cone: ['...o...', '..ooo..', '..www..', '.ooooo.', '.wwwww.', 'ooooooo', 'kkkkkkk'],
-  fuel: ['.kk.....', 'krrrrrr.', 'rrhrrrrr', 'rhrrrkrr', 'rrrrkrrr', 'rrrkrrrr', 'rrrrrrrr', '.rrrrrr.'],
-};
-const CONE = { day: '#f07a2a', night: '#ff8a3a' };
-const FUEL = { day: '#d6402e', night: '#ff5a44' };
-const GLINT = '#fff6c2';
-
-const rgbOf = (hex) => { const value = parseInt(hex.slice(1), 16); return [value >> 16, (value >> 8) & 255, value & 255]; };
-const hexOf = (rgb) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
-const shade = (hex, k) => hexOf(rgbOf(hex).map((c) => c * k));
-const mix = (hex, other, k) => { const to = rgbOf(other); return hexOf(rgbOf(hex).map((c, i) => c + (to[i] - c) * k)); };
-
-/** The colours of the items on map `id`: an ổ gà sunk into its asphalt with a broken pale rim (near white by day, so it reads while fading in), a cone striped and a fuel can lit with its lane paint, both brighter at night. */
-function itemColors(id, dark) {
-  const p = paletteOf(id, dark);
-  const glow = dark ? 'night' : 'day';
-  return { a: dark ? mix(p.road, p.lane, 0.45) : mix(p.lane, '#ffffff', 0.6), b: shade(p.road, 0.55), c: shade(p.road, 0.4), o: CONE[glow], w: p.lane, k: shade(p.road, 0.5), r: FUEL[glow], h: p.lane };
-}
-
-/** An item on the road of map `id` in pixel art at twice the scene's pixel, centred on (`x`, `y`) with its shadow: `pothole` (ổ gà), `cone` (nón giao thông) or `fuel` (can xăng). */
-function drawItem(ctx, id, { kind, x, y, alpha }, t, { dark, still }) {
-  const rows = ITEM_ART[kind];
-  const colors = itemColors(id, dark);
-  const left = Math.round(x - rows[0].length);
-  const top = Math.round(y - rows.length);
-  ctx.globalAlpha = alpha;
-  if (kind !== 'pothole') R(ctx, SHADOW, left + 2, top + rows.length * 2, rows[0].length * 2, 2);
-  rows.forEach((row, dy) => [...row].forEach((cell, dx) => { if (cell !== '.') R(ctx, colors[cell], left + dx * 2, top + dy * 2, 2, 2); }));
-  if (kind === 'fuel' && (still || Math.sin(t * 8) > 0)) {
-    const sx = left + rows[0].length * 2;
-    R(ctx, GLINT, sx, top - 5, 1, 5);
-    R(ctx, GLINT, sx - 2, top - 3, 5, 1);
-  }
-  ctx.globalAlpha = 1;
-}
-
-return { drawRoad, drawRoadside, drawScene, drawItem };
+return { drawRoad, drawRoadside, drawScene };
 })();
-/** Ported from src/web/presentation/game-sprites.js (keep in step): SIZE, riderGrid, drawGrid, spriteHtml, paintSprites. */
+/** Ported from src/web/presentation/game-sprites.js (keep in step; generated, do not edit by hand): SIZE, bodyOf, riderGrid, drawGrid, spriteHtml, paintSprites. */
 const SPRITES = (() => {
-const DEFAULTS = { bike: 'xe-so', outfit: 'mu-do', trail: 'khong' };
+const { DEFAULTS, itemOf } = GARA;
 /**
- * The goat of the logo on its bike as pixel art, drawn in code: a side portrait (`side`, facing right) and a view from above (`top`, riding up the page, trail behind).
+ * The goat of the logo on its bike as pixel art, drawn in code: a side portrait (`side`, facing right) and a view from above (`top`, riding up the page, trail behind);
+ * on a vehicle model of Gara (ô tô con, xe tải, xe khách, xe kéo rơ moóc) the goat drives it, its head at the window, in the same two sizes.
  * A sprite is a grid of colours (null is see-through); each part gets a dark 1-pixel outline, then the grid is painted one canvas pixel per cell and scaled up by CSS.
  */
 
@@ -2714,8 +2887,171 @@ function rainbow(g) {
   ['#d63a2f', '#e67e22', '#f2c230', '#2e9e57', '#2f7fd6', '#7d4fc4'].forEach((c, i) => rect(g, 7 + i, 30, 1, 14, c));
 }
 
-/** The colour grid of the goat riding `look` (`{ bike, outfit, trail }`; unknown ids fall back to the defaults) in `view` (`side` or `top`). */
+const GLASS = '#8ecae6';
+const TAIL = '#d63a2f';
+
+/** Each vehicle model: its type, body and trim colours and a `shape` the type's drawing reads (length, cargo). */
+const MODELS = {
+  sedan: { body: '#c0392b', trim: '#8e2a20', shape: { len: 26 } },
+  hatchback: { body: '#2f7fd6', trim: '#1f5aa0', shape: { len: 22 } },
+  suv: { body: '#2e9e57', trim: '#1f6e3c', shape: { len: 26, rack: true, tall: true } },
+  'xe-7-cho': { body: '#b8c0c8', trim: '#7d868f', shape: { len: 30, tall: true } },
+  'ban-tai': { body: '#e67e22', trim: '#5a4a3c', shape: { len: 30, bed: true } },
+  'the-thao': { body: '#f2c230', trim: '#2b2724', shape: { len: 24, stripe: true, low: true } },
+  'tai-nho': { body: '#2f7fd6', trim: '#b8c0c8', shape: { len: 32, cargo: 'open' } },
+  'tai-thung': { body: '#e9eef2', trim: '#cdbfab', shape: { len: 38, cargo: 'box' } },
+  'tai-ben': { body: '#e67e22', trim: '#8e5a2b', shape: { len: 36, cargo: 'tipper' } },
+  'tai-cau': { body: '#f2c230', trim: '#5a4a3c', shape: { len: 38, cargo: 'crane' } },
+  'tai-lanh': { body: '#e9eef2', trim: '#2f7fd6', shape: { len: 40, cargo: 'cold' } },
+  'tai-nang': { body: '#c0392b', trim: '#7d868f', shape: { len: 42, cargo: 'box' } },
+  'khach-16': { body: '#e9eef2', trim: '#7d868f', shape: { len: 32 } },
+  'khach-29': { body: '#2f7fd6', trim: '#e9eef2', shape: { len: 36 } },
+  'xe-buyt': { body: '#2e9e57', trim: '#f2c230', shape: { len: 42 } },
+  'giuong-nam': { body: '#7d4fc4', trim: '#e9eef2', shape: { len: 42, tall: true } },
+  'hai-tang': { body: '#d63a2f', trim: '#f2c230', shape: { len: 40, deck: true, tall: true } },
+  'du-lich': { body: '#f2c230', trim: '#2b2724', shape: { len: 42 } },
+  'dau-keo': { body: '#c0392b', trim: '#7d868f', shape: { len: 44, cargo: 'flat' } },
+  'so-mi': { body: '#2f7fd6', trim: '#e9eef2', shape: { len: 44, cargo: 'box' } },
+  container: { body: '#33414f', trim: '#e67e22', shape: { len: 44, cargo: 'container' } },
+  'mooc-san': { body: '#2e9e57', trim: '#b8c0c8', shape: { len: 44, cargo: 'flat' } },
+  'mooc-bon': { body: '#e9eef2', trim: '#b8c0c8', shape: { len: 44, cargo: 'tank' } },
+  'mooc-xe': { body: '#e67e22', trim: '#2f7fd6', shape: { len: 44, cargo: 'cars' } },
+};
+
+
+/** The goat's head from above at (`x`, `y`): fur, the horns behind. */
+function topHead(g, x, y) {
+  part(g, (l) => { rect(l, x, y, 3, 3, C.fur); set(l, x + 1, y, C.nose); });
+  part(g, (l) => { set(l, x - 1, y + 3, C.horn); set(l, x + 3, y + 3, C.horn); });
+}
+
+/** Cargo seen from above on a bed from `y` for `h` rows, `x` to `x + w`. */
+function topCargo(l, kind, m, x, y, w, h) {
+  const box = { open: C.metal, box: m.trim, cold: '#e9eef2', container: m.trim, tipper: m.trim, crane: C.metal, flat: C.metal, tank: m.trim, cars: C.metal }[kind];
+  rect(l, x, y, w, h, box);
+  if (kind === 'open' || kind === 'tipper') rect(l, x + 1, y + 1, w - 2, h - 2, kind === 'tipper' ? '#8e5a2b' : C.dark);
+  if (kind === 'container') for (let r = y + 1; r < y + h; r += 3) rect(l, x, r, w, 1, C.dark);
+  if (kind === 'cold') rect(l, x + 2, y, w - 4, 3, m.trim);
+  if (kind === 'crane') line(l, x + w / 2, y + h - 2, x + w / 2, y + 2, '#f2c230', 2);
+  if (kind === 'tank') { rect(l, x + 1, y, w - 2, h, m.trim); rect(l, x + w / 2 - 1, y + 2, 2, h - 4, C.metal); }
+  if (kind === 'cars') for (let r = y + 1; r < y + h - 6; r += 9) rect(l, x + 2, r, w - 4, 7, ['#c0392b', '#2f7fd6', '#2e9e57'][(r - y) % 3]);
+}
+
+/** A model from above, nose up, on the 20 × 44 grid. */
+function topVehicle(g, id) {
+  const m = MODELS[id];
+  const type = itemOf(id).vehicle;
+  const { len } = m.shape;
+  const w = type === 'car' ? 12 : 16;
+  const x = 10 - w / 2;
+  const y = type === 'car' ? 4 : 1;
+  part(g, (l) => {
+    if (type === 'car') {
+      rect(l, x, y, w, len, m.body);
+      rect(l, x + 1, y + 5, w - 2, 3, GLASS);
+      rect(l, x + 1, y + 8, w - 2, len - (m.shape.bed ? 18 : 12), m.trim);
+      if (m.shape.bed) rect(l, x + 1, y + len - 10, w - 2, 9, C.dark);
+      else rect(l, x + 1, y + len - 4, w - 2, 2, GLASS);
+      if (m.shape.stripe) rect(l, 9, y, 2, len, INK);
+      if (m.shape.rack) for (let r = y + 10; r < y + len - 6; r += 3) rect(l, x + 2, r, w - 4, 1, C.metal);
+    } else if (type === 'bus') {
+      rect(l, x, y, w, len, m.body);
+      rect(l, x + 1, y + 1, w - 2, 3, GLASS);
+      rect(l, x + 3, y + 6, w - 6, len - 9, m.shape.deck ? m.trim : C.metal);
+      for (let r = y + 7; r < y + len - 3; r += 4) { set(l, x, r, GLASS); set(l, x + w - 1, r, GLASS); }
+    } else {
+      const cab = 10;
+      rect(l, x + 1, y, w - 2, cab, m.body);
+      rect(l, x + 2, y + 1, w - 4, 3, GLASS);
+      const from = y + cab + (type === 'trailer' ? 2 : 0);
+      if (type === 'trailer') rect(l, 9, y + cab, 2, 2, C.dark);
+      topCargo(l, m.shape.cargo, m, x, from, w, len - (from - y));
+    }
+    rect(l, x, y, 2, 1, C.light);
+    rect(l, x + w - 2, y, 2, 1, C.light);
+    rect(l, x, y + len - 1, 2, 1, TAIL);
+    rect(l, x + w - 2, y + len - 1, 2, 1, TAIL);
+  });
+  topHead(g, x + 2, y + (type === 'car' ? 9 : 4));
+}
+
+/** Cargo from the side over the bed from `x` for `w` columns, its floor at `y`. */
+function sideCargo(l, kind, m, x, w, y) {
+  if (kind === 'open') { rect(l, x, y - 3, w, 3, C.metal); return; }
+  if (kind === 'tipper') { rect(l, x, y - 6, w, 6, m.trim); line(l, x, y - 6, x + w - 1, y - 8, '#8e5a2b', 2); return; }
+  if (kind === 'crane') { rect(l, x, y - 3, w, 3, C.metal); line(l, x + w - 3, y - 3, x + 2, y - 12, '#f2c230', 2); return; }
+  if (kind === 'flat') { rect(l, x, y - 2, w, 2, C.metal); return; }
+  if (kind === 'tank') { rect(l, x, y - 9, w, 8, m.trim); rect(l, x + 1, y - 8, w - 2, 1, '#ffffff'); return; }
+  if (kind === 'cars') { rect(l, x, y - 2, w, 2, C.metal); rect(l, x + 1, y - 6, 8, 4, '#c0392b'); rect(l, x + 11, y - 6, 8, 4, '#2f7fd6'); rect(l, x + 2, y - 12, 8, 4, '#2e9e57'); line(l, x, y - 7, x + w - 1, y - 7, C.metal); return; }
+  rect(l, x, y - 12, w, 12, kind === 'cold' ? '#e9eef2' : m.trim);
+  if (kind === 'container') for (let c = x + 1; c < x + w; c += 3) rect(l, c, y - 11, 1, 10, C.dark);
+  if (kind === 'cold') rect(l, x + w - 3, y - 14, 3, 2, m.trim);
+}
+
+/** The goat's head at a side window, facing right: fur, nose, a horn over it. */
+function sideHead(l, x, y) {
+  rect(l, x, y, 4, 3, C.fur);
+  set(l, x + 3, y + 1, C.nose);
+  set(l, x + 2, y, INK);
+  set(l, x, y - 1, C.horn);
+}
+
+/** A model from the side, facing right, on the 36 × 38 grid. */
+function sideVehicle(g, id) {
+  const m = MODELS[id];
+  const type = itemOf(id).vehicle;
+  const ground = SIZE.side.h - HEADROOM.side - 1;
+  const r = 3;
+  const wheels = { car: [8, 27], truck: [6, 14, 28], bus: [7, 28], trailer: [4, 10, 22, 30] }[type];
+  part(g, (l) => {
+    if (type === 'car') {
+      const top = ground - (m.shape.tall ? 13 : m.shape.low ? 9 : 11);
+      rect(l, 2, ground - 7, 32, 5, m.body);
+      rect(l, 9, top, 17, ground - 7 - top, m.body);
+      rect(l, 11, top + 1, 6, ground - 9 - top, GLASS);
+      rect(l, 19, top + 1, 6, ground - 9 - top, GLASS);
+      if (m.shape.bed) { rect(l, 2, ground - 9, 8, 2, m.trim); rect(l, 9, top, 2, ground - 7 - top, m.body); }
+      if (m.shape.stripe) rect(l, 2, ground - 5, 32, 1, INK);
+      if (m.shape.rack) rect(l, 10, top - 1, 15, 1, C.metal);
+      rect(l, 33, ground - 6, 1, 2, C.light);
+      rect(l, 2, ground - 6, 1, 2, TAIL);
+      sideHead(l, 20, top + 2);
+    } else if (type === 'bus') {
+      const top = ground - (m.shape.tall ? 18 : 15);
+      rect(l, 1, top, 34, ground - 2 - top, m.body);
+      for (let x = 3; x < 30; x += 5) rect(l, x, top + 2, 4, 4, GLASS);
+      if (m.shape.deck) for (let x = 3; x < 30; x += 5) rect(l, x, top + 8, 4, 3, GLASS);
+      rect(l, 30, top + 2, 4, 7, GLASS);
+      rect(l, 1, ground - 5, 34, 1, m.trim);
+      rect(l, 34, ground - 4, 1, 2, C.light);
+      sideHead(l, 30, top + 4);
+    } else {
+      const cab = type === 'trailer' ? 26 : 25;
+      rect(l, cab, ground - 13, 34 - cab, 11, m.body);
+      rect(l, cab + 4, ground - 12, 4, 4, GLASS);
+      rect(l, 34, ground - 4, 1, 2, C.light);
+      rect(l, 1, ground - 3, cab - 1, 1, C.dark);
+      sideCargo(l, m.shape.cargo, m, 1, cab - (type === 'trailer' ? 3 : 1), ground - 3);
+      sideHead(l, cab + 4, ground - 11);
+    }
+  });
+  for (const x of wheels) sideWheel(g, x, ground - r, r, false);
+}
+
+/** True when `look.bike` is a vehicle model rather than a xe máy. */
+const isModel = (bike) => Boolean(MODELS[bike]);
+
+/** The body of `bike` in the top view, in grid rows and columns from the grid's middle: where its lights go. */
+function bodyOf(bike) {
+  if (!isModel(bike)) return { top: 1, bottom: 30, half: 7 };
+  const car = itemOf(bike).vehicle === 'car';
+  const top = car ? 4 : 1;
+  return { top, bottom: top + MODELS[bike].shape.len, half: car ? 6 : 8 };
+}
+
+/** The colour grid of the goat riding `look` (`{ bike, outfit, trail }`; unknown ids fall back to the defaults; a vehicle model is driven, no outfit) in `view` (`side` or `top`). */
 function riderGrid(view, look) {
+  if (isModel(look.bike)) return vehicleGrid(view, look);
   const bike = BIKES[look.bike] ? look.bike : DEFAULTS.bike;
   const outfit = OUTFITS[look.outfit] ?? OUTFITS[DEFAULTS.outfit];
   const g = grid(SIZE[view].w, SIZE[view].h, HEADROOM[view]);
@@ -2727,6 +3063,16 @@ function riderGrid(view, look) {
     (TRAILS[look.trail] ?? TRAILS[DEFAULTS.trail])(g);
     topBike(g, bike);
     topGoat(g, outfit);
+  }
+  return g;
+}
+
+function vehicleGrid(view, look) {
+  const g = grid(SIZE[view].w, SIZE[view].h, HEADROOM[view]);
+  if (view === 'side') sideVehicle(g, look.bike);
+  else {
+    (TRAILS[look.trail] ?? TRAILS[DEFAULTS.trail])(g);
+    topVehicle(g, look.bike);
   }
   return g;
 }
@@ -2755,16 +3101,17 @@ function paintSprites(root) {
     drawGrid(context, riderGrid(canvas.dataset.sprite, canvas.dataset));
   });
 }
-return { SIZE, riderGrid, drawGrid, spriteHtml, paintSprites };
+return { SIZE, bodyOf, riderGrid, drawGrid, spriteHtml, paintSprites };
 })();
-/** Ported from src/web/presentation/game-art.js (keep in step): LANE, TARGET_WIDTH, readPalette, drawScene, fitCanvas, present. */
+/** Ported from src/web/presentation/game-art.js (keep in step; generated, do not edit by hand): LANE, readPalette, drawScene, fitCanvas, present. */
 const RUN_ART = (() => {
-/** Chạy Bằng Lái pixel art, drawn in code on a low-resolution canvas: the map's road and roadsides (`theme`), the answer gates and the rider (`rider`). */
+/** Chạy Bằng Lái pixel art, drawn in code on a low-resolution canvas: the map's road and roadsides (`theme`), the drive's scenery (`drive`), the Đúng/Sai gates and the rider or vehicle (`rider`, `lights`). */
 
 /** Width of one lane in low-resolution pixels; the road is `lanes × LANE` wide. */
 const LANE = 28;
-/** The low-resolution width the scene aims for; the page scales it up by a whole number. */
+/** The low-resolution width the scene aims for, and the height it needs at least (about 100 m of road ahead of the car); the page scales it up by a whole number. */
 const TARGET_WIDTH = 150;
+const TARGET_HEIGHT = 240;
 
 const BANNER_OVERHANG = 6;
 const PALETTE_VARS = ['gate', 'gate-ink', 'post', 'ok', 'bad', 'spark', 'bonus'];
@@ -2786,7 +3133,7 @@ function mark(g, n, x, y) {
   });
 }
 
-/** The Đúng/Sai gates across the road at height `y`: ✓ in the left lane, ✕ in the right; after the answer the right gate turns `ok` and a wrong choice `bad`. */
+/** The Đúng/Sai gates across the road at height `y`, `gate.lanes` halves: ✓ on the left, ✕ on the right; after the answer the right gate turns `ok` and a wrong choice `bad`. */
 function gates(g, palette, gate, left, width) {
   const laneWidth = width / gate.lanes;
   const y = Math.round(gate.y);
@@ -2838,9 +3185,9 @@ function bonusRoad(g, palette, left, right, h, scroll) {
 
 /**
  * One frame of the run on the low-resolution context `g` (`w` × `h`).
- * `scene`: `{ scroll, roadWidth, lanes, bikeX, bikeY, gate: null | { y, lanes, right, chosen, finish }, sparks: [{ x, y, life }] (around the rider), items: [{ kind, x, y, alpha }], bonus, palette, theme, item, rider }`.
- * `theme(g, scroll, w, h, t, road)` paints the map (road and roadsides) for `road` `{ left, right, lanes }`, washed gold with checkered edges when `bonus` (đường thưởng); `item(g, item, t)` paints an item on the road;
- * `rider(g, x, y)` draws the rider centred on (`x`, `y`); a gate with `finish` carries the Về đích banner.
+ * `scene`: `{ scroll, roadWidth, lanes, bikeX, bikeY, gate: null | { y, lanes, right, chosen, finish }, sparks: [{ x, y, life }] (around the rider), bonus, palette, theme, drive, rider, lights }`.
+ * `theme(g, scroll, w, h, t, road)` paints the map (road and roadsides) for `road` `{ left, right, lanes }`, washed gold with checkered edges when `bonus` (đường thưởng); `drive(g, road, t)` paints the drive's scenery and traffic on it;
+ * `rider(g, x, y)` draws the rider or vehicle centred on (`x`, `y`) and `lights(g, x, y, t)` its lights; a gate with `finish` carries the Về đích banner.
  */
 function drawScene(g, w, h, scene, t) {
   const { palette } = scene;
@@ -2848,20 +3195,21 @@ function drawScene(g, w, h, scene, t) {
   const right = left + Math.round(scene.roadWidth);
   scene.theme(g, scene.scroll, w, h, t, { left, right, lanes: scene.lanes });
   if (scene.bonus) bonusRoad(g, palette, left, right, h, scene.scroll);
-  for (const item of scene.items) scene.item(g, item, t);
+  scene.drive?.(g, { left, right, lanes: scene.lanes }, t);
   if (scene.gate) gates(g, palette, scene.gate, left, right - left);
   if (scene.gate?.finish) banner(g, palette, scene.gate.y, left, right - left);
   scene.rider(g, scene.bikeX, scene.bikeY);
+  scene.lights?.(g, scene.bikeX, scene.bikeY, t);
   g.fillStyle = palette.spark;
   for (const spark of scene.sparks) if (spark.life > 0) g.fillRect(Math.round(scene.bikeX + spark.x), Math.round(scene.bikeY + spark.y), 1 + Math.round(spark.life), 1 + Math.round(spark.life));
 }
 
-/** Size `canvas` to its box in device pixels and give the low-resolution buffer it is scaled up from by a whole number. */
+/** Size `canvas` to its box in device pixels and give the low-resolution buffer it is scaled up from by a whole number, small enough for its width and its height. */
 function fitCanvas(canvas, buffer) {
   const ratio = devicePixelRatio || 1;
   const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
   const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
-  const scale = Math.max(1, Math.floor(width / TARGET_WIDTH));
+  const scale = Math.max(1, Math.min(Math.floor(width / TARGET_WIDTH), Math.floor(height / TARGET_HEIGHT)));
   canvas.width = width;
   canvas.height = height;
   buffer.width = Math.ceil(width / scale);
@@ -2875,11 +3223,369 @@ function present(canvas, buffer, scale, shake) {
   g.imageSmoothingEnabled = false;
   g.drawImage(buffer, Math.round(shake * scale), 0, buffer.width * scale, buffer.height * scale);
 }
-return { LANE, TARGET_WIDTH, readPalette, drawScene, fitCanvas, present };
+return { LANE, readPalette, drawScene, fitCanvas, present };
+})();
+/** Ported from src/web/presentation/game-road-art.js (keep in step; generated, do not edit by hand): PX_PER_M, drawDrive, drawCarLights. */
+const ROAD_ART = (() => {
+/**
+ * Đường trường pixel art for Chạy Bằng Lái, drawn in code on the low-resolution canvas over the map's road: the commands' and situations' scenery
+ * (traffic lights with their stop line and junction, zebra crossings with people, the main road a side road joins, junctions for turns, the hazard ahead, the finish bay),
+ * the other cars (oncoming, the slower one to overtake, cross traffic), the warning triangle and the car's own lights. A metre is `PX_PER_M` pixels along the road.
+ */
+
+const PX_PER_M = 2.5;
+
+const WHITE = '#f4f4ee';
+const ASPHALT = '#4b4f59';
+const POLE = '#2b2724';
+const LAMP = { red: '#ff4a3d', green: '#4fe07a', off: '#3a3a3a' };
+const AMBER = '#ffb52e';
+const BRAKE = '#ff3b30';
+const PEOPLE = ['#2f7fd6', '#e67e22', '#7d4fc4', '#2e9e57'];
+const CARS = ['#e9eef2', '#2f7fd6', '#f2c230', '#2e9e57', '#c0392b'];
+const CONE = '#f07a2a';
+const SIGN = '#f2c230';
+
+const R = (g, color, x, y, w = 1, h = 1) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), w, h); };
+
+/** Another car seen from above, 10 × 18, nose up (or down when `down`), its middle on (`x`, `y`). */
+function car(g, x, y, color, down = false) {
+  const left = Math.round(x - 5);
+  const top = Math.round(y - 9);
+  R(g, POLE, left - 1, top + 1, 12, 17);
+  R(g, color, left, top, 10, 18);
+  R(g, '#8ecae6', left + 1, down ? top + 12 : top + 3, 8, 3);
+  R(g, '#8ecae6', left + 1, down ? top + 3 : top + 14, 8, 1);
+  R(g, WHITE, left, down ? top + 17 : top, 2, 1);
+  R(g, WHITE, left + 8, down ? top + 17 : top, 2, 1);
+}
+
+/** A car crossing sideways, 16 × 8, its middle on (`x`, `y`). */
+function crossCar(g, x, y, color) {
+  R(g, POLE, Math.round(x - 8), Math.round(y - 3), 16, 8);
+  R(g, color, Math.round(x - 8), Math.round(y - 4), 16, 8);
+  R(g, '#8ecae6', Math.round(x - 3), Math.round(y - 3), 3, 6);
+}
+
+/** A person crossing, 3 × 5, walking `phase` (0–1). */
+function person(g, x, y, color, phase) {
+  R(g, '#f4d7b5', x, y, 2, 2);
+  R(g, color, x - 1, y + 2, 4, 2);
+  R(g, POLE, x + (phase < 0.5 ? -1 : 2), y + 4, 1, 1);
+}
+
+/** A band across the road and its sides from `y` for `h` rows: the asphalt of a crossing road. */
+function crossRoad(g, scene, y, h) {
+  R(g, ASPHALT, 0, y, scene.w, h);
+  for (let x = 2; x < scene.w; x += 10) R(g, WHITE, x, Math.round(y + h / 2), 5, 1);
+}
+
+function zebra(g, scene, y, h) {
+  for (let x = scene.left + 1; x < scene.right - 1; x += 4) R(g, WHITE, x, y, 2, h);
+}
+
+function stopLine(g, scene, y, dashed = false) {
+  for (let x = scene.left + 2; x < scene.right - 2; x += dashed ? 4 : 1) R(g, WHITE, x, y, dashed ? 2 : 1, 2);
+}
+
+/** The traffic light at the right of the stop line: red or green. */
+function trafficLight(g, scene, y, red) {
+  const x = scene.right + 2;
+  R(g, POLE, x + 1, y - 2, 2, 10);
+  R(g, POLE, x, y - 10, 4, 9);
+  R(g, red ? LAMP.red : LAMP.off, x + 1, y - 9, 2, 2);
+  R(g, red ? LAMP.off : LAMP.green, x + 1, y - 5, 2, 2);
+}
+
+/** The triangle of a warning sign (Nhường đường, the hazard), `size` wide, point down when `down`. */
+function sign(g, x, y, size, color, down = false) {
+  for (let row = 0; row < size / 2; row += 1) {
+    const half = down ? size / 2 - row : row + 1;
+    R(g, color, x - half, y + row, half * 2, 1);
+  }
+}
+
+/** The white arrow painted in a lane before a turn: up then `side`. */
+function turnArrow(g, x, y, side) {
+  R(g, WHITE, x, y, 2, 10);
+  const dx = side === 'left' ? -1 : 1;
+  for (let i = 0; i < 4; i += 1) R(g, WHITE, x + dx * (i + 2), y + i - 1, 1, 3 - Math.min(2, i));
+  R(g, WHITE, side === 'left' ? x - 3 : x + 2, y, 3, 2);
+}
+
+const laneX = (scene, lane) => scene.left + (lane + 0.5) * ((scene.right - scene.left) / scene.lanes);
+const yOf = (scene, metre) => scene.carY - (metre - scene.distance) * PX_PER_M;
+
+/** One command or situation, ahead, on or done, at its `line` (metres); `t` in seconds moves people and cross traffic unless `still`. */
+function drawEvent(g, scene, event, t) {
+  const y = Math.round(yOf(scene, event.line));
+  const walk = scene.still ? 0.3 : (t % 1);
+  if (event.id === 'light') {
+    crossRoad(g, scene, y - 12 * PX_PER_M, 12 * PX_PER_M);
+    zebra(g, scene, y - 3, 3);
+    stopLine(g, scene, y + 1);
+    trafficLight(g, scene, y, !event.done);
+  } else if (event.id === 'pedestrian') {
+    zebra(g, scene, y - 10, 9);
+    stopLine(g, scene, y + 1);
+    sign(g, scene.right + 4, y - 4, 6, '#2f7fd6');
+    const crossing = event.done ? 0 : 3;
+    for (let i = 0; i < crossing; i += 1) {
+      const span = scene.right - scene.left + 8;
+      const along = scene.still ? (i + 1) / 4 : ((t * 0.08 + i / 3) % 1);
+      person(g, Math.round(scene.left - 4 + along * span), y - 9 + (i % 2) * 4, PEOPLE[i % PEOPLE.length], (walk + i / 3) % 1);
+    }
+  } else if (event.id === 'minorRoad') {
+    crossRoad(g, scene, y - 12 * PX_PER_M, 12 * PX_PER_M - 1);
+    stopLine(g, scene, y + 1, true);
+    sign(g, scene.right + 5, y - 6, 8, WHITE, true);
+    sign(g, scene.right + 5, y - 5, 6, '#d63a2f', true);
+    if (!event.done) {
+      const band = y - 6 * PX_PER_M;
+      for (let i = 0; i < 2; i += 1) {
+        const along = scene.still ? 0.3 + i * 0.4 : ((t * 0.35 + i / 2) % 1);
+        crossCar(g, Math.round(along * (scene.w + 32) - 16), Math.round(band + (i ? 6 : -6)), CARS[i + 1]);
+      }
+    }
+  } else if (event.id === 'turnLeft' || event.id === 'turnRight') {
+    crossRoad(g, scene, y - 12 * PX_PER_M, 12 * PX_PER_M);
+    const side = event.id === 'turnLeft' ? 'left' : 'right';
+    turnArrow(g, Math.round(laneX(scene, side === 'left' ? 0 : scene.lanes - 1)), y + 8, side);
+  } else if (event.id === 'hazard' && !event.done) {
+    for (let x = scene.left + 4; x < scene.right - 4; x += 6) { R(g, CONE, x, y - 4, 3, 4); R(g, WHITE, x, y - 3, 3, 1); }
+    sign(g, scene.right + 5, y - 12, 10, SIGN);
+    R(g, POLE, scene.right + 4, y - 8, 2, 3);
+    R(g, POLE, scene.right + 4, y - 4, 2, 1);
+  } else if (event.id === 'finish') {
+    const x = scene.right + 2;
+    R(g, '#2f7fd6', x, y - 10, 7, 7);
+    R(g, WHITE, x + 2, y - 9, 2, 5);
+    R(g, WHITE, x + 4, y - 9, 1, 2);
+    R(g, POLE, x + 3, y - 3, 1, 6);
+    for (let row = 0; row < 2; row += 1) for (let c = 0; c < 6; c += 1) R(g, (c + row) % 2 ? WHITE : POLE, laneX(scene, scene.lanes - 1) - 6 + c * 2, y + row * 2, 2, 2);
+  } else if (event.id === 'start') {
+    for (let c = scene.left + 2; c < scene.right - 2; c += 2) R(g, ((c - scene.left) / 2) % 2 ? WHITE : POLE, c, y, 2, 2);
+  }
+}
+
+/** The other cars of a command or situation: the oncoming one in the left lane, the slower one ahead to overtake. */
+function drawTraffic(g, scene, event) {
+  if (event.id === 'oncoming') {
+    const metre = 2 * event.line - scene.distance;
+    car(g, laneX(scene, 0), yOf(scene, metre), CARS[(event.seed ?? 0) % CARS.length], true);
+  } else if (event.id === 'overtake') {
+    const metre = event.from + 22 + 0.4 * (scene.distance - event.from);
+    car(g, laneX(scene, event.lane ?? scene.lanes - 1), yOf(scene, metre), '#7d868f');
+  }
+}
+
+/**
+ * The scenery of the drive under the car: `scene` `{ w, h, left, right, lanes, carY, distance, still, events, triangles }`; each event `{ id, line, from, lane, done, seed }`
+ * (`line` the metre of its stop line, junction or end; `done` once it is over), each triangle the metre a warning triangle was put down.
+ */
+function drawDrive(g, scene, t) {
+  const shown = scene.events.filter((event) => Math.abs(yOf(scene, event.line) - scene.h / 2) < scene.h + 120);
+  for (const event of shown) drawEvent(g, scene, event, t);
+  for (const metre of scene.triangles) {
+    const y = Math.round(yOf(scene, metre));
+    sign(g, laneX(scene, scene.lanes - 1), y, 8, '#d63a2f');
+    sign(g, laneX(scene, scene.lanes - 1), y + 2, 4, WHITE);
+  }
+  for (const event of shown) drawTraffic(g, scene, event);
+}
+
+/** The car's lights around its box (`x` middle, `top` and `bottom` rows, `half` width): blinkers (blinking twice a second, steady when `still`), hazard lights, brake lights. */
+function drawCarLights(g, { x, top, bottom, half }, { blinker, hazard, brake }, t, still) {
+  const on = still || Math.floor(t * 4) % 2 === 0;
+  const sides = hazard ? ['left', 'right'] : blinker ? [blinker] : [];
+  if (on) for (const side of sides) {
+    const bx = Math.round(side === 'left' ? x - half - 1 : x + half - 1);
+    R(g, AMBER, bx, top + 1, 2, 2);
+    R(g, AMBER, bx, bottom - 3, 2, 2);
+  }
+  if (brake) { R(g, BRAKE, Math.round(x - half + 1), bottom - 1, 3, 2); R(g, BRAKE, Math.round(x + half - 4), bottom - 1, 3, 2); }
+}
+return { PX_PER_M, drawDrive, drawCarLights };
+})();
+/** Ported from src/web/presentation/game-drive.js (keep in step; generated, do not edit by hand): isSituation, gearText, gearWords, tipOf, metresLeft, bubbleHtml, idleHtml, leadOf, startWords, faultWords, contextOf, contextHtml, controlsHtml, sceneryOf, pastAfter, speak, hush. */
+const DRIVE = (() => {
+const GAME_WINDOW = 80;
+const SCENE_LEAD = 60;
+/**
+ * The drive of Chạy Bằng Lái on the page: the dashboard (speed, gear, blinkers, distance), the control bar and the context buttons, the bubble of the sát hạch viên's command or the situation ahead
+ * with its first-time tip, the words read out, the voice, and the scenery list the canvas draws. Pure text and HTML builders but `speak`.
+ */
+
+const SITUATIONS = ['light', 'pedestrian', 'minorRoad', 'oncoming'];
+const VIEW_AHEAD = 170;
+const VIEW_BEHIND = 90;
+const isSituation = (id) => SITUATIONS.includes(id);
+
+const SHV = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M9 13l3 3 3-3"/></svg>';
+const WARN = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>';
+
+/** The gear as the dashboard shows it: N or 1–5 (số sàn), P or D (số tự động), nothing on a xe máy. */
+function gearText({ gearbox, gear }) {
+  if (gearbox === 'manual') return gear ? String(gear) : 'N';
+  if (gearbox === 'automatic') return gear ? 'D' : 'P';
+  return '';
+}
+
+/** The names of the two gear buttons: Số − and Số + (on a xe máy: Chậm, Nhanh). */
+const gearWords = (gearbox) => (gearbox === 'none' ? ['Chậm', 'Nhanh'] : ['Số −', 'Số +']);
+
+const side = (dir) => (dir < 0 ? 'trái' : 'phải');
+
+/** The short first-time line of how to do a command or situation with the controls on screen. */
+function tipOf(event, gearbox, spec) {
+  const [down, up] = gearWords(gearbox);
+  const manual = gearbox === 'manual';
+  const tips = {
+    start: () => `Bấm Thắt dây, xi nhan ◁, Phanh tay (nhả) rồi ${up}${manual ? ` tới số ${spec.gear}` : ''}.`,
+    gearUp: () => `Bấm ${up}${manual ? ` trong ${spec.window} m` : ''}: xe nhanh thêm.`,
+    gearDown: () => `Bấm ${down}${manual ? ` trong ${spec.window} m` : ''}: xe chậm lại.`,
+    overtake: () => 'Bấm Còi hoặc Pha, xi nhan ◁ rồi sang làn trái.',
+    laneChange: () => `Bật xi nhan ${event.dir < 0 ? '◁' : '▷'} rồi sang một làn bên ${side(event.dir)}.`,
+    turnLeft: () => 'Phanh nhẹ, xi nhan ◁, vào làn trái trước ngã tư.',
+    turnRight: () => 'Phanh nhẹ, xi nhan ▷, vào làn phải trước ngã tư.',
+    hazard: () => `Xi nhan ▷, dừng ở làn phải, ${down} về ${manual ? 'N' : 'P'}, Phanh tay, Đèn khẩn cấp, Đặt biển.`,
+    finish: () => `Xi nhan ▷, ${manual ? 'giảm số, ' : ''}dừng ở làn phải, ${down} về ${manual ? 'N' : 'P'}, Phanh tay.`,
+    light: () => 'Đèn đỏ: Phanh, dừng trước vạch, chờ đèn xanh.',
+    pedestrian: () => 'Phanh, dừng trước vạch, chờ người đi bộ qua hết.',
+    minorRoad: () => 'Phanh, dừng trước vạch, nhường xe trên đường chính.',
+    oncoming: () => 'Phanh nhẹ, đi ở làn phải.',
+  };
+  return tips[event.id]();
+}
+
+/** The metres left to the end of an event's window (commands) or its line (situations), never below 0. */
+const metresLeft = (event, distance) => Math.max(0, Math.round(event.to - distance));
+
+/** The bubble of the event that matters now (a command before a situation): icon, the verbatim name, the metres left, the tip when it is the first time. */
+function bubbleHtml(event, distance, tip) {
+  const situation = isSituation(event.id);
+  const left = metresLeft(event, distance);
+  const count = left ? `<span class="game-cmd-m">${event.id === 'oncoming' ? 'gặp xe sau' : situation ? 'vạch sau' : 'còn'} <b>${left}</b> m</span>` : '';
+  return `<span class="game-cmd-ico" aria-hidden="true">${situation ? WARN : SHV}</span>
+    <p class="game-cmd-text"><span class="game-cmd-who">${situation ? 'Tình huống' : 'Sát hạch viên'}</span> <b>${esc(event.name)}</b>${event.dir ? `<span class="game-cmd-dir">${event.dir < 0 ? '◁ sang trái' : 'sang phải ▷'}</span>` : ''}${count}${tip ? `<span class="game-cmd-tip">${esc(tip)}</span>` : ''}</p>`;
+}
+
+/** The bubble while the car stands with nothing to do: how to drive off. */
+const idleHtml = (gearbox) => `<p class="game-cmd-text"><b>Xe đang đứng</b><span class="game-cmd-tip">Bấm ${gearWords(gearbox)[1]} (↑) để chạy.</span></p>`;
+
+/** The event the bubble shows: the newest command, else the newest situation, else none. */
+const leadOf = (active) => [...active].reverse().find((e) => !isSituation(e.id)) ?? active.at(-1) ?? null;
+
+/** What the live region reads when an event starts. */
+const startWords = (event, tip) => `${isSituation(event.id) ? 'Tình huống' : 'Sát hạch viên'}: ${event.name}${event.dir ? `, sang ${side(event.dir)}` : ''}.${tip ? ` ${tip}` : ''}`;
+
+/** A fault as read out and in the flash: `−10 · text` or `Đình chỉ · text`. */
+const faultWords = (fault) => (fault.points === 'stop' ? `Đình chỉ: ${fault.text}` : `Lỗi: ${fault.text}, trừ ${fault.points} điểm`);
+
+/**
+ * The context buttons the drive needs now, by id: Thắt dây and Phanh tay before the start, Phanh tay at a stop, Đèn khẩn cấp and Đặt biển cảnh báo at a hazard stop,
+ * Còi and Pha at an overtake, the two lane buttons when a command or situation asks for a lane.
+ */
+function contextOf(drive) {
+  const ids = new Set(drive.active.map((e) => e.id));
+  const geared = drive.gearbox !== 'none';
+  const stopping = ids.has('hazard') || ids.has('finish');
+  const lanes = ['overtake', 'laneChange', 'turnLeft', 'turnRight', 'hazard', 'finish', 'oncoming'].some((id) => ids.has(id));
+  return [
+    geared && ids.has('start') && !drive.belt && 'belt',
+    geared && (ids.has('start') ? drive.handbrake : stopping && drive.parked) && 'handbrake',
+    (drive.hazard || ids.has('hazard')) && 'hazard',
+    ids.has('hazard') && drive.parked && !drive.active.find((e) => e.id === 'hazard').triangle && 'triangle',
+    ids.has('overtake') && 'horn',
+    ids.has('overtake') && 'flash',
+    lanes && drive.lane > 0 && 'lane-left',
+    lanes && drive.lane < EDGE && 'lane-right',
+  ].filter(Boolean);
+}
+
+const CONTEXT = {
+  belt: ['B', 'Thắt dây'], handbrake: ['K', 'Phanh tay'], hazard: ['Z', 'Đèn khẩn cấp'], triangle: ['T', 'Đặt biển cảnh báo'], horn: ['H', 'Còi'], flash: ['F', 'Pha'],
+  'lane-left': ['←', 'Sang làn trái'], 'lane-right': ['→', 'Sang làn phải'],
+};
+
+/** The context buttons; `pressed` for the toggles that are on. */
+function contextHtml(ids, drive) {
+  const on = { handbrake: drive.handbrake, hazard: drive.hazard };
+  return ids.map((id) => `<button class="game-ctx" data-act="${id}"${id in on ? ` aria-pressed="${on[id]}"` : ''}><span class="game-ctx-key" aria-hidden="true">${CONTEXT[id][0]}</span>${CONTEXT[id][1]}</button>`).join('');
+}
+
+/** The dashboard and the control bar under the road. */
+function controlsHtml(drive) {
+  const { gearbox } = drive;
+  const [down, up] = gearWords(gearbox);
+  return `<div class="game-dash" id="game-dash">
+      <span class="game-blink" id="game-blink-left" aria-hidden="true">◁</span>
+      <span class="game-dash-cell"><b id="game-kmh">0</b> km/h</span>
+      ${gearbox === 'none' ? '' : `<span class="game-dash-cell game-gear" id="game-gear-cell"><span class="lbl-sm">Số</span> <b id="game-gear">${gearText(drive)}</b></span>`}
+      <span class="game-dash-cell"><b id="game-metres">0</b> m</span>
+      <span class="game-blink" id="game-blink-right" aria-hidden="true">▷</span>
+    </div>
+    <div class="game-controls" role="group" aria-label="Điều khiển xe">
+      <button data-act="blinker-left" aria-pressed="false" aria-label="Xi nhan trái"><span aria-hidden="true">◁</span><span class="lbl">Xi nhan</span></button>
+      <button data-act="gear-down">${ICON.down}<span>${down}</span></button>
+      <button data-act="brake" id="game-brake" aria-pressed="false"><span>Phanh</span></button>
+      <button data-act="gear-up">${ICON.up}<span>${up}</span></button>
+      <button data-act="blinker-right" aria-pressed="false" aria-label="Xi nhan phải"><span class="lbl">Xi nhan</span><span aria-hidden="true">▷</span></button>
+    </div>`;
+}
+
+const windowOf = (road, id) => {
+  const spec = [...road.commands, ...road.situations].find((e) => e.id === id);
+  return spec?.window ?? (isSituation(id) ? SCENE_LEAD : GAME_WINDOW);
+};
+
+/**
+ * The scenery the canvas draws for the drive now: the plan entries a little ahead (their line where they will be), the events on, and `past` (events over, kept until well behind).
+ * `lanes` remembers the lane of the car each overtake met first, by its start metre.
+ */
+function sceneryOf(drive, past, lanes) {
+  const ahead = [];
+  for (let i = drive.next; i < drive.plan.length && drive.plan[i].at <= drive.distance + VIEW_AHEAD; i += 1) {
+    const { id, at } = drive.plan[i];
+    ahead.push({ id, from: at, line: at + windowOf(drive.road, id), done: false, seed: i });
+  }
+  const on = drive.active.map((e) => {
+    if (e.id === 'overtake' && !lanes.has(e.from)) lanes.set(e.from, drive.lane);
+    return { id: e.id, from: e.from, line: e.to, lane: lanes.get(e.from), done: false, seed: Math.round(e.from) };
+  });
+  return [...past.filter((e) => e.line > drive.distance - VIEW_BEHIND), ...on, ...ahead];
+}
+
+/** The past list after a frame: the events that were on and are over now, done. */
+function pastAfter(past, before, after, distance) {
+  const still = new Set(after.active.map((e) => `${e.id}:${e.from}`));
+  const over = before.active.filter((e) => !still.has(`${e.id}:${e.from}`)).map((e) => ({ id: e.id, from: e.from, line: e.to, done: true, seed: Math.round(e.from) }));
+  return [...past.filter((e) => e.line > distance - VIEW_BEHIND), ...over];
+}
+
+let voices = null;
+/** Read `text` aloud in a Vietnamese voice when the browser has one; true when it speaks, so the page plays a chime instead when it cannot. */
+function speak(text) {
+  const synth = globalThis.speechSynthesis;
+  if (!synth) return false;
+  voices ??= synth.getVoices();
+  const voice = voices.find((v) => v.lang?.toLowerCase().startsWith('vi')) ?? synth.getVoices().find((v) => v.lang?.toLowerCase().startsWith('vi'));
+  if (!voice) return false;
+  synth.cancel();
+  const said = new SpeechSynthesisUtterance(text);
+  said.voice = voice;
+  said.lang = voice.lang;
+  synth.speak(said);
+  return true;
+}
+
+/** Stop reading aloud (pause, the end). */
+const hush = () => globalThis.speechSynthesis?.cancel();
+return { isSituation, gearText, gearWords, tipOf, metresLeft, bubbleHtml, idleHtml, leadOf, startWords, faultWords, contextOf, contextHtml, controlsHtml, sceneryOf, pastAfter, speak, hush };
 })();
 </script>
 <script>
-/** Trò chơi in the mockup: fake game state per scenario, the views of src/web/presentation/{play-hub,game-page,game-map-pick,game-daily,game-garage}.js, and one still frame for every canvas. */
+/** Trò chơi in the mockup: fake game state per scenario, the views of src/web/presentation/{play-hub,game-page,game-map-pick,game-daily,game-garage}.js, and one still frame for every canvas, drawn like game-page.js `frame()`. */
 const GAME_NAMES = { game: 'Chạy Bằng Lái', daily: 'Thử thách hằng ngày', garage: 'Gara' };
 const GAME_MAPS = [
   { id: 'pho-co', name: 'Phố cổ', topic: 'Hành trình: mọi chương' },
@@ -2892,19 +3598,16 @@ const GAME_MAPS = [
   { id: 'cao-toc', name: 'Cao tốc đêm', topic: 'Câu điểm liệt', critical: true },
 ];
 const NIGHT_AFTER = 3;
-const UNLOCKS = [
-  ['xe-so', 'bike', 'Xe số'], ['xe-ga', 'bike', 'Xe ga', 'totalRight', 50], ['xe-dien', 'bike', 'Xe điện', 'dailyStreak', 3], ['xe-co', 'bike', 'Xe máy cổ', 'mapsCleared', 2], ['xe-cao', 'bike', 'Xe địa hình', 'totalRight', 300], ['mo-to', 'bike', 'Mô tô phân khối lớn', 'bestScore', 20000],
-  ['mu-do', 'outfit', 'Mũ bảo hiểm đỏ'], ['mu-vang', 'outfit', 'Mũ bảo hiểm vàng', 'totalRight', 20], ['mu-xanh', 'outfit', 'Mũ bảo hiểm xanh', 'bestScore', 10000], ['ao-mua', 'outfit', 'Áo mưa', 'dailyStreak', 2], ['kinh-ram', 'outfit', 'Kính râm', 'mapsCleared', 1], ['khan', 'outfit', 'Khăn quàng', 'totalRight', 150], ['mu-ca-ham', 'outfit', 'Mũ cả hàm', 'bestScore', 30000],
-  ['khong', 'trail', 'Không vệt'], ['vet-khoi', 'trail', 'Vệt khói', 'totalRight', 100], ['vet-sao', 'trail', 'Vệt sao', 'dailyStreak', 7], ['cau-vong', 'trail', 'Vệt cầu vồng', 'mapsCleared', 5],
-].map(([id, kind, name, stat, at]) => ({ id, kind, name, rule: stat ? { stat, at } : null }));
 const KIND_NAME = { bike: 'Xe', outfit: 'Trang phục', trail: 'Vệt đường' };
-const UNLOCK_RULE = { totalRight: (n) => `Trả lời đúng ${n} câu trong trò chơi`, bestScore: (n) => `Đạt kỷ lục ${num(n)} điểm ở Chạy Bằng Lái`, dailyStreak: (n) => `Làm Thử thách hằng ngày ${n} ngày liền`, mapsCleared: (n) => `Về đích ${n} bản đồ` };
+const VEHICLE_NAME = { motorbike: 'xe máy', car: 'ô tô con', truck: 'xe tải', bus: 'xe khách', trailer: 'xe kéo rơ moóc' };
+const VEHICLES = { motorbike: 'Xe máy', car: 'Ô tô con', truck: 'Xe tải', bus: 'Xe khách', trailer: 'Xe kéo rơ moóc' };
 const FLAG = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2 4 2 4H5"/></svg>';
 const PICK_HINT = '<span class="game-pick-hint" aria-hidden="true"><span class="touch">Chạm lần nữa để đi</span><span class="keys">Chọn lại hoặc Space để đi</span></span>';
-const HELMET = '<svg class="icon game-helmet" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17a9 9 0 0 1 18 0v1H3zM12 8V5M3 17h10l2-4"/></svg>';
 const FLAME = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2.5 1 4 2.5 4.5C11 9 10.5 5.5 12 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
-const KEYS_HELP = '<p class="muted small game-keys"><span class="game-keys-board">Bàn phím: <kbd>←</kbd> <kbd>→</kbd> đổi làn, <kbd>1</kbd> Đúng, <kbd>2</kbd> Sai, bấm lần nữa hoặc <kbd>Space</kbd> để đi ngay, <kbd>Esc</kbd> tạm dừng, <kbd>M</kbd> âm thanh.</span><span>Điện thoại: chạm Đúng hay Sai để sang làn đó, chạm lần nữa hoặc chạm mặt đường để đi ngay; vuốt ngang cũng đổi làn.</span></p>';
+const KEYS_HELP = `<p class="muted small game-keys"><span class="game-keys-board">Bàn phím: <kbd>←</kbd> <kbd>→</kbd> đổi làn, <kbd>↑</kbd> <kbd>↓</kbd> số, <kbd>Q</kbd> <kbd>E</kbd> xi nhan trái, phải, <kbd>Space</kbd> phanh (giữ), <kbd>H</kbd> còi, <kbd>F</kbd> pha, <kbd>B</kbd> dây an toàn, <kbd>K</kbd> phanh tay, <kbd>Z</kbd> đèn khẩn cấp, <kbd>T</kbd> đặt biển cảnh báo; ở cổng: <kbd>1</kbd> Đúng, <kbd>2</kbd> Sai, bấm lần nữa hoặc <kbd>Space</kbd> để đi ngay; <kbd>Esc</kbd> tạm dừng, <kbd>M</kbd> âm thanh.</span>
+  <span>Điện thoại: thanh nút dưới đường (xi nhan, số, phanh giữ tay), vuốt ngang để đổi làn; nút cần lúc nào hiện lúc đó. Ở cổng: chạm Đúng hay Sai, chạm lần nữa hoặc chạm mặt đường để đi ngay.</span></p>`;
 const GATES = [['✓', 'Đúng'], ['✕', 'Sai']];
+const DAILY_QUESTIONS = 20;
 const backRow = (m) => `<p class="back-row"><a href="#/m/${m.id}/play">${ICON.back}Về trò chơi</a></p>`;
 const num = (n) => n.toLocaleString('vi-VN');
 
@@ -2912,28 +3615,48 @@ function mapsOf(m) {
   return GAME_MAPS.map((map) => {
     const ids = map.chapter ? m.chapters.filter((c) => map.chapter.test(c.short)).map((c) => c.id) : m.chapters.map((c) => c.id);
     const count = m.questions.filter((q) => (map.critical ? q.critical : ids.includes(q.chapter))).length;
-    return { ...map, count, target: Math.min(20, Math.ceil(count * 0.8)) };
+    return { ...map, count, target: Math.min(10, Math.ceil(count * 0.8)) };
   }).filter((map) => map.count);
 }
 const mapOpen = (map) => !map.critical || Object.entries(S.game.maps).filter(([id, e]) => id !== map.id && e.cleared).length >= NIGHT_AFTER;
-function gameStats() {
-  const g = S.game;
-  return { totalRight: g.right, bestScore: g.best, dailyStreak: g.daily.longest, mapsCleared: Object.values(g.maps).filter((e) => e.cleared).length };
-}
-const itemLeft = (item, stats) => (item.rule ? Math.max(0, item.rule.at - stats[item.rule.stat]) : 0);
-const unlockedIds = (stats) => UNLOCKS.filter((item) => !itemLeft(item, stats)).map((item) => item.id);
-const freshIds = (stats) => unlockedIds(stats).filter((id) => UNLOCKS.find((i) => i.id === id).rule && !S.game.seen.includes(id));
-const itemName = (id) => UNLOCKS.find((i) => i.id === id).name;
+const gameStats = () => GARA.gameStats(S.game);
+const vehicleType = (m) => window.LMS_CLASSES.classes.find((c) => c.id === m.id)?.group ?? 'car';
+const gearboxOf = (m) => (vehicleType(m) === 'motorbike' ? 'none' : gearbox(m));
+const lookOf = (m) => GARA.selection(S.game.unlocks, gameStats(), vehicleType(m));
+const roadOf = (rule) => rule.road ?? ROAD.GAME_ROAD;
+const MODEL_IN_USE = { motorbike: 'xe-ga', car: 'hatchback', truck: 'tai-thung', bus: 'xe-buyt', trailer: 'container' };
+/** Scenarios on the road of Thông tư 108 (hạng B, Luật mới): the commands and situations the 2025 road test has not. */
+const TT108 = ['game-minor', 'game-overtake', 'game-hazard', 'game-hazard-placed', 'game-over-stopped'];
 
-/** The fake `lms:<id>:game` and the screen each game scenario shows. */
-function gameScenario(name) {
-  const m = mod('b');
+/** An event of the drive as road-test.js opens it: the verbatim name, its `spec`, from and to (metres). */
+function eventOf(road, id, from, extra = {}) {
+  const spec = [...road.commands, ...road.situations].find((e) => e.id === id);
+  const window = spec.window ?? (DRIVE.isSituation(id) ? 60 : 80);
+  return { id, kind: DRIVE.isSituation(id) ? 'situation' : 'command', name: spec.name, do: spec.do, spec, from, to: from + window, triangle: false, ...extra };
+}
+/** A fault of the rule set's table as the drive keeps it: `{ id, text, points, at }`. */
+const faultOf = (road, id, at) => { const f = road.faults.find((x) => x.id === id); return { id, text: f.text, points: f.points, at }; };
+const theoryFault = (at) => ({ id: 'theory', text: ROAD.THEORY_TEXT, points: 5, at });
+
+/** A drive under way on the module's road: the car in the right lane at `distance`, fields overridden by `extra`. */
+function fakeDrive(m, extra) {
+  const road = roadOf(selectedRule(m));
+  const drive = { road, gearbox: gearboxOf(m), lane: 2, speed: 30, gear: 3, parked: false, blinker: null, brake: false, handbrake: false, belt: true, hazard: false, distance: 400, score: road.start, faults: [], plan: [], next: 0, active: [], end: null, ...extra };
+  if (drive.gearbox === 'automatic' && drive.gear) drive.gear = Math.min(drive.gear, 5);
+  return drive;
+}
+
+/** The fake `lms:<id>:game` and the screen each game scenario shows; `mid` is the module the scenario runs on. */
+function gameScenario(name, mid = (GAME_ROUTES[name] ?? '#/m/b').split('/')[2]) {
+  const m = mod(mid);
+  const type = vehicleType(m);
   S.game = {
-    best: 3450, right: 132, muted: false, untimed: false, seen: ['xe-ga', 'xe-dien', 'mu-vang', 'ao-mua', 'vet-khoi'],
+    best: 3450, right: 132, muted: false, untimed: false,
     maps: { 'pho-co': { best: 3450, cleared: true }, 'nga-tu': { best: 2100, cleared: true }, 'lang-que': { best: 900, cleared: false } },
     daily: { date: '2026-11-30', score: 1650, right: 14, answered: 17, streak: 3, longest: 4 },
-    look: { bike: 'xe-ga', outfit: 'mu-vang', trail: 'vet-khoi' },
+    unlocks: { bike: MODEL_IN_USE[type], outfit: 'mu-vang', trail: 'vet-khoi', seen: ['xe-ga', 'hatchback', 'tai-thung', 'khach-16', 'so-mi', 'xe-dien', 'mu-vang', 'ao-mua', 'vet-khoi'] },
   };
+  if (TT108.includes(name)) S.pick[m.id] = 'tt108-2026';
   if (name === 'daily-done') Object.assign(S.game.daily, { date: S.today, score: 1850, right: 15, answered: 18, streak: 4 });
   S.run = null;
   const signQ = m.questions.find((q) => q.chapter === 5 && q.image && q.options.length === 3 && !q.critical);
@@ -2941,25 +3664,62 @@ function gameScenario(name) {
   const longOf = (q) => q.text.length + q.options[lastWrong(q) - 1].length;
   const longQ = m.questions.reduce((a, q) => (longOf(q) > longOf(a) ? q : a));
   const fixQ = m.questions.find((q) => q.chapter === 1 && !q.image && !q.critical && q.options.length === 3);
-  const runAt = (q, extra) => ({ q, index: 7, score: 1250, streak: 4, lives: 2, level: 2, lane: 1, read: 0.62, answered: 7, right: 6, bestStreak: 4, missed: [], paused: false, ...extra });
-  if (name === 'game-board' || name === 'game-paused') S.run = runAt(signQ, { shown: lastWrong(signQ), paused: name === 'game-paused', picked: name === 'game-board' ? 2 : null });
-  if (name === 'daily-board') S.run = runAt(signQ, { lives: null });
-  if (name === 'game-road') S.run = runAt(null, { index: 8, score: 1300, streak: 0, answered: 8, right: 7, lane: 0, items: [{ kind: 'pothole', lane: 1, at: 0.45 }, { kind: 'fuel', lane: 2, at: 0.7 }] });
-  if (name === 'game-finish') S.run = runAt(signQ, { index: 21, score: 4120, streak: 6, level: 5, lane: 0, answered: 22, right: 20, bestStreak: 8, verdict: { said: 1, right: true, text: '✓ Đúng +350' }, flash: 'Chuỗi 6! ×3 · Về đích! ✓ +200', finish: true });
-  if (name === 'game-combo') S.run = runAt(signQ, { index: 9, score: 1980, streak: 6, level: 3, lane: 1, answered: 10, right: 9, bestStreak: 6, shown: lastWrong(signQ), verdict: { said: 2, right: true, text: '✓ Đúng +320 · Mức 3' }, flash: 'Chuỗi 6! ×3 · Mức 3' });
-  if (name === 'game-board-long') S.run = runAt(longQ, { index: 12, score: 2150, streak: 6, level: 3, lane: 1, answered: 12, right: 10, bestStreak: 6, shown: lastWrong(longQ) });
-  if (name === 'game-board-fix') S.run = runAt(fixQ, { index: 4, score: 820, streak: 0, lives: 1, level: 1, lane: 0, answered: 5, right: 3, bestStreak: 3, shown: lastWrong(fixQ), verdict: { said: 1, right: false, text: '✕ Sai, đáp án này sai' } });
-  if (['game-over', 'game-over-critical', 'game-over-done', 'daily-over', 'daily-over-empty'].includes(name)) {
-    const wrong = (q, i) => (i % 2 ? { id: q.id, shown: q.answer, said: 2 } : { id: q.id, shown: (q.answer % q.options.length) + 1, said: 1 });
-    const missed = [m.questions.find((q) => q.chapter === 5 && q.image && q.explain), m.questions.find((q) => q.chapter === 1 && q.explain && !q.image && !q.critical), m.questions.find((q) => q.chapter === 3 && !q.image && !q.critical)].map(wrong);
-    S.run = { over: true, end: 'lives', score: 2450, answered: 21, right: 18, bestStreak: 7, missed, opened: ['Khăn quàng'] };
-    if (name === 'game-over-critical') { const crit = m.questions.find((q) => q.critical && q.explain); S.run = { ...S.run, end: 'critical', last: crit.id, score: 1320, answered: 13, right: 11, bestStreak: 6, missed: [missed[1], wrong(crit)], opened: [] }; }
-    if (name === 'game-over-done') { const map = mapsOf(m).find((x) => x.id === 'lang-que'); const ch = m.chapters.find((c) => map.chapter.test(c.short)).id; const lost = m.questions.filter((q) => q.chapter === ch).slice(0, 2).map(wrong); S.run = { ...S.run, end: 'done', total: map.count, score: 2860, answered: map.count, right: map.count - 2, bestStreak: 9, missed: lost, opened: ['Khăn quàng', 'Vệt khói'], notes: [`✓ Về đích ${map.name}`] }; }
-    if (name === 'daily-over') { Object.assign(S.game.daily, { date: S.today, score: 1850, right: 18, answered: 20, streak: 4 }); S.run = { ...S.run, end: 'done', total: 20, score: 1850, answered: 20, right: 18, bestStreak: 6, missed: missed.slice(0, 2), opened: [], notes: ['✓ Đã tính điểm hôm nay · Chuỗi 4 ngày'] }; }
-    if (name === 'daily-over-empty') S.run = { ...S.run, end: 'stopped', score: 0, answered: 0, right: 0, bestStreak: 0, missed: [], opened: [], notes: ['Chưa trả lời câu nào: hôm nay chưa tính điểm.'] };
-  }
+  const road = roadOf(selectedRule(m));
+  const run = (extra) => ({ phase: 'cruise', q: null, index: 7, score: 1250, streak: 4, level: 2, lane: 0, read: 0.62, answered: 7, right: 6, bestStreak: 4, missed: [], paused: false, picked: null, verdict: null, flash: null, tip: false, past: [], triangles: [], ...extra });
+  const atGate = (q, extra) => run({ phase: 'read', q, lane: 1, drive: fakeDrive(m, { speed: 0, gear: 1, distance: 640, score: 95, faults: [faultOf(road, road.faults.find((f) => f.in === 'start').id, 4)] }), ...extra });
+  const drives = {
+    'game-idle-a1': () => run({ index: 0, score: 0, streak: 0, level: 1, answered: 0, right: 0, bestStreak: 0, drive: fakeDrive(m, { distance: 0, speed: 0, gear: 0, parked: true, handbrake: true, belt: false }) }),
+    'game-drive-start': () => run({ index: 0, score: 0, streak: 0, level: 1, answered: 0, right: 0, bestStreak: 0, tip: true, drive: fakeDrive(m, { distance: 0, speed: 0, gear: 0, parked: true, handbrake: true, belt: false, active: [eventOf(road, 'start', 0)] }) }),
+    'game-drive-gear': () => run({ index: 1, score: 150, answered: 1, right: 1, tip: true, past: [{ id: 'start', from: 0, line: 15, done: true, seed: 0 }], drive: fakeDrive(m, { distance: 128, speed: 20, gear: 2, active: [eventOf(road, 'gearUp', 110)] }) }),
+    'game-light': () => run({ tip: true, drive: fakeDrive(m, { distance: 302, speed: 14, gear: 2, brake: true, active: [eventOf(road, 'light', 280)] }) }),
+    'game-pedestrian': () => run({ drive: fakeDrive(m, { distance: 506, speed: 8, gear: 1, brake: true, active: [eventOf(road, 'pedestrian', 480)] }) }),
+    'game-minor': () => run({ tip: true, drive: fakeDrive(m, { distance: 806, speed: 10, gear: 1, brake: true, active: [eventOf(road, 'minorRoad', 780)] }) }),
+    'game-oncoming': () => run({ drive: fakeDrive(m, { distance: 742, speed: 22, gear: 2, brake: true, active: [eventOf(road, 'oncoming', 700)] }) }),
+    'game-overtake': () => run({ tip: true, drive: fakeDrive(m, { distance: 912, speed: 34, gear: 3, blinker: 'left', active: [eventOf(road, 'overtake', 900, { lane: 2 })] }) }),
+    'game-hazard': () => run({ tip: true, drive: fakeDrive(m, { distance: 1196, speed: 0, gear: 0, parked: true, handbrake: true, hazard: true, active: [eventOf(road, 'hazard', 1150)] }) }),
+    'game-hazard-placed': () => run({ triangles: [1180], drive: fakeDrive(m, { distance: 1196, speed: 0, gear: 0, parked: true, handbrake: true, hazard: true, active: [eventOf(road, 'hazard', 1150, { triangle: true })] }) }),
+    'game-end-cmd': () => run({ index: 11, score: 3820, answered: 11, right: 9, drive: fakeDrive(m, { distance: 2366, speed: 8, gear: 1, brake: true, blinker: 'right', score: 90, faults: [faultOf(road, road.faults.find((f) => f.in === 'start').id, 3)], active: [eventOf(road, 'finish', 2340)] }) }),
+    'game-fault': () => run({ flash: { text: `−${road.faults.find((f) => f.id === 'red').points} Điểm thi`, kind: 'fault' }, examLoss: true, past: [{ id: 'light', from: 280, line: 340, done: false, seed: 280 }], drive: fakeDrive(m, { distance: 360, speed: 20, gear: 2, score: road.start - road.faults.find((f) => f.id === 'red').points, faults: [faultOf(road, 'red', 341)] }) }),
+    'game-board': () => atGate(signQ, { shown: lastWrong(signQ), picked: 2 }),
+    'game-paused': () => atGate(signQ, { shown: lastWrong(signQ), paused: true }),
+    'daily-board': () => atGate(signQ, { lane: 0, daily: true }),
+    'game-board-long': () => atGate(longQ, { index: 10, score: 2150, streak: 6, level: 3, answered: 10, right: 8, bestStreak: 6, shown: lastWrong(longQ) }),
+    'game-board-fix': () => atGate(fixQ, { phase: 'result', index: 4, score: 820, streak: 0, level: 1, lane: 0, answered: 5, right: 3, bestStreak: 3, shown: lastWrong(fixQ), verdict: { said: 1, right: false, text: '✕ Sai, đáp án này sai' } }),
+    'game-combo': () => atGate(signQ, { phase: 'result', index: 9, score: 1980, streak: 6, level: 3, answered: 10, right: 9, bestStreak: 6, shown: lastWrong(signQ), verdict: { said: 2, right: true, text: '✓ Đúng +320 · Mức 3' }, flash: { text: 'Chuỗi 6! ×3 · Mức 3', kind: 'combo' } }),
+    'game-finish': () => atGate(signQ, { phase: 'result', index: 10, score: 4120, streak: 6, level: 5, lane: 0, answered: 11, right: 10, bestStreak: 8, verdict: { said: 1, right: true, text: '✓ Đúng +350' }, flash: { text: 'Chuỗi 6! ×3 · Về đích! ✓ +200', kind: 'level finish' }, finish: true }),
+  };
+  drives['game-oncoming-a1'] = drives['game-oncoming'];
+  if (drives[name]) S.run = drives[name]();
+  const wrong = (q, i) => (i % 2 ? { id: q.id, shown: q.answer, said: 2 } : { id: q.id, shown: (q.answer % q.options.length) + 1, said: 1 });
+  const missed = [m.questions.find((q) => q.chapter === 5 && q.image && q.explain), m.questions.find((q) => q.chapter === 1 && q.explain && !q.image && !q.critical), m.questions.find((q) => q.chapter === 3 && !q.image && !q.critical)].map(wrong);
+  const start = road.faults.filter((f) => f.in === 'start' && f.points !== 'stop').concat(road.faults, road.faults);
+  const over = (end, faults, extra) => {
+    const run = { over: true, end, score: 2450, answered: 12, right: 9, bestStreak: 7, missed, opened: [], notes: [], order: 12, ...extra };
+    const all = [...faults, ...run.missed.map((_, i) => theoryFault(160 + i * 330))].sort((a, b) => a.at - b.at);
+    const lost = all.reduce((n, f) => n + (f.points === 'stop' ? 0 : f.points), 0);
+    return { ...run, drive: fakeDrive(m, { score: road.start - lost, faults: all }) };
+  };
+  const overs = {
+    'game-over': () => over('failed', [faultOf(road, start[0].id, 2), faultOf(road, road.faults.find((f) => f.in === 'pedestrian').id, 512)], { opened: ['SUV'] }),
+    'game-over-pass': () => over('passed', [faultOf(road, start[1].id, 3)], { score: 3610, answered: 10, right: 9, missed: missed.slice(1, 2) }),
+    'game-over-stopped': () => over('stopped', [faultOf(road, 'red', 418)], { score: 1180, answered: 9, right: 8, bestStreak: 5, missed: missed.slice(0, 1) }),
+    'game-over-critical': () => { const crit = m.questions.find((q) => q.critical && q.explain); return over('critical', [], { last: crit.id, score: 1320, answered: 7, right: 5, bestStreak: 4, missed: [missed[1], wrong(crit, 0)] }); },
+    'game-over-quit': () => over('quit', [faultOf(road, start[0].id, 2)], { score: 640, answered: 5, right: 4, bestStreak: 3, missed: missed.slice(2) }),
+    'game-over-done': () => { const map = mapsOf(m).find((x) => x.id === 'lang-que'); const ch = m.chapters.find((c) => map.chapter.test(c.short)).id; const lost = m.questions.filter((q) => q.chapter === ch).slice(0, 2).map(wrong); return over('passed', [faultOf(road, start[0].id, 2)], { score: 2860, answered: map.target + 2, right: map.target, bestStreak: 9, missed: lost, opened: ['SUV', 'Vệt khói'] }); },
+    'daily-over': () => { Object.assign(S.game.daily, { date: S.today, score: 1850, right: 18, answered: 20, streak: 4 }); return over('passed', [faultOf(road, start[0].id, 2)], { score: 1850, answered: 20, right: 18, bestStreak: 6, order: 20, missed: missed.slice(0, 2), notes: ['✓ Đã tính điểm hôm nay · Chuỗi 4 ngày'], share: true }); },
+    'daily-over-empty': () => over('quit', [], { score: 0, answered: 0, right: 0, bestStreak: 0, order: 20, missed: [], notes: ['Chưa trả lời câu nào: hôm nay chưa tính điểm.'] }),
+  };
+  if (overs[name]) S.run = overs[name]();
 }
-const GAME_ROUTES = { 'play-hub': '#/m/a1/play', 'game-start': '#/m/b/game', 'game-map-pick': '#/m/b/game/cao-toc', 'game-board': '#/m/b/game', 'game-board-long': '#/m/b/game', 'game-board-fix': '#/m/b/game', 'game-paused': '#/m/b/game', 'game-over': '#/m/b/game', 'daily-new': '#/m/b/daily', 'daily-done': '#/m/b/daily', garage: '#/m/b/garage', 'game-over-critical': '#/m/b/game', 'game-over-done': '#/m/b/game/lang-que', 'game-combo': '#/m/b/game', 'daily-over': '#/m/b/daily', 'game-road': '#/m/b/game', 'game-finish': '#/m/b/game', 'daily-board': '#/m/b/daily', 'daily-over-empty': '#/m/b/daily' };
+const GAME_ROUTES = {
+  'play-hub': '#/m/a1/play', 'play-hub-b': '#/m/b/play', 'game-start': '#/m/b/game', 'game-start-a1': '#/m/a1/game', 'game-map-pick': '#/m/b/game/cao-toc',
+  'game-drive-start': '#/m/b/game', 'game-drive-gear': '#/m/b/game', 'game-light': '#/m/b/game', 'game-pedestrian': '#/m/b/game', 'game-minor': '#/m/b/game', 'game-oncoming': '#/m/b/game', 'game-oncoming-a1': '#/m/a1/game', 'game-idle-a1': '#/m/a1/game',
+  'game-overtake': '#/m/b/game', 'game-hazard': '#/m/b/game', 'game-hazard-placed': '#/m/b/game', 'game-end-cmd': '#/m/b/game', 'game-fault': '#/m/b/game',
+  'game-board': '#/m/b/game', 'game-board-long': '#/m/b/game', 'game-board-fix': '#/m/b/game', 'game-combo': '#/m/b/game', 'game-finish': '#/m/b/game', 'game-paused': '#/m/b/game',
+  'game-over': '#/m/b/game', 'game-over-pass': '#/m/b/game', 'game-over-done': '#/m/b/game/lang-que', 'game-over-stopped': '#/m/b/game', 'game-over-critical': '#/m/b/game', 'game-over-quit': '#/m/b/game',
+  'daily-new': '#/m/b/daily', 'daily-done': '#/m/b/daily', 'daily-board': '#/m/b/daily', 'daily-over': '#/m/b/daily', 'daily-over-empty': '#/m/b/daily',
+  garage: '#/m/b/garage', 'garage-c': '#/m/c/garage', 'garage-d': '#/m/d/garage', 'garage-ce': '#/m/ce/garage', 'garage-a1': '#/m/a1/garage',
+};
 
 function playCard({ id, href, icon, title, text, state, art = '', goLabel = 'Chơi' }) {
   return `<a class="panel path-card play-card" href="${href}" aria-labelledby="h-play-${id}" id="play-${id}">
@@ -2967,20 +3727,22 @@ function playCard({ id, href, icon, title, text, state, art = '', goLabel = 'Ch�
     <h2 id="h-play-${id}">${title}</h2><p class="muted">${text}</p><p class="path-state">${state}</p>
     <span class="path-go">${goLabel} ${ICON.chev}</span></a>`;
 }
-/** Trò chơi `#/m/<id>/play`. */
+/** Trò chơi `#/m/<id>/play`: Chạy Bằng Lái and Gara by the class's vehicle type. */
 function playHubView(m) {
   const g = S.game;
   const stats = gameStats();
+  const type = vehicleType(m);
   const d = g.daily;
   const run = d.streak ? ` · chuỗi <b>${d.streak}</b> ngày` : '';
   const daily = d.date === S.today ? `✓ Hôm nay: <b>${num(d.score)}</b> điểm, đúng ${d.right}/${d.answered}${run}` : `Hôm nay chưa làm${run}`;
-  const fresh = freshIds(stats).length;
+  const fresh = GARA.newlyUnlocked(stats, g.unlocks.seen, type).length;
+  const bike = type === 'motorbike';
   return `<h1>Trò chơi</h1>
     <p class="muted">Ôn lý thuyết mà không thấy như đang ôn. Mỗi lần chọn Đúng ở Chạy Bằng Lái và Thử thách hằng ngày được lưu như một lần luyện ở Câu hay sai, nên chơi cũng là học.</p>
     <div class="play-grid">
-      ${playCard({ id: 'game', href: `#/m/${m.id}/game`, icon: ICON.motorbike, title: 'Chạy Bằng Lái', text: 'Đáp án này đúng hay sai? Đổi làn để trả lời, câu hay sai ra trước.', state: g.best ? `Kỷ lục <b>${num(g.best)}</b> điểm` : 'Chưa chạy lượt nào', art: SPRITES.spriteHtml('side', g.look, 'play-art') })}
+      ${playCard({ id: 'game', href: `#/m/${m.id}/game`, icon: ICON[type], title: 'Chạy Bằng Lái', text: bike ? 'Lái qua đèn, người đi bộ, xe ngược chiều; giữa đường là câu Đúng/Sai.' : 'Lái bài thi đường trường: làm theo lệnh của sát hạch viên, xử lý tình huống, trả lời câu Đúng/Sai.', state: g.best ? `Kỷ lục <b>${num(g.best)}</b> điểm` : 'Chưa chạy lượt nào', art: SPRITES.spriteHtml('side', lookOf(m), 'play-art') })}
       ${playCard({ id: 'daily', href: `#/m/${m.id}/daily`, icon: ICON.calendar, title: 'Thử thách hằng ngày', text: '20 câu, ai cũng như ai, mỗi ngày tính điểm một lần.', state: daily })}
-      ${playCard({ id: 'garage', href: `#/m/${m.id}/garage`, icon: ICON.spark, title: 'Gara', text: 'Xe, mũ và vệt đường cho dê, mở dần khi bạn chơi.', goLabel: 'Vào gara', state: `Đã mở <b>${unlockedIds(stats).length}/${UNLOCKS.length}</b> món${fresh ? ` · <span class="tag new">${fresh} món mới</span>` : ''}` })}
+      ${playCard({ id: 'garage', href: `#/m/${m.id}/garage`, icon: ICON.spark, title: 'Gara', text: bike ? 'Xe, mũ và vệt đường cho dê, mở dần khi bạn chơi.' : 'Mẫu xe và vệt đường cho dê, mở dần khi bạn chơi.', goLabel: 'Vào gara', state: `Đã mở <b>${GARA.unlocked(stats, type).length}/${GARA.catalogue(type).length}</b> món${fresh ? ` · <span class="tag new">${fresh} món mới</span>` : ''}` })}
     </div>`;
 }
 
@@ -3001,9 +3763,29 @@ function mapPickHtml(m, current = null) {
 }
 
 const gameToggle = (id, label, on, hint) => `<label class="game-switch"><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}${hint ? ` aria-describedby="${id}-hint"` : ''}><span>${label}</span></label>${hint ? `<p class="muted small game-hint" id="${id}-hint">${hint}</p>` : ''}`;
-const gameSwitches = (untimed = true) => `<div class="game-switches">${gameToggle('game-sound-pick', 'Âm thanh', !S.game.muted)}${untimed ? gameToggle('game-untimed', 'Chờ tôi đọc xong', S.game.untimed, 'Không giới hạn thời gian đọc: xe dừng trước vạch tới khi bạn bấm Đi ngay.') : ''}</div>`;
-const livesHtml = (lives) => Array.from({ length: 3 }, (_, i) => HELMET.replace('game-helmet', `game-helmet${i < lives ? '' : ' lost'}`)).join('');
-const soundOn = (on, lbl = '<span class="lbl">Âm thanh</span>') => `${ICON.sound}${lbl}`.replace('<svg class="icon"', `<svg class="icon${on ? '' : ' off'}"`);
+const gameSwitches = (untimed = true) => `<div class="game-switches">${gameToggle('game-sound-pick', 'Âm thanh', !S.game.muted)}${untimed ? gameToggle('game-untimed', 'Chờ tôi đọc xong', S.game.untimed, 'Câu Đúng/Sai không giới hạn thời gian đọc; xe vẫn đứng chờ ở mọi cổng.') : ''}</div>`;
+const soundOn = (on) => `${ICON.sound}<span class="lbl">Âm thanh</span>`.replace('<svg class="icon"', `<svg class="icon${on ? '' : ' off'}"`);
+const gearboxRadio = (value) => {
+  const radio = (v, text) => `<label class="chip-radio"><input type="radio" name="gearbox" value="${v}"${value === v ? ' checked' : ''}> ${text}</label>`;
+  return `<fieldset class="game-gearbox"><legend>Hộp số</legend>${radio('manual', 'Số sàn')}${radio('automatic', 'Số tự động')}</fieldset>`;
+};
+
+/** What the drive is, in a few lines: the rule set's road test or the game's road, Điểm thi, the theory gates. */
+function driveIntro(m) {
+  const rule = selectedRule(m);
+  const road = roadOf(rule);
+  const type = vehicleType(m);
+  const gears = type !== 'motorbike';
+  const theory = Math.max(1, Math.round(road.start * 0.05));
+  const what = road === ROAD.GAME_ROAD
+    ? '<p>Hạng này không thi đường trường: bạn lái <b>đường của trò chơi</b>, gặp đèn tín hiệu, người đi bộ, xe ngược chiều; lỗi ghi <i>(luật trò chơi)</i>.</p>'
+    : `<p>Thi đường trường theo <b>${esc(road.source)}</b>: sát hạch viên ra lệnh, tình huống giao thông hiện trên đường; làm đúng và kịp, trong số mét của lệnh.</p>`;
+  const critical = rule.criticalFails ? ' Sai câu điểm liệt là hết lượt ngay.' : '';
+  return `${what}
+    <p><b>Điểm thi</b> bắt đầu ${road.start}, mỗi lỗi trừ đúng số điểm của bảng lỗi; dưới ${road.passMark} hay bị đình chỉ là hết lượt, như thi thật. Giữa các bài là câu Đúng/Sai, xe đứng chờ: sai trừ ${theory} Điểm thi (luật trò chơi).${critical}</p>
+    <p class="game-vehicle">${ICON[type]}<span>Xe của bạn: <b>${VEHICLES[type]}</b>${gears ? '' : ', không số'}</span></p>
+    ${gears ? gearboxRadio(gearbox(m)) : ''}`;
+}
 
 /** Chạy Bằng Lái `#/m/<id>/game[/<map>]`: the start screen, a still of the run, or the end screen. */
 function gameView(m, mapId) {
@@ -3012,15 +3794,13 @@ function gameView(m, mapId) {
   const journey = map.id === 'pho-co';
   const title = journey ? 'Chạy Bằng Lái' : map.name;
   if (S.run?.over) return gameOverHtml(m, map);
-  if (S.run) return gamePlayHtml(m, title);
+  if (S.run) return gamePlayHtml(m, title, map.target);
   const best = journey ? S.game.best : S.game.maps[map.id]?.best ?? 0;
-  const critical = selectedRule(m).criticalFails ? ' Sai câu điểm liệt là hết lượt ngay.' : '';
   return `<section class="game game-start" aria-labelledby="game-h">${backRow(m)}
     <div class="game-hero"><canvas class="game-preview" id="game-canvas" data-map="${map.id}" aria-hidden="true"></canvas>
     <div class="game-intro"><h1 id="game-h">${esc(title)}</h1>
       ${journey ? '' : `<p class="game-topic">${esc(map.topic)} · ${map.count} câu</p>`}
-      <p>Mỗi câu hiện một đáp án: chạy qua cổng ✓ Đúng nếu đáp án đó đúng, qua cổng ✕ Sai nếu nó sai. Sai mất một mũ bảo hiểm, hết 3 mũ là hết lượt.${critical}</p>
-      <p>Giữa hai câu, đổi làn để né ổ gà và nón giao thông (−50 điểm, chuỗi giảm một bậc) và ăn can xăng (+50).</p>
+      ${driveIntro(m)}
       ${best ? `<p class="game-best">Kỷ lục <b>${num(best)}</b></p>` : ''}
       <p class="game-goal">${S.game.maps[map.id]?.cleared ? '✓ Đã về đích' : `Về đích khi đúng ${map.target} câu trong một lượt`}</p>
       ${gameSwitches()}
@@ -3030,89 +3810,119 @@ function gameView(m, mapId) {
   </section>`;
 }
 
-/** The map a run is on: Phố cổ for Thử thách hằng ngày and `#/m/<id>/game`. */
-const runMap = (m) => mapsOf(m).find((x) => x.id === (S.route.split('/')[4] ?? 'pho-co'));
 const goalHtml = (r, target) => `${FLAG}<span class="game-goal-word">Đích </span>${r.right >= target ? '✓<span class="sr-only"> · đường thưởng</span>' : `${r.right}/${target}`}`;
-const ITEM_NAMES = { pothole: 'ổ gà', cone: 'nón giao thông', fuel: 'can xăng' };
+const examLabel = (drive) => `Điểm thi ${drive.score} trên ${drive.road.start}, đạt từ ${drive.road.passMark}`;
 
-function gamePlayHtml(m, title) {
-  const r = S.run;
+/** The dashboard and control bar of game-drive.js with the drive's speed, gear, metres, blinkers and brake written in, as game-page.js `dash()` does. */
+function dashHtml(drive) {
+  const on = (side) => drive.hazard || drive.blinker === side;
+  return DRIVE.controlsHtml(drive)
+    .replace('<b id="game-kmh">0</b>', `<b id="game-kmh">${Math.ceil(drive.speed)}</b>`)
+    .replace('<b id="game-metres">0</b>', `<b id="game-metres">${num(Math.round(drive.distance))}</b>`)
+    .replace('class="game-blink" id="game-blink-left"', `class="game-blink${on('left') ? ' on' : ''}" id="game-blink-left"`)
+    .replace('class="game-blink" id="game-blink-right"', `class="game-blink${on('right') ? ' on' : ''}" id="game-blink-right"`)
+    .replace('data-act="blinker-left" aria-pressed="false"', `data-act="blinker-left" aria-pressed="${drive.blinker === 'left'}"`)
+    .replace('data-act="blinker-right" aria-pressed="false"', `data-act="blinker-right" aria-pressed="${drive.blinker === 'right'}"`)
+    .replace('id="game-brake" aria-pressed="false"', `id="game-brake" aria-pressed="${drive.brake}"`);
+}
+
+function boardHtml(m, r) {
   const q = r.q;
-  const target = r.lives === null ? null : runMap(m)?.target;
-  const hud = `<p class="game-score"><span class="lbl-sm">Điểm</span> <b id="game-score">${num(r.score)}</b> <span class="game-mult" id="game-mult">${r.streak >= 6 ? '×3' : r.streak >= 3 ? '×2' : ''}</span></p>
-      ${r.lives === null ? '' : `<p class="game-lives" id="game-lives" role="img" aria-label="Còn ${r.lives} mũ bảo hiểm">${livesHtml(r.lives)}</p>`}
-      <p class="game-level" id="game-level">Mức ${r.level}</p>
-      ${target ? `<p class="game-goal-hud" id="game-goal">${goalHtml(r, target)}</p>` : `<p class="game-goal-hud" id="game-count">Câu ${r.index + 1}/20</p>`}`;
-  if (!q) return gameRoadHtml(r, title, hud);
-  const crit = selectedRule(m).criticalFails && q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : '';
   const v = r.verdict;
   const shown = r.shown ?? q.answer;
   const truth = shown === q.answer ? 1 : 2;
+  const crit = selectedRule(m).criticalFails && q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : '';
   const options = GATES.map(([sign, word], i) => {
     const mark = v ? (i + 1 === truth ? ' right' : i + 1 === v.said ? ' wrong' : '') : '';
     const picked = !v && r.picked === i + 1 && r.lane === i ? ' picked' : '';
-    return `<button class="game-option${r.lane === i ? ' here' : ''}${picked}${mark}" data-option="${i + 1}"${v ? ' aria-disabled="true"' : ''}><span class="key" aria-hidden="true">${sign}</span><span class="game-option-text">${word}</span>${v ? (i + 1 === truth ? '<span class="game-gate-note">cổng đúng</span>' : i + 1 === v.said ? '<span class="game-gate-note">bạn chọn</span>' : '') : PICK_HINT}<span class="game-here">${ICON.motorbike}<span class="sr-only">(làn đang đứng)</span></span></button>`;
+    const note = v ? (i + 1 === truth ? '<span class="game-gate-note">cổng đúng</span>' : i + 1 === v.said ? '<span class="game-gate-note">bạn chọn</span>' : '') : PICK_HINT;
+    return `<button class="game-option${r.lane === i ? ' here' : ''}${picked}${mark}" data-option="${i + 1}"${v ? ' aria-disabled="true"' : ''}><span class="key" aria-hidden="true">${sign}</span><span class="game-option-text">${word}</span>${note}<span class="game-here">${ICON[vehicleType(m)]}<span class="sr-only">(cổng đang chọn)</span></span></button>`;
   }).join('');
   const fix = v && !v.right && shown !== q.answer ? `<p class="game-shown game-fix"><span class="game-shown-lbl">✓ Đáp án đúng</span> <span class="game-fix-text">${esc(q.options[q.answer - 1])}</span></p>` : '';
-  const inert = r.paused ? ' inert' : '';
-  return `<section class="game game-play" aria-labelledby="game-h">
-    <h1 id="game-h" class="sr-only" tabindex="-1">${esc(title)}</h1>
-    <div class="game-hud"${inert}>
-      ${hud}
-      <span class="grow"></span>
-      <button id="game-pause" aria-label="Tạm dừng">${ICON.pause}<span class="lbl">Tạm dừng</span></button>
-      <button id="game-sound" aria-pressed="${!S.game.muted}" aria-label="Âm thanh">${soundOn(!S.game.muted)}</button>
-    </div>
-    <div class="game-field" id="game-field">
-      <canvas id="game-canvas" aria-hidden="true"></canvas>
-      <section class="game-board" id="game-board" aria-labelledby="game-qn"${r.paused ? ' hidden' : ''}>
-        <div class="game-board-head"><h2 id="game-qn" tabindex="-1">Câu ${r.index + 1}</h2>${crit}<span class="grow"></span>${v ? `<p class="game-verdict ${v.right === false ? 'bad' : 'ok'}">${esc(v.text)}</p>` : `<button id="game-go">${ICON.up}<span class="lbl">Đi ngay</span></button>`}</div>
+  return `<div class="game-board-head"><h2 id="game-qn" tabindex="-1">Câu ${r.index + 1}</h2>${crit}<span class="grow"></span>${v ? `<p class="game-verdict ${v.right ? 'ok' : 'bad'}">${esc(v.text)}</p>` : `<button id="game-go">${ICON.up}<span class="lbl">Đi ngay</span></button>`}</div>
         <div class="game-board-text">
           <p class="game-q-text">${esc(q.text)}</p>
           ${q.image ? `<img class="game-q-img" src="${IMG(m, q.image)}" alt="Hình minh họa cho câu ${q.id}">` : ''}
         </div>
         <div class="game-answer"><p class="game-shown"><span class="game-shown-lbl">Đáp án</span> <span class="game-shown-text">${esc(q.options[shown - 1])}</span></p>${fix}</div>
         <div class="game-options" role="group" aria-label="Đáp án này đúng hay sai?">${options}</div>
-        ${S.game.untimed || v ? '' : `<div class="game-read" aria-hidden="true"><i id="game-read" style="transform:scaleX(${r.read})"></i></div>`}
-      </section>
-      ${r.flash ? `<p class="game-flash ${r.finish ? 'level finish' : 'combo'}" id="game-flash" aria-hidden="true">${esc(r.flash)}</p>` : ''}
-      <div class="game-paused" id="game-paused" role="dialog" aria-modal="true" aria-labelledby="game-paused-h"${r.paused ? '' : ' hidden'}>
-        <h2 id="game-paused-h">Đang tạm dừng</h2>
-        <p class="muted">Thời gian đọc đứng yên tới khi bạn chạy tiếp.</p>
-        <div class="row"><button class="primary" id="game-resume">${ICON.play}Chạy tiếp</button><button id="game-stop">${ICON.close}Dừng chạy</button></div>
-      </div>
-    </div>
-  </section>`;
+        ${S.game.untimed || v ? '' : `<div class="game-read" aria-hidden="true"><i id="game-read" style="transform:scaleX(${r.read})"></i></div>`}`;
 }
 
-/** A still of the cruise between two questions: no board, items on the road and what the live region last read. */
-function gameRoadHtml(r, title, hud) {
-  const said = r.items.map((it) => `${ITEM_NAMES[it.kind]} ở làn ${it.lane + 1}`).join(', ');
+/** A still of the run (game-page.js `playHtml`): Điểm thi, Điểm and Đích or Câu in the top row; the road with the command bubble, the context buttons, the board, the flash and Đang tạm dừng; the dashboard and the control bar. */
+function gamePlayHtml(m, title, target) {
+  const r = S.run;
+  const { drive } = r;
+  const cruise = r.phase === 'cruise';
+  const lead = cruise ? DRIVE.leadOf(drive.active) : null;
+  const idle = cruise && !lead && drive.parked;
+  const bubble = lead ? DRIVE.bubbleHtml(lead, drive.distance, r.tip ? DRIVE.tipOf(lead, drive.gearbox, lead.spec) : '') : idle ? DRIVE.idleHtml(drive.gearbox) : '';
+  const context = cruise ? DRIVE.contextHtml(DRIVE.contextOf(drive), drive) : '';
+  const low = drive.score < drive.road.passMark ? ' low' : '';
+  const inert = r.paused ? ' inert' : '';
+  const counter = r.daily || !target ? `<p class="game-goal-hud" id="game-count">Câu ${r.index + 1}/${DAILY_QUESTIONS}</p>` : `<p class="game-goal-hud" id="game-goal">${goalHtml(r, target)}</p>`;
+  const times = r.streak >= 6 ? '×3' : r.streak >= 3 ? '×2' : '';
   return `<section class="game game-play" aria-labelledby="game-h">
     <h1 id="game-h" class="sr-only" tabindex="-1">${esc(title)}</h1>
-    <div class="game-hud">${hud}
+    <div class="game-hud"${inert}>
+      <p class="game-exam${low}${r.examLoss ? ' loss' : ''}" id="game-exam" role="img" aria-label="${examLabel(drive)}"><span class="lbl-sm">Điểm thi</span> <b id="game-exam-score">${drive.score}</b><span class="game-exam-of">/${drive.road.start}</span></p>
+      <p class="game-score"><span class="lbl-sm">Điểm</span> <b id="game-score">${num(r.score)}</b> <span class="game-mult" id="game-mult">${times}</span></p>
+      ${counter}
       <span class="grow"></span>
       <button id="game-pause" aria-label="Tạm dừng">${ICON.pause}<span class="lbl">Tạm dừng</span></button>
       <button id="game-sound" aria-pressed="${!S.game.muted}" aria-label="Âm thanh">${soundOn(!S.game.muted)}</button>
     </div>
-    <div class="game-field" id="game-field"><canvas id="game-canvas" aria-hidden="true"></canvas></div>
-    <p class="sr-only" aria-live="polite">${esc(said[0].toUpperCase() + said.slice(1))}</p>
+    <div class="game-field" id="game-field">
+      <canvas id="game-canvas" aria-hidden="true"></canvas>
+      <div class="game-cmd${idle ? ' idle' : ''}" id="game-cmd"${lead || idle ? '' : ' hidden'}${inert}>${bubble}</div>
+      <div class="game-context" id="game-context" role="group" aria-label="Nút lúc cần"${inert}>${context}</div>
+      <section class="game-board" id="game-board" aria-labelledby="game-qn"${r.q ? '' : ' hidden'}${inert}>${r.q ? boardHtml(m, r) : ''}</section>
+      <p class="game-flash${r.flash ? ` ${r.flash.kind}` : ''}" id="game-flash" aria-hidden="true"${r.flash ? '' : ' hidden'}>${r.flash ? esc(r.flash.text) : ''}</p>
+      <div class="game-paused" id="game-paused" role="dialog" aria-modal="true" aria-labelledby="game-paused-h"${r.paused ? '' : ' hidden'}>
+        <h2 id="game-paused-h">Đang tạm dừng</h2>
+        <p class="muted">Xe và thời gian đọc đứng yên tới khi bạn chạy tiếp.</p>
+        <div class="row"><button class="primary" id="game-resume">${ICON.play}Chạy tiếp</button><button id="game-stop">${ICON.close}Dừng chạy</button></div>
+      </div>
+    </div>
+    ${r.paused ? dashHtml(drive).replace('<div class="game-dash"', '<div inert class="game-dash"').replace('<div class="game-controls"', '<div inert class="game-controls"') : dashHtml(drive)}
   </section>`;
 }
 
+/** Where a fault came from: the command or situation it belongs to, Câu Đúng/Sai, or Trên đường. */
+function faultPlace(road, fault) {
+  if (fault.text === ROAD.THEORY_TEXT) return 'Câu Đúng/Sai';
+  const where = road.faults.find((f) => f.id === fault.id)?.in;
+  return [...road.commands, ...road.situations].find((e) => e.id === where)?.name ?? 'Trên đường';
+}
+/** Vì sao trừ điểm?: every fault of the drive with its verbatim text, the points or Đình chỉ, where and the metre, and the rule set it comes from. */
+function faultsHtml(drive) {
+  const items = drive.faults.map((f) => `<li class="game-fault${f.points === 'stop' ? ' stop' : ''}"><span class="game-fault-pts">${f.points === 'stop' ? 'Đình chỉ' : `−${f.points}`}</span><span class="game-fault-text">${esc(f.text)}</span><span class="muted small">${esc(faultPlace(drive.road, f))} · ở mét ${num(f.at)}</span></li>`).join('');
+  const source = drive.faults.some((f) => f.text !== ROAD.THEORY_TEXT) ? `<p class="muted small">Chữ của lỗi chép nguyên văn từ ${esc(drive.road.source)}; lỗi ghi <i>(luật trò chơi)</i> là của trò chơi.</p>` : '';
+  return `<section id="game-faults" aria-labelledby="h-faults"><h2 id="h-faults">Vì sao trừ điểm?</h2><ol class="game-faults">${items}</ol>${source}</section>`;
+}
+const HEADINGS = { passed: 'Đạt', failed: 'Trượt', stopped: 'Đình chỉ', critical: 'Hết lượt', quit: 'Đã dừng' };
+const REASONS = {
+  passed: (r) => `Điểm thi ${r.drive.score}/${r.drive.road.start}: đạt (từ ${r.drive.road.passMark}).`,
+  failed: (r) => `Điểm thi ${r.drive.score}/${r.drive.road.start}: trượt, dưới ${r.drive.road.passMark}.`,
+  stopped: (r) => `Đình chỉ: ${r.drive.faults.find((f) => f.points === 'stop').text}.`,
+  critical: (r) => `Sai câu điểm liệt (câu ${r.last}): ở bài thi thật là trượt.`,
+  quit: () => 'Bạn đã dừng chạy.',
+};
+
+/** The end screen (game-page.js `overHtml`): the heading and why, Điểm thi, the facts, Mở khóa, the buttons, Vì sao trừ điểm? and Vì sao sai?. */
 function gameOverHtml(m, map) {
   const r = S.run;
+  const daily = !map;
   const onMap = map && map.id !== 'pho-co';
-  const best = onMap ? S.game.maps[map.id]?.best ?? 0 : S.game.best;
-  const isNew = r.score > best;
+  const best = daily ? null : onMap ? S.game.maps[map.id]?.best ?? 0 : S.game.best;
+  const isNew = !daily && r.score > best;
+  const cleared = daily ? r.end !== 'quit' && r.answered === r.order : r.right >= map.target;
+  const heading = cleared ? (daily ? `Xong ${DAILY_QUESTIONS} câu` : 'Về đích!') : HEADINGS[r.end];
+  const cheers = daily ? r.answered === DAILY_QUESTIONS && r.right >= 16 : cleared;
   const maps = map ? mapsOf(m) : [];
-  const cleared = r.end === 'done' || Boolean(map?.target && r.right >= map.target);
   const next = map && r.right >= map.target ? maps[maps.findIndex((x) => x.id === map.id) + 1] : null;
   const nextMap = next && mapOpen(next) ? `<a class="btn primary" href="#/m/${m.id}/game/${next.id}">${ICON.play}Bản đồ tiếp: ${esc(next.name)}</a>` : '';
-  const daily = S.route.includes('/daily');
-  const heading = cleared ? (daily ? 'Xong 20 câu' : 'Về đích!') : r.end === 'stopped' ? 'Đã dừng' : 'Hết lượt';
-  const cheers = daily ? r.end === 'done' && r.right >= 16 : cleared;
-  const reason = { lives: 'Hết mũ bảo hiểm.', stopped: 'Bạn đã dừng chạy.', critical: `Sai câu điểm liệt (câu ${r.last}): ở bài thi thật là trượt.`, done: `Bạn đã đi hết ${r.total} câu${map && map.id !== 'pho-co' ? ` của ${map.name}` : ''}.` }[r.end];
+  const notes = [...r.notes, ...(onMap && cleared && !S.game.maps[map.id]?.cleared ? [`✓ Về đích ${map.name}`] : [])];
   const missed = r.missed.map(({ id, shown, said }) => {
     const q = qById(m, id);
     const chosen = said === 1 ? shown : null;
@@ -3120,67 +3930,81 @@ function gameOverHtml(m, map) {
     const judged = `<p class="game-judged">Bảng hiện đáp án ${shown}, bạn chọn <b>${GATES[said - 1].join(' ')}</b>.</p>`;
     return `<li class="panel game-miss"><div class="row"><span class="tag">Câu ${q.id}</span>${crit}</div>${questionHtml(m, q, '')}${judged}${optionsHtml(m, q, chosen, 'review')}${explainHtml(q)}<div class="row"><a class="btn" href="${esc(askGoogleUrl(m, q, chosen, chosen ? null : shown))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai câu ${q.id} (mở tab mới)">${ICON.spark}Hỏi Google</a></div></li>`;
   }).join('');
-  const record = daily || !(best || isNew) ? '' : `<div class="fact"><b class="${isNew ? 'game-record' : ''}">${isNew ? '✓ Kỷ lục mới' : num(best)}</b><span>${isNew ? (best ? `trước: ${num(best)}` : '') : 'Kỷ lục'}</span></div>`;
-  const confetti = cheers ? `<div class="game-confetti" aria-hidden="true">${Array.from({ length: 28 }, (_, i) => `<i style="left:${(i * 37) % 96}%;animation-delay:${((i * 13) % 10) / 10}s"></i>`).join('')}</div>` : '';
-  const opened = r.opened.length ? `<ul class="game-notes game-unlocked">${r.opened.map((name) => `<li>${ICON.spark}Mở khóa: <b>${esc(name)}</b></li>`).join('')}</ul><p class="game-garage"><a href="#/m/${m.id}/garage">${ICON.chev}Gara</a></p>` : '';
-  return `<section class="game game-over${cleared ? ' is-done' : ''}" aria-labelledby="game-h">${backRow(m)}${confetti}
+  const before = best ? `<span>trước: ${num(best)}</span>` : '';
+  const record = daily || !(best || isNew) ? '' : `<div class="fact"><b class="${isNew ? 'game-record' : ''}">${isNew ? '✓ Kỷ lục mới' : num(best)}</b>${isNew ? before : '<span>Kỷ lục</span>'}</div>`;
+  const confetti = cheers ? `<div class="game-confetti" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 6) * 0.15}s"></i>`).join('')}</div>` : '';
+  const opened = r.opened.length ? `<div class="game-unlocked"><ul class="game-notes">${r.opened.map((name) => `<li>${ICON.spark}<span>Mở khóa: <b>${esc(name)}</b></span></li>`).join('')}</ul><a href="#/m/${m.id}/garage">Gara${ICON.chev}</a></div>` : '';
+  const share = daily && r.share;
+  const again = daily && S.game.daily.date === S.today ? 'Chạy lại (không tính điểm)' : 'Chạy lại';
+  const weak = r.missed.some((x) => x.said === 1) ? `<a class="btn" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a>` : '';
+  const passed = r.drive.score >= r.drive.road.passMark && r.end !== 'stopped';
+  return `<section class="game game-over" aria-labelledby="game-h">${backRow(m)}${confetti}
     <h1 id="game-h" tabindex="-1">${heading}</h1>
-    <p class="game-reason">${reason}</p>
+    <p class="game-reason">${esc(REASONS[r.end](r))}</p>
+    <p class="muted small">Lượt chơi, không phải bài thi thật: trò chơi chỉ chấm những lỗi mô phỏng được.</p>
     <div class="facts game-facts">
-      <div class="fact"><b>${num(r.score)}</b><span>Điểm</span></div>${record}
-      ${daily ? `<div class="fact"><b>${r.right}/20</b><span>câu đúng</span></div>` : `<div class="fact"><b>Đúng ${r.right}/${r.answered}</b><span>câu</span></div>`}
+      <div class="fact"><b class="game-exam-end ${passed ? 'ok' : 'bad'}">${r.drive.score}/${r.drive.road.start}</b><span>Điểm thi</span></div>
+      <div class="fact"><b>${num(r.score)}</b><span>Điểm</span></div>
+      ${record}
+      <div class="fact"><b>${r.right}/${r.answered}</b><span>câu đúng</span></div>
       <div class="fact"><b>${r.bestStreak}</b><span>Chuỗi dài nhất</span></div>
     </div>
-    ${r.notes?.length ? `<ul class="game-notes">${r.notes.map((note) => `<li>${esc(note)}</li>`).join('')}</ul>` : ''}
+    ${notes.length ? `<ul class="game-notes">${notes.map((note) => `<li>${esc(note)}</li>`).join('')}</ul>` : ''}
     ${opened}
-    <div class="row">${daily && r.answered ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}${nextMap}<button class="${(daily && r.answered) || nextMap ? '' : 'primary'}" id="game-again">${ICON.refresh}${daily && S.game.daily.date === S.today ? 'Chạy lại (không tính điểm)' : 'Chạy lại'}</button>${r.missed.some((x) => x.said === 1) ? `<a class="btn" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a>` : ''}${daily ? `<button id="game-home">${ICON.back}Về thử thách</button>` : ''}</div>
+    <div class="row">${nextMap}${share ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}<button class="${share || nextMap ? '' : 'primary'}" id="game-again">${ICON.refresh}${again}</button>${weak}${daily ? `<button id="game-home">${ICON.back}Về thử thách</button>` : ''}</div>
+    ${r.drive.faults.length ? faultsHtml(r.drive) : ''}
     ${r.missed.length ? `<section id="game-missed" aria-labelledby="h-missed"><h2 id="h-missed">Vì sao sai?</h2><ol class="game-missed">${missed}</ol></section>` : ''}
   </section>`;
 }
 
-/** Thử thách hằng ngày `#/m/<id>/daily`. */
+/** Thử thách hằng ngày `#/m/<id>/daily`: the start screen of game-daily.js with the drive's intro, a still of the run, or the end screen. */
 function dailyView(m) {
   if (S.run) return S.run.over ? gameOverHtml(m) : gamePlayHtml(m, 'Thử thách hằng ngày');
   const d = S.game.daily;
   const done = d.date === S.today;
+  const switches = `${driveIntro(m)}${gameSwitches(false)}`;
   const streak = d.streak ? `<p class="daily-streak lit">${FLAME}<span><b>Chuỗi ${d.streak} ngày</b> liên tiếp${d.longest > d.streak ? ` (dài nhất từng có: ${d.longest} ngày)` : ''}</span></p>` : `<p class="daily-streak">${FLAME}<span>Chưa có chuỗi ngày nào. Chạy hôm nay để nhóm lửa.</span></p>`;
   const body = done
-    ? `<p class="daily-score"><b>${num(d.score)}</b> điểm · đúng ${d.right}/20</p>${streak}
-      <p class="muted">Hôm nay đã tính điểm rồi. Chạy lại thì cứ chạy, dê không chấm nữa; mai quay lại để giữ lửa.</p>${gameSwitches(false)}
+    ? `<p class="daily-score"><b>${num(d.score)}</b> điểm · đúng ${d.right}/${DAILY_QUESTIONS}</p>${streak}
+      <p class="muted">Hôm nay đã tính điểm rồi. Chạy lại thì cứ chạy, dê không chấm nữa; mai quay lại để giữ lửa.</p>${switches}
       <div class="row"><button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button><button id="daily-replay">${ICON.refresh}Chạy lại (không tính điểm)</button></div>`
-    : `${streak}<p class="muted">Lượt chạy đầu tiên trong ngày được tính điểm và giữ chuỗi, kể từ câu trả lời đầu tiên. Thử thách luôn chạy đủ 20 câu: không có mũ bảo hiểm, câu sai (cả câu điểm liệt) chỉ không được điểm. Đã trả lời câu đầu là ngày được tính, kể cả khi rời trang giữa chừng.</p>${gameSwitches(false)}
+    : `${streak}<p class="muted">Lượt chạy đầu tiên trong ngày được tính điểm và giữ chuỗi, kể từ câu trả lời đầu tiên. Thử thách luôn chạy đủ ${DAILY_QUESTIONS} câu và lái tới hết đường: lỗi và câu sai (cả câu điểm liệt) vẫn trừ Điểm thi nhưng không bao giờ hết lượt sớm. Đã trả lời câu đầu là ngày được tính, kể cả khi rời trang giữa chừng.</p>${switches}
       <div class="row"><button class="primary" id="daily-start">${ICON.play}Chạy thử thách hôm nay</button></div>`;
   return `<section class="game game-start" aria-labelledby="game-h">${backRow(m)}<h1 id="game-h" tabindex="-1">Thử thách hằng ngày · ${esc(m.short)}</h1>
-    <p class="muted">${fmtDate(S.today)} · 20 câu, ai ôn ${esc(m.short.replace(/^Hạng/, 'hạng'))} hôm nay cũng chạy đúng 20 câu này. Không ai được chép bài.</p>
+    <p class="muted">${fmtDate(S.today)} · ${DAILY_QUESTIONS} câu, ai ôn ${esc(m.short.replace(/^Hạng/, 'hạng'))} hôm nay cũng chạy đúng ${DAILY_QUESTIONS} câu này. Không ai được chép bài.</p>
     <section class="panel daily-card" aria-labelledby="h-daily"><h2 id="h-daily">${done ? 'Kết quả hôm nay' : 'Hôm nay chưa chạy'}</h2>${body}</section>${KEYS_HELP}</section>`;
 }
 
-/** Gara `#/m/<id>/garage`. */
+/** Gara `#/m/<id>/garage`: the class's vehicle type (game-garage.js): models and trails, or on a xe máy bikes, outfits and trails. */
 function garageView(m) {
   const stats = gameStats();
-  const look = S.game.look;
-  const fresh = new Set(freshIds(stats));
+  const type = vehicleType(m);
+  const items = GARA.catalogue(type);
+  const kinds = GARA.KINDS.filter((kind) => items.some((it) => it.kind === kind));
+  const look = lookOf(m);
+  const fresh = new Set(GARA.newlyUnlocked(stats, S.game.unlocks.seen, type));
   const facts = [[num(stats.totalRight), 'câu đúng trong trò chơi'], [num(stats.bestScore), 'kỷ lục Chạy Bằng Lái'], [stats.dailyStreak, 'ngày liền dài nhất ở Thử thách hằng ngày'], [stats.mapsCleared, 'bản đồ đã về đích']];
   const item = (it) => {
     const inUse = look[it.kind] === it.id;
-    const left = itemLeft(it, stats);
+    const left = GARA.remaining(it, stats);
     const view = it.kind === 'trail' ? 'top' : 'side';
-    const state = inUse ? '<p class="garage-state ok">✓ Đang dùng</p>' : left ? `<p class="garage-state">${ICON.lock}<span><b>Chưa mở.</b> ${UNLOCK_RULE[it.rule.stat](it.rule.at)}</span></p><p class="garage-progress"><progress value="${it.rule.at - left}" max="${it.rule.at}" aria-hidden="true"></progress><span>${num(it.rule.at - left)}/${num(it.rule.at)}</span></p>` : `<button class="garage-pick" data-garage="${it.id}">Chọn<span class="sr-only"> ${esc(it.name)}</span></button>`;
+    const state = inUse ? '<p class="garage-state ok">✓ Đang dùng</p>' : left ? `<p class="garage-state">${ICON.lock}<span><b>Chưa mở.</b> ${esc(GARA.ruleText(it))}</span></p><p class="garage-progress"><progress value="${it.rule.at - left}" max="${it.rule.at}" aria-hidden="true"></progress><span>${num(it.rule.at - left)}/${num(it.rule.at)}</span></p>` : `<button class="garage-pick" data-garage="${it.id}">Chọn<span class="sr-only"> ${esc(it.name)}</span></button>`;
     return `<li class="panel garage-item${left ? ' locked' : ''}${inUse ? ' current' : ''}"><div class="garage-shot garage-shot-${view}">${SPRITES.spriteHtml(view, { ...look, [it.kind]: it.id })}</div>
       <h3>${esc(it.name)}${fresh.has(it.id) ? ' <span class="tag new">Mới</span>' : ''}</h3>${state}</li>`;
   };
+  const intro = type === 'motorbike' ? 'Chọn xe, mũ và vệt đường cho dê.' : `Chọn mẫu ${VEHICLE_NAME[type]} và vệt đường cho dê: ${esc(m.short.replace(/^Hạng/, 'hạng'))} lái ${VEHICLE_NAME[type]}, nên ở đây là mẫu ${VEHICLE_NAME[type]}; trang phục chỉ dành cho dê lái xe máy.`;
   return `<p class="back-row"><a href="#/m/${m.id}/play">${ICON.back}Về trò chơi</a></p>
     <h1>Gara</h1>
-    <p class="muted">Chọn xe, mũ và vệt đường cho dê. Ôn càng nhiều, gara càng rộng; dê không đòi tiền xăng, chỉ đòi bạn trả lời đúng.</p>
+    <p class="muted">${intro} Ôn càng nhiều, gara càng rộng; dê không đòi tiền xăng, chỉ đòi bạn trả lời đúng.</p>
     <section class="panel garage-hero" aria-labelledby="garage-now">
       <div class="garage-stage">${SPRITES.spriteHtml('side', look, 'sprite-big')}${SPRITES.spriteHtml('top', look)}</div>
       <div class="garage-now"><h2 id="garage-now">Đang dùng</h2>
-        <ul class="garage-look">${Object.keys(KIND_NAME).map((kind) => `<li><span class="muted">${KIND_NAME[kind]}</span> <b>${esc(itemName(look[kind]))}</b></li>`).join('')}</ul>
-        <p class="muted small">Đã mở <b>${unlockedIds(stats).length}/${UNLOCKS.length}</b> món${fresh.size ? ` · ${fresh.size} món mới` : ''}</p>
+        <ul class="garage-look">${kinds.map((kind) => `<li><span class="muted">${KIND_NAME[kind]}</span> <b>${esc(GARA.itemOf(look[kind]).name)}</b></li>`).join('')}</ul>
+        <p class="muted small">Đã mở <b>${GARA.unlocked(stats, type).length}/${items.length}</b> món${fresh.size ? ` · ${fresh.size} món mới` : ''}</p>
         <div class="facts garage-facts">${facts.map(([v, l]) => `<div class="fact"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
       </div>
     </section>
-    ${Object.keys(KIND_NAME).map((kind) => `<h2 class="section-h" id="garage-${kind}">${KIND_NAME[kind]}</h2><ul class="garage-grid" aria-labelledby="garage-${kind}">${UNLOCKS.filter((it) => it.kind === kind).map(item).join('')}</ul>`).join('')}`;
+    ${kinds.map((kind) => `<h2 class="section-h" id="garage-${kind}">${KIND_NAME[kind]}</h2><ul class="garage-grid" aria-labelledby="garage-${kind}">${items.filter((it) => it.kind === kind).map(item).join('')}</ul>`).join('')}`;
 }
 
 function gameRoute(m, page, arg) {
@@ -3189,7 +4013,14 @@ function gameRoute(m, page, arg) {
 /** The run fills the window: no footer while a run is on screen. */
 const gameFitted = () => Boolean(S.run && !S.run.over);
 
-/** Paint every game canvas once: sprites, map previews, the start preview and the run. */
+/** The map's road and roadsides with LANE-wide lanes, plain (the drive draws its own crossings), as game-page.js `mapTheme`. */
+const mapTheme = (map, dark) => (g, scroll, w, h, t, { left, right, lanes }) => {
+  const road = { left: left - 2, right: right + 2, lanes };
+  MAP_ART.drawRoad(g, map, scroll, w, h, t, { road, dark, plain: true });
+  MAP_ART.drawRoadside(g, map, scroll, w, h, t, { road, dark, plain: true });
+};
+
+/** Paint every game canvas once: sprites, map previews, the start preview and one frame of the run (game-page.js `drawPreview` and `frame`). */
 function paintGame() {
   SPRITES.paintSprites(document);
   const dark = S.theme === 'dark';
@@ -3200,29 +4031,36 @@ function paintGame() {
   });
   const canvas = document.getElementById('game-canvas');
   if (!canvas || !canvas.clientWidth) return;
+  const m = mod(S.route.split('/')[2]);
+  const look = lookOf(m);
   const buffer = document.createElement('canvas');
   const size = RUN_ART.fitCanvas(canvas, buffer);
   const { w, h } = size;
-  const map = canvas.dataset.map ?? 'pho-co';
-  const theme = (g, scroll, ww, hh, t, { left, right, lanes }) => { const road = { left: left - 2, right: right + 2, lanes }; MAP_ART.drawRoad(g, map, scroll, ww, hh, t, { road, dark }); MAP_ART.drawRoadside(g, map, scroll, ww, hh, t, { road, dark }); };
-  const grid = SPRITES.riderGrid('top', S.game.look);
+  const grid = SPRITES.riderGrid('top', look);
   const rider = (g, x, y) => SPRITES.drawGrid(g, grid, Math.round(x - SPRITES.SIZE.top.w / 2), Math.round(y - SPRITES.SIZE.top.h / 3));
-  const item = (g, it, t) => MAP_ART.drawItem(g, map, it, t, { dark, still: true });
-  const scene = { scroll: 0, roadWidth: 3 * RUN_ART.LANE, lanes: 3, bikeX: w / 2, bikeY: Math.round(h * 0.6), gate: null, sparks: [], items: S.run ? [] : [{ kind: 'fuel', x: w / 2 + RUN_ART.LANE, y: Math.round(h * 0.3), alpha: 1 }], bonus: false, palette: RUN_ART.readPalette(document.querySelector('.game')), theme, item, rider };
-  const laneX = (lane, lanes, roadWidth) => (w - roadWidth) / 2 + ((lane + 0.5) * roadWidth) / lanes;
-  if (S.run && !S.run.over && !S.run.q) {
-    const bikeY = Math.round(h * 0.82);
-    const roadWidth = 3 * RUN_ART.LANE;
-    Object.assign(scene, { scroll: 51, bikeY, bikeX: laneX(S.run.lane, 3, roadWidth), items: S.run.items.map((it) => ({ kind: it.kind, x: laneX(it.lane, 3, roadWidth), y: bikeY - (bikeY - 20) * (1 - it.at), alpha: 1 })) });
-  }
-  if (S.run && !S.run.over && S.run.q) {
-    const lanes = 2;
-    const board = document.getElementById('game-board');
-    const bikeY = Math.round(h * 0.82);
-    const top = Math.min(bikeY - 40, ((board.offsetTop + board.offsetHeight) * size.ratio) / size.scale + 12);
-    const roadWidth = lanes * RUN_ART.LANE;
-    Object.assign(scene, { scroll: 37, roadWidth, lanes, bikeY, bikeX: laneX(S.run.lane, lanes, roadWidth), bonus: Boolean(S.run.finish), gate: S.run.finish ? { y: bikeY - 22, lanes, right: S.run.lane + 1, chosen: 0, finish: true } : { y: top + (bikeY - 14 - top) * (1 - S.run.read), lanes, right: 0, chosen: 0 } });
-    if (S.run.finish) scene.sparks = Array.from({ length: 30 }, (_, i) => ({ x: Math.round(Math.cos(i * 0.21) * 14), y: Math.round(Math.sin(i * 0.21) * 10) - 6, life: 1 + (i % 2) }));
+  const map = canvas.dataset.map ?? S.route.split('/')[4] ?? 'pho-co';
+  const scene = { scroll: 0, roadWidth: 3 * RUN_ART.LANE, lanes: 3, bikeX: w / 2 + RUN_ART.LANE, bikeY: Math.round(h * 0.6), gate: null, sparks: [], bonus: false, palette: RUN_ART.readPalette(document.querySelector('.game')), theme: mapTheme(map, dark), rider };
+  const r = S.run;
+  if (r && !r.over) {
+    const { drive } = r;
+    const carY = Math.round(h * 0.78);
+    const bikeX = (w - 3 * RUN_ART.LANE) / 2 + (drive.lane + 0.5) * RUN_ART.LANE;
+    const scenery = DRIVE.sceneryOf(drive, r.past, new Map());
+    const road = (g, { left, right, lanes }, t) => ROAD_ART.drawDrive(g, { w, h, left, right, lanes, carY, distance: drive.distance, still: true, events: scenery, triangles: r.triangles }, t);
+    const lights = (g, x, y, t) => {
+      const body = SPRITES.bodyOf(look.bike);
+      const top = Math.round(y - SPRITES.SIZE.top.h / 3);
+      ROAD_ART.drawCarLights(g, { x, top: top + body.top, bottom: top + body.bottom, half: body.half }, drive, t, true);
+    };
+    let gate = null;
+    if (r.q) {
+      const board = document.getElementById('game-board');
+      const top = Math.min(carY - 40, ((board.offsetTop + board.offsetHeight) * size.ratio) / size.scale + 12);
+      const truth = (r.shown ?? r.q.answer) === r.q.answer ? 1 : 2;
+      gate = r.finish ? { y: carY - 30, lanes: 2, right: truth, chosen: r.verdict.said, finish: true } : r.verdict ? { y: carY - 30, lanes: 2, right: truth, chosen: r.verdict.said } : { y: top + (carY - 24 - top) * (1 - r.read), lanes: 2, right: 0, chosen: 0 };
+    }
+    Object.assign(scene, { scroll: drive.distance * ROAD_ART.PX_PER_M, bikeX, bikeY: carY, gate, bonus: Boolean(r.finish), drive: road, lights });
+    if (r.finish) scene.sparks = Array.from({ length: 30 }, (_, i) => ({ x: Math.round(Math.cos(i * 0.21) * 14), y: Math.round(Math.sin(i * 0.21) * 10) - 6, life: 1 + (i % 2) }));
   }
   RUN_ART.drawScene(buffer.getContext('2d'), w, h, scene, 0);
   RUN_ART.present(canvas, buffer, size.scale, 0);
@@ -3234,15 +4072,18 @@ function gameClick(t) {
   const parts = S.route.split('/');
   if (!GAME_NAMES[parts[3]] && parts[3] !== 'play') return false;
   const m = mod(parts[2]);
+  const daily = parts[3] === 'daily';
   const show = (focus) => { custom(); render(); document.getElementById(focus)?.focus(); };
-  if (['game-start', 'game-again', 'daily-start', 'daily-replay'].includes(t.id)) { const daily = parts[3] === 'daily'; gameScenario(daily ? 'daily-board' : 'game-board'); show('game-qn'); announce(daily ? 'Bắt đầu chạy.' : 'Bắt đầu chạy. Còn 3 mũ bảo hiểm'); }
+  if (['game-start', 'game-again', 'daily-start', 'daily-replay'].includes(t.id)) { gameScenario(roadOf(selectedRule(m)).commands.length ? 'game-drive-start' : 'game-idle-a1', m.id); if (daily) S.run.daily = true; show('game-h'); announce(`Bắt đầu chạy. ${examLabel(S.run.drive)}. ${S.run.drive.active.length ? DRIVE.startWords(S.run.drive.active[0], '') : 'Xe đang đứng.'}`); }
   else if (t.id === 'game-to-maps') { const h = document.getElementById('game-maps-title'); h.tabIndex = -1; h.scrollIntoView({ block: 'start' }); h.focus({ preventScroll: true }); }
   else if (t.id === 'game-home') { S.run = null; show('game-h'); }
   else if (t.id === 'game-pause') { S.run.paused = true; show('game-resume'); announce('Đang tạm dừng'); }
-  else if (t.id === 'game-resume') { S.run.paused = false; show('game-qn'); announce('Chạy tiếp'); }
-  else if (t.id === 'game-stop' || t.dataset.option || t.id === 'game-go') { const stopped = t.id === 'game-stop'; gameScenario(parts[3] === 'daily' ? 'daily-over' : 'game-over'); if (stopped) S.run.end = 'stopped'; show('game-h'); }
+  else if (t.id === 'game-resume') { S.run.paused = false; show(S.run.q ? 'game-qn' : 'game-pause'); announce('Chạy tiếp'); }
+  else if (t.id === 'game-stop') { gameScenario(daily ? 'daily-over-empty' : 'game-over-quit', m.id); show('game-h'); }
+  else if (t.dataset.option || t.id === 'game-go') { gameScenario(daily ? 'daily-over' : 'game-over', m.id); show('game-h'); }
+  else if (t.dataset.act) { announce(t.getAttribute('aria-label') ?? t.textContent.trim()); }
   else if (t.id === 'game-sound') { S.game.muted = !S.game.muted; show('game-sound'); announce(S.game.muted ? 'Đã tắt tiếng' : 'Đã bật tiếng'); }
-  else if (t.dataset.garage) { const it = UNLOCKS.find((x) => x.id === t.dataset.garage); S.game.look[it.kind] = it.id; show('garage-now'); announce(`Đang dùng ${it.name}`); }
+  else if (t.dataset.garage) { const it = GARA.itemOf(t.dataset.garage); S.game.unlocks[it.kind] = it.id; show('garage-now'); announce(`Đang dùng ${it.name}`); }
   else return false;
   return true;
 }
@@ -3369,25 +4210,46 @@ const SCENARIOS = [
   ['me-restored', 'Cá nhân: vừa khôi phục'],
   ['me-bad-file', 'Cá nhân: tệp sao lưu sai'],
   ['me-game-only', 'Cá nhân: chỉ có dữ liệu trò chơi, vừa khôi phục'],
-  ['play-hub', 'Trò chơi: ba thẻ'],
-  ['game-start', 'Chạy Bằng Lái: màn hình bắt đầu'],
+  ['play-hub', 'Trò chơi: ba thẻ, hạng A1 (xe máy)'],
+  ['play-hub-b', 'Trò chơi: ba thẻ, hạng B (ô tô con)'],
+  ['game-start', 'Chạy Bằng Lái: bắt đầu, hạng B (ô tô con, Hộp số)'],
+  ['game-start-a1', 'Chạy Bằng Lái: bắt đầu, hạng A1 (xe máy, đường của trò chơi)'],
   ['game-map-pick', 'Chạy Bằng Lái: bản đồ đang khóa, chọn bản đồ'],
-  ['game-board', 'Chạy Bằng Lái: câu biển báo trên đường'],
+  ['game-drive-start', 'Chạy Bằng Lái: lệnh Xuất phát, mẹo lần đầu, Thắt dây, Phanh tay'],
+  ['game-drive-gear', 'Chạy Bằng Lái: lệnh Tăng số'],
+  ['game-light', 'Chạy Bằng Lái: đèn đỏ, vạch dừng'],
+  ['game-pedestrian', 'Chạy Bằng Lái: người đi bộ qua vạch'],
+  ['game-minor', 'Chạy Bằng Lái: từ đường nhánh ra đường chính (Luật mới)'],
+  ['game-oncoming', 'Chạy Bằng Lái: xe đi ngược chiều'],
+  ['game-idle-a1', 'Chạy Bằng Lái: xe đang đứng, hạng A1 (xe máy)'],
+  ['game-oncoming-a1', 'Chạy Bằng Lái: xe đi ngược chiều, hạng A1 (xe máy)'],
+  ['game-overtake', 'Chạy Bằng Lái: vượt xe, Còi, Pha, Sang làn (Luật mới)'],
+  ['game-hazard', 'Chạy Bằng Lái: dừng khi nguy hiểm, Đèn khẩn cấp, Đặt biển cảnh báo (Luật mới)'],
+  ['game-hazard-placed', 'Chạy Bằng Lái: đã đặt biển cảnh báo sau xe (Luật mới)'],
+  ['game-end-cmd', 'Chạy Bằng Lái: lệnh Kết thúc'],
+  ['game-fault', 'Chạy Bằng Lái: vượt đèn đỏ, −10 Điểm thi'],
+  ['game-board', 'Chạy Bằng Lái: câu Đúng/Sai ở cổng, xe đứng chờ'],
   ['game-combo', 'Chạy Bằng Lái: đúng, chuỗi ×3 và lên mức'],
   ['game-board-long', 'Chạy Bằng Lái: câu dài nhất, nút Đúng/Sai vẫn thấy'],
   ['game-board-fix', 'Chạy Bằng Lái: chọn Đúng cho đáp án sai, hiện đáp án đúng'],
-  ['game-road', 'Chạy Bằng Lái: ổ gà và can xăng giữa hai câu'],
   ['game-finish', 'Chạy Bằng Lái: vạch đích, đường thưởng'],
   ['game-paused', 'Chạy Bằng Lái: tạm dừng'],
-  ['game-over', 'Chạy Bằng Lái: hết lượt, Vì sao sai?, mở khóa'],
-  ['game-over-critical', 'Chạy Bằng Lái: sai câu điểm liệt'],
-  ['game-over-done', 'Chạy Bằng Lái: về đích bản đồ, Bản đồ tiếp'],
+  ['game-over-pass', 'Chạy Bằng Lái: Đạt, Vì sao trừ điểm?'],
+  ['game-over', 'Chạy Bằng Lái: Trượt, Vì sao trừ điểm?, Vì sao sai?, mở khóa'],
+  ['game-over-stopped', 'Chạy Bằng Lái: Đình chỉ, vượt đèn đỏ (Luật mới)'],
+  ['game-over-critical', 'Chạy Bằng Lái: Hết lượt, sai câu điểm liệt'],
+  ['game-over-quit', 'Chạy Bằng Lái: Đã dừng'],
+  ['game-over-done', 'Chạy Bằng Lái: Về đích! bản đồ, Bản đồ tiếp'],
   ['daily-new', 'Thử thách hằng ngày: hôm nay chưa chạy'],
   ['daily-done', 'Thử thách hằng ngày: đã tính điểm hôm nay'],
-  ['daily-over', 'Thử thách hằng ngày: hết lượt tính điểm'],
-  ['daily-board', 'Thử thách hằng ngày: đang chạy, không có mũ'],
+  ['daily-board', 'Thử thách hằng ngày: đang chạy, câu ở cổng'],
+  ['daily-over', 'Thử thách hằng ngày: xong 20 câu, Điểm thi'],
   ['daily-over-empty', 'Thử thách hằng ngày: dừng khi chưa trả lời câu nào'],
-  ['garage', 'Gara'],
+  ['garage', 'Gara: hạng B (ô tô con)'],
+  ['garage-c', 'Gara: hạng C (xe tải)'],
+  ['garage-d', 'Gara: hạng D (xe khách)'],
+  ['garage-ce', 'Gara: hạng CE (xe kéo rơ moóc)'],
+  ['garage-a1', 'Gara: hạng A1 (xe máy, trang phục)'],
 ];
 const ICON = {
   book: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/><path d="M8 7h8"/></svg>',
