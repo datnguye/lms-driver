@@ -1,0 +1,10 @@
+.exam-back { display: none; }
+.more-below { position: sticky; bottom: 6px; display: flex; margin: 8px auto 0; width: max-content; max-width: 100%; gap: 6px; border-radius: 999px; background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-accent); box-shadow: 0 2px 8px rgb(0 0 0 / .35); animation: nudge 1.2s ease-in-out infinite alternate; }
+.more-below[hidden] { display: none; }
+@media (max-width: 520px), (max-height: 500px) {
+  .exam-back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+}
+@media (max-width: 520px), (max-height: 500px) {
+  .exam-back { display: block; line-height: 44px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+@keyframes nudge { to { transform: translateY(3px); } }

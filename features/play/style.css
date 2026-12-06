@@ -1,0 +1,5 @@
+.play-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; margin-top: 16px; }
+.play-head { display: flex; align-items: flex-end; gap: 12px; min-height: 40px; }
+.play-card .path-state { margin: 4px 0 0; }
+.play-art { background: linear-gradient(#cfe6f2 0 72%, #9c8a66 72% 100%); border-radius: 10px; }
+[data-theme="dark"] .play-art { background: linear-gradient(#3a4a58 0 72%, #5a4c38 72% 100%); }
