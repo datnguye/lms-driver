@@ -21,7 +21,7 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0015](0015-may-chu-tin.md) | Máy chủ tin nhỏ cho trang Tin tức (thu hẹp 0002) | Chấp nhận |
 | [0016](0016-bo-cau-goc.md) | Hạng dùng chung bộ câu gốc (thu hẹp 0003) | Chấp nhận |
 | [0017](0017-trang-cho-google.md) | Trang tĩnh cho Google lúc build (thu hẹp 0002, 0007, 0009) | Chấp nhận |
-| [0018](0018-dung-khong-mang.md) | Cài lên màn hình chính và dùng không cần mạng (thu hẹp 0002, 0009) | Chấp nhận |
+| [0018](0018-dung-khong-mang.md) | Cài lên màn hình chính và dùng không cần mạng (thu hẹp 0002, 0009) | Chấp nhận, thay một phần bởi 0027 |
 | [0019](0019-san-xe-mo-to.md) | Sân xe mô tô: sơ đồ tĩnh có mốc từng bước, không khẩu lệnh (thu hẹp 0012) | Chấp nhận, thay một phần bởi 0020 |
 | [0020](0020-xe-may-chay.md) | Xe máy chạy trên sân xe mô tô theo đường đi mẫu (thay một phần 0019) | Chấp nhận (thu hẹp của 0021 bỏ ở 0023) |
 | [0021](0021-game-chay-bang-lai.md) | Trò chơi là các trang canvas trong SPA, tự vẽ, nhạc tự soạn, không tài nguyên từ nơi khác | Chấp nhận, thay một phần bởi 0022, 0023 |
@@ -30,3 +30,4 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0024](0024-duong-truong-trong-tro-choi.md) | Đường trường trong trò chơi chấm bằng bảng lỗi nguyên văn của bộ luật, luật trò chơi ghi rõ | Chấp nhận |
 | [0025](0025-dap-an-gop-va-bang-phu.md) | Cổng Đúng/Sai bỏ đáp án gộp, bảng câu hỏi phủ vùng chơi trên điện thoại (thay một phần 0022) | Chấp nhận |
 | [0026](0026-link-mang-trang-thai.md) | Học chung, chơi chung bằng link mang trạng thái, không máy chủ | Chấp nhận |
+| [0027](0027-mo-ngay-tu-may.md) | Mở ngay từ bản lưu trong máy, dữ liệu làm mới phía sau (thay một phần 0018) | Chấp nhận |

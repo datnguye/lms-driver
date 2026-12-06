@@ -45,11 +45,18 @@ test('every page has its meta, canonical, relative assets, the logo home, the me
   }
 });
 
-test('a question page: picture, options in order with the right one marked, explanation, classes, critical classes, neighbours and links into the app', () => {
+test('a question page: picture, options in order unmarked, the answer and explanation behind Hiện đáp án, a preview without the answer, classes, critical classes, neighbours and links into the app', () => {
   const html = PAGES['cau-hoi/1/'];
   assert.match(html, /<h1 class="q-text">Câu 1\. Câu hỏi 1<\/h1>/);
   assert.ok(html.includes('src="../../hinh/a%20b.webp"') && html.includes('content="https://example.org/hinh/a%20b.webp"'));
-  assert.match(html, /<span class="key">1\.<\/span><span>Một<\/span><\/li><li class="option static right"><span class="key">2\.<\/span><span>Hai<\/span><span class="verdict">✓ Đáp án đúng<\/span>/);
+  assert.match(html, /<li class="option static"><span class="key">1\.<\/span><span>Một<\/span><\/li><li class="option static"><span class="key">2\.<\/span><span>Hai<\/span><\/li>/);
+  const hidden = html.slice(html.indexOf('<details class="answer-reveal">'), html.indexOf('</details>'));
+  assert.match(hidden, /<summary><svg[^]*<\/svg>Hiện đáp án và giải thích<\/summary>/);
+  assert.match(hidden, /<p class="option static right"><span class="key">2\.<\/span><span>Hai<\/span><span class="verdict">✓ Đáp án đúng<\/span><\/p>/);
+  assert.ok(hidden.includes('Đáp án: 2</b>') && hidden.includes('Vì &lt;luật&gt;'), 'the answer and the explanation are inside');
+  assert.ok(!html.replace(hidden, '').includes('✓ Đáp án đúng'), 'nowhere else');
+  assert.ok(html.includes('<meta property="og:description" content="Bạn chọn đáp án nào? Câu 1 trong bộ 600 câu sát hạch lái xe, có đáp án và giải thích.">'), 'the link preview keeps the answer back');
+  assert.ok(html.includes('href="../../#/m/b/q/1"'), 'Làm thử câu này');
   assert.match(html, /Đáp án: 2<\/b> <span class="tag crit">⚠ Câu điểm liệt/);
   assert.ok(html.includes('Vì &lt;luật&gt;') && html.includes('Nhớ &quot;hai&quot;') && html.includes('<b>Căn cứ:</b> Điều 9'));
   assert.match(html, /Có trong đề hạng: <a href="..\/..\/hang\/a1\/">A1<\/a>, <a href="..\/..\/hang\/b1\/">B1<\/a>, <a href="..\/..\/hang\/b\/">B<\/a>\./);

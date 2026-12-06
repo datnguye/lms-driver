@@ -16,9 +16,9 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Chương | `Chapter` | Một nhóm câu hỏi trong bộ, theo cách bộ chính thức chia. |
 | Bộ câu hỏi | `questions.json` | Mọi câu hỏi của module; với `b` là bộ 600 câu chính thức. |
 | Rủ bạn ôn cùng | `share-link`, `classLink()` | Gửi link trang hạng cho bạn qua bảng chia sẻ của máy (có Zalo), hay chép link. |
-| Học chung, chơi chung | `business/challenge.js`, `presentation/friend-page.js`, [0026](decisions/0026-link-mang-trang-thai.md) | Hỏi bạn câu này, Thi cùng đề, Đua cùng lượt và thách bạn ở Thử thách hằng ngày: mọi việc làm cùng bạn bè đi qua một link người học tự gửi, mang trạng thái cần để làm cùng; không máy chủ. |
-| Hỏi bạn câu này | `[data-ask-friend]`, `askFriendButton()`, `pageLink()` | Nút (icon, chữ *Hỏi bạn*) ở một câu: gửi link **Câu bạn gửi** của câu đó qua bảng chia sẻ của máy, hay chép link. |
-| Câu bạn gửi | `askView()`, `#/m/<id>/q/<câu>` | Trang bạn bè mở từ **Hỏi bạn câu này**: chọn đáp án trước rồi mới thấy đúng sai, giải thích và lời mời ôn tiếp. |
+| Học chung, chơi chung | `business/challenge.js`, `presentation/friend-page.js`, [0026](decisions/0026-link-mang-trang-thai.md) | Chép link câu, Thi cùng đề, Đua cùng lượt và thách bạn ở Thử thách hằng ngày: mọi việc làm cùng bạn bè đi qua một link người học tự gửi, mang trạng thái cần để làm cùng; không máy chủ. |
+| Chép link câu | `[data-ask-friend]`, `askFriendButton()`, `askLink()` | Nút (icon mắt xích, chữ *Chép link*) ở một câu: chép link trang cho Google của câu đó (đáp án sau **Hiện đáp án**), bộ câu không có trang đó thì link **Câu bạn gửi**. |
+| Câu bạn gửi | `askView()`, `#/m/<id>/q/<câu>` | Trang bạn bè mở từ **Chép link câu**: chọn đáp án trước rồi mới thấy đúng sai, giải thích và lời mời ôn tiếp. |
 | Thách bạn | `[data-challenge]`, `challengeDialog()` | Nút (icon cờ, chữ *Thách bạn*) ở **Kết quả**, màn hình hết lượt và **Thử thách hằng ngày**: mở hộp thoại gõ **tên**, rồi gửi link Thi cùng đề, Đua cùng lượt hay điểm thử thách hôm nay. |
 | Tên | `lms:nick`, `cleanNick()` | Tên người học tự gõ để bạn bè biết ai thách; không bắt buộc, tối đa 20 ký tự, chỉ lưu trong trình duyệt này, không vào bản sao lưu. |
 | Thi cùng đề | `duelQuery()`, `readDuel()`, `#/m/<id>/duel?…`, `Exam.rival` | Thi đúng đề (bộ luật, câu, thứ tự) của người thách; kết quả so điểm hai người. |
@@ -253,6 +253,7 @@ Từ đã rời bộ từ vựng. `check` giữ chúng khỏi `src/` và `docs/m
 
 | Thuật ngữ đã bỏ | Dùng thay |
 |---|---|
+| Hỏi bạn câu này | Chép link câu |
 | Hạng B số sàn | Hạng B (lý thuyết chung cho số sàn và số tự động) |
 | Thi sa hình tự động | Thẻ bài, Diễn tập |
 | Xem thi sa hình tự động | Diễn tập |

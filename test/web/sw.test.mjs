@@ -36,29 +36,60 @@ function worker({ version = 'v2', files = ['assets/style.css'], stores = {}, put
     if (!net.online) throw new TypeError('Failed to fetch');
     return { ok: !/missing|busy/.test(request.url), body: `net:${request.url}`, clone() { return this; } };
   };
-  const self = { location: new URL(SITE), addEventListener: (type, handler) => { handlers[type] = handler; } };
+  const self = { location: new URL(SITE), addEventListener: (type, handler) => { handlers[type] = handler; }, skipWaiting: async () => { net.took = true; }, clients: { claim: async () => { net.claimed = true; } } };
+  const behind = [];
   vm.runInNewContext(fill ? fillServiceWorker(SOURCE, { version, files, data: `${DATA}/user/data/main/` }) : SOURCE, { self, caches, fetch, URL, TypeError });
   const run = (type, event) => new Promise((resolve) => handlers[type]({ ...event, waitUntil: resolve }));
   const ask = (url, method = 'GET', mode = 'cors') => new Promise((resolve) => {
     let answered = false;
     if (!handlers.fetch) { resolve(null); return; }
-    handlers.fetch({ request: { url, method, mode }, respondWith: (promise) => { answered = true; resolve(promise); } });
+    handlers.fetch({ request: { url, method, mode }, respondWith: (promise) => { answered = true; resolve(promise); }, waitUntil: (promise) => behind.push(promise) });
     if (!answered) resolve(null);
   });
-  return { storage, net, run, ask, handlers };
+  return { storage, net, run, ask, handlers, settled: () => Promise.all(behind) };
 }
 
-test('install keeps the app files and the root under the release version; activate drops older versions', async () => {
+test('install keeps the app files and the root under the release version and takes over at once; activate drops older versions and claims the open pages', async () => {
   const sw = worker({ stores: { 'lms-v1': [[`${SITE}/old.js`, { ok: true }]] } });
   await sw.run('install', {});
   assert.deepEqual([...sw.storage.get('lms-v2').keys()], [`${SITE}/`, `${SITE}/assets/style.css`]);
+  assert.equal(sw.net.took, true);
   await sw.run('activate', {});
   assert.deepEqual([...sw.storage.keys()], ['lms-v2']);
+  assert.equal(sw.net.claimed, true);
 });
 
-test('pages, code and data JSON come from the network first and are kept; offline they come from the store', async () => {
+test('the release files open from the store without the network, whatever the query', async () => {
   const sw = worker();
-  for (const url of [`${SITE}/presentation/app.js`, `${DATA}/user/data/main/b/questions.json`]) {
+  await sw.run('install', {});
+  for (const url of [`${SITE}/`, `${SITE}/assets/style.css?v=3`]) assert.equal((await sw.ask(url, 'GET', url.endsWith('/') ? 'navigate' : 'cors')).ok, true, url);
+  assert.deepEqual(sw.net.calls, []);
+});
+
+test('data JSON opens from the kept copy at once and is refreshed behind it for the next load; the first time and with nothing kept it comes from the network', async () => {
+  const sw = worker();
+  const url = `${DATA}/user/data/main/b/questions.json`;
+  assert.equal((await sw.ask(url)).body, `net:${url}`, 'first time: the network');
+  await sw.settled();
+  sw.storage.get('lms-v2').set(url, { ok: true, body: 'kept' });
+  assert.equal((await sw.ask(url)).body, 'kept', 'then the kept copy at once');
+  await sw.settled();
+  assert.equal(sw.storage.get('lms-v2').get(url).body, `net:${url}`, 'refreshed for the next load');
+  assert.equal(sw.net.calls.filter((call) => call === url).length, 2);
+  sw.net.online = false;
+  assert.equal((await sw.ask(url)).body, `net:${url}`, 'offline: the kept copy');
+  await sw.settled();
+});
+
+test('a failed refresh behind the kept copy is not hidden unless it is the network being away', async () => {
+  const sw = worker({ stores: { 'lms-v2': [[`${DATA}/user/data/main/b/module.json`, { ok: true, body: 'kept' }]] }, putError: new RangeError('bug') });
+  assert.equal((await sw.ask(`${DATA}/user/data/main/b/module.json`)).body, 'kept');
+  await assert.rejects(sw.settled(), RangeError);
+});
+
+test('other pages and code of the site come from the network first and are kept; offline they come from the store', async () => {
+  const sw = worker();
+  for (const url of [`${SITE}/presentation/app.js`, `${SITE}/cau-hoi/12/`]) {
     assert.equal((await sw.ask(url)).body, `net:${url}`);
     sw.net.online = false;
     assert.equal((await sw.ask(`${url}?v=2`)).body, `net:${url}`, 'offline: the kept copy, whatever the query');
@@ -69,6 +100,7 @@ test('pages, code and data JSON come from the network first and are kept; offlin
 test('code and data JSON skip the HTTP cache so every file is the same release; a page navigation is fetched as it is', async () => {
   const sw = worker();
   for (const url of [`${SITE}/presentation/app.js`, `${DATA}/user/data/main/b/questions.json`]) await sw.ask(url);
+  await sw.settled();
   await sw.ask(`${SITE}/`, 'GET', 'navigate');
   assert.deepEqual(sw.net.modes, ['no-cache', 'no-cache', undefined]);
 });

@@ -42,11 +42,11 @@ export const ICON = {
   upload: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg>',
   lock: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
   sound: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
-  ask: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h16v11.5h-8.5L6.5 20v-4H4z"/><path d="M9.8 8.6a2.3 2.3 0 1 1 3.1 2.1c-.6.3-.9.7-.9 1.3M12 13.9v.2"/></svg>',
+  link: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.3 1.3"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.3-1.3"/></svg>',
   flag: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 21V3.5M6.5 4H19l-2.5 4.25L19 12.5H6.5"/></svg>',
 };
-/** Hỏi bạn câu này: the button at the end of a question's tag row. */
-export const askFriendButton = (id) => `<button class="btn-sm ask-friend" data-ask-friend="${id}" aria-label="Hỏi bạn câu ${id}">${ICON.ask}<span class="ask-lbl">Hỏi bạn</span></button>`;
+/** Chép link câu: the button at the end of a question's tag row. */
+export const askFriendButton = (id) => `<button class="btn-sm ask-friend" data-ask-friend="${id}" aria-label="Chép link câu ${id}">${ICON.link}<span class="ask-lbl">Chép link</span></button>`;
 const CHALLENGE_NAMES = { duel: 'thi cùng đề', race: 'đua cùng lượt', daily: 'so điểm thử thách hôm nay' };
 /** Thách bạn: opens the dialog for a `kind` of challenge (duel, race, daily) whose link query, without the name, is `query`. */
 export const challengeButton = (kind, query, primary = false) => `<button class="${primary ? 'primary ' : ''}challenge" data-challenge="${kind}" data-query="${esc(query)}" aria-label="Thách bạn ${CHALLENGE_NAMES[kind]}">${ICON.flag}Thách bạn</button>`;

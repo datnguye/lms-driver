@@ -592,7 +592,7 @@ export function privacyView(ctx) {
   return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
     <p><b>Tiến độ, đáp án, lịch sử thi và điểm sa hình</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Code của trang không gửi chúng đi đâu, trừ câu bạn bấm <b>Hỏi Google</b>.</p>
     <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
-    <p><b>Hỏi bạn câu này</b> và <b>Thách bạn</b>: link chỉ rời máy khi bạn tự gửi, và chỉ mang số câu, đề hay lượt chạy, điểm và tên bạn tự gõ (tên chỉ lưu trong trình duyệt này); không có tiến độ hay đáp án bạn đã chọn. Mở link bạn bè gửi thì trang không gửi gì đi.</p>
+    <p><b>Chép link câu</b> và <b>Thách bạn</b>: link chỉ rời máy khi bạn tự gửi, và chỉ mang số câu, đề hay lượt chạy, điểm và tên bạn tự gõ (tên chỉ lưu trong trình duyệt này); không có tiến độ hay đáp án bạn đã chọn. Mở link bạn bè gửi thì trang không gửi gì đi.</p>
     <p><b>Bản sao lưu</b> cũng vậy: tạo và đọc trong trình duyệt, chỉ rời máy khi bạn tự gửi tệp.</p>
     ${ctx.catalog.news ? '<p><b>Tin tức</b>: trang lấy tin qua máy chủ tin của trang; ảnh nhỏ tải thẳng từ báo gốc nên báo thấy địa chỉ IP của bạn, như khi bạn mở báo.</p>\n    ' : ''}<p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
     ${ctx.catalog.feedback ? '<p><b>Báo lỗi câu hỏi</b>: mở Google Form của chủ trang, hạng và số câu nằm trong link nên Google thấy ngay khi mở (không có đáp án bạn chọn). <b>Góp ý</b> mở form trống. Google nhận thêm những gì bạn tự gõ.</p>' : ''}

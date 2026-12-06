@@ -2,7 +2,6 @@
 /** Screenshot every mockup view and list layout, console and accessibility problems, then walk the journeys; also build the site and shoot sample pages for Google.
  *  Run: npm run shots [-- --only <view>] [-- --no-axe] */
 import { AxeBuilder } from '@axe-core/playwright';
-import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -10,6 +9,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { JOURNEYS, VIEWS } from './mockup-routes.mjs';
+import { launchQuiet } from '../../../test/e2e/quiet.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const MOCKUP = pathToFileURL(path.join(ROOT, 'docs/mockup/lms.html')).href;
@@ -139,8 +139,8 @@ async function walk(page, [name, scenario, route, steps], problems) {
 const { values } = parseArgs({ options: { only: { type: 'string' }, 'no-axe': { type: 'boolean' } } });
 fs.mkdirSync(OUT, { recursive: true });
 const problems = [];
-const browser = await chromium.launch();
-const gpuBrowser = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blocklist'] });
+const browser = await launchQuiet();
+const gpuBrowser = await launchQuiet(['--enable-gpu', '--ignore-gpu-blocklist']);
 const watch = (page) => { page.on('console', (message) => { if (message.type() === 'error') problems.push(`console: ${message.text()}`); }); page.on('pageerror', (error) => problems.push(`page error: ${error.message}`)); return page; };
 const page = watch(await (await browser.newContext()).newPage());
 const gpu = watch(await (await gpuBrowser.newContext()).newPage());

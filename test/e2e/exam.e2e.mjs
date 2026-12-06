@@ -1,9 +1,9 @@
-import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
+import { launchQuiet } from './quiet.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const PORT = process.env.E2E_PORT ?? '4399';
@@ -18,7 +18,7 @@ let browser;
 before(async () => {
   server = spawn(process.execPath, [path.join(ROOT, 'docs/mockup/tools/serve.mjs'), '--port', PORT, '--data', DATA], { stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((resolve) => server.stdout.once('data', resolve));
-  browser = await chromium.launch();
+  browser = await launchQuiet();
 });
 
 after(async () => {
@@ -394,6 +394,8 @@ test('Đến câu: the Câu i/n pill opens a box to type a number of the bank or
   await visit(page, '#/m/b/study/1', '.study-list');
   const ids = await page.locator('.study-list > li').evaluateAll((all) => all.map((li) => Number(li.dataset.q)));
   const near = async (id) => {
+    await page.waitForFunction(() => [...document.querySelectorAll('.study-list img')].every((img) => img.complete));
+    await page.evaluate(() => new Promise(requestAnimationFrame));
     const li = await page.locator(`#sq-${id}`).boundingBox();
     const bar = await page.locator('.study-head').boundingBox();
     return Math.abs(li.y - (bar.y + bar.height)) <= 8;

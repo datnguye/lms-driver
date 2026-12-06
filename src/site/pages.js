@@ -27,7 +27,7 @@ const cut = (text, n) => (text.length > n ? `${text.slice(0, n - 1).trimEnd()}�
 const bankNo = (q) => q.source600 ?? q.id;
 
 /** One page: `path` is the folder (`cau-hoi/12/`), links inside are relative so the site runs from any base. */
-function page({ path, site, logo, news, title, description, crumbs, body, image }) {
+function page({ path, site, logo, news, title, description, preview = description, crumbs, body, image }) {
   const up = '../'.repeat(path.split('/').filter(Boolean).length);
   const url = `https://${site}/${path}`;
   const here = crumbs.at(-1);
@@ -42,7 +42,7 @@ function page({ path, site, logo, news, title, description, crumbs, body, image 
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(description)}">
+<meta property="og:description" content="${esc(preview)}">
 <meta property="og:url" content="${url}">
 <meta property="og:image" content="${image ? `https://${site}/hinh/${encodeURIComponent(image)}` : `https://${site}/${PREVIEW}`}">
 ${appLinks(up)}
@@ -80,12 +80,17 @@ function questionPage(ctx, q, i) {
       path: `cau-hoi/${esc(q.id)}/`, site, logo, news, image: q.image,
       title: `Câu ${q.id}: ${cut(q.text, 70)} | Đáp án 600 câu sát hạch lái xe`,
       description: cut(`Đáp án câu ${q.id}: ${right}${q.explain ? ` ${q.explain.why}` : ''}`, 160),
+      preview: `Bạn chọn đáp án nào? Câu ${q.id} trong bộ 600 câu sát hạch lái xe, có đáp án và giải thích.`,
       crumbs: [['Bộ 600 câu', 'cau-hoi/'], [`Chương ${q.chapter}`, `cau-hoi/chuong-${esc(q.chapter)}/`], [`Câu ${q.id}`]],
       body: (up) => `<h1 class="q-text">Câu ${esc(q.id)}. ${esc(q.text)}</h1>
 ${q.image ? `<img class="q-img" src="${up}hinh/${encodeURIComponent(q.image)}" alt="Hình minh họa cho câu ${esc(q.id)}">` : ''}
-<ol class="options">${q.options.map((text, n) => `<li class="option static${n + 1 === q.answer ? ' right' : ''}"><span class="key">${n + 1}.</span><span>${esc(text)}</span>${n + 1 === q.answer ? '<span class="verdict">✓ Đáp án đúng</span>' : ''}</li>`).join('')}</ol>
+<ol class="options">${q.options.map((text, n) => `<li class="option static"><span class="key">${n + 1}.</span><span>${esc(text)}</span></li>`).join('')}</ol>
+<details class="answer-reveal"><summary>${ICON.eye}Hiện đáp án${q.explain ? ' và giải thích' : ''}</summary>
+<p class="option static right"><span class="key">${esc(q.answer)}.</span><span>${esc(right)}</span><span class="verdict">✓ Đáp án đúng</span></p>
 <p><b>Đáp án: ${esc(q.answer)}</b>${critical.length ? ` <span class="tag crit">⚠ Câu điểm liệt${esc(criticalUntil(bankRules))}</span>` : ''}</p>
 ${explain ?? ''}
+</details>
+<div class="row"><a class="btn primary" href="${up}#/m/${BANK}/q/${esc(q.id)}">${ICON.play}Làm thử câu này</a></div>
 <section class="panel" aria-labelledby="h-where"><h2 id="h-where">Câu này trong đề thi</h2>
 <p>Chương ${esc(q.chapter)}: <a href="${up}cau-hoi/chuong-${esc(q.chapter)}/">${esc(chapter.name)}</a>.</p>
 <p>Có trong đề hạng: ${has.map((h) => link(up, h)).join(', ')}.</p>

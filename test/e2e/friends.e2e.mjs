@@ -1,5 +1,4 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -7,6 +6,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { packIds } from '../../src/web/business/challenge.js';
 import { boardTruth, course, freeze, judgeGate, obey } from './drive.mjs';
+import { launchQuiet } from './quiet.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const PORT = String(Number(process.env.E2E_PORT ?? 4399) + 5);
@@ -22,7 +22,7 @@ let browser;
 before(async () => {
   server = spawn(process.execPath, [path.join(ROOT, 'docs/mockup/tools/serve.mjs'), '--port', PORT, '--data', DATA], { stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((resolve) => server.stdout.once('data', resolve));
-  browser = await chromium.launch();
+  browser = await launchQuiet();
 });
 
 after(async () => {
@@ -58,18 +58,18 @@ const done = async (...pages) => {
 };
 
 for (const size of WIDTHS) {
-  test(`Hỏi bạn câu này at ${size[0]} px: the link is copied and said; the friend answers first, then sees the verdict, the explanation and the way on`, async () => {
+  test(`Chép link câu at ${size[0]} px: the link is copied and said; the friend answers first, then sees the verdict, the explanation and the way on`, async () => {
     const sender = await open('#/m/b/study/1', size);
     const button = sender.locator('[data-ask-friend="1"]');
-    assert.equal(await button.getAttribute('aria-label'), 'Hỏi bạn câu 1');
+    assert.equal(await button.getAttribute('aria-label'), 'Chép link câu 1');
     assert.ok((await button.boundingBox()).height >= 44, '44px target');
     await button.click();
     await sender.waitForSelector('#toast:not([hidden])');
     assert.equal(await sender.textContent('#toast'), 'Đã chép link, dán vào Zalo hay nhóm lớp để gửi.');
     const link = await copied(sender);
-    assert.equal(hashOf(link), '#/m/b/q/1');
+    assert.equal(new globalThis.URL(link).pathname, '/cau-hoi/1/', 'the question page for Google, its Làm thử câu này opens Câu bạn gửi');
 
-    const friend = await open(hashOf(link), size);
+    const friend = await open('#/m/b/q/1', size);
     const q = QUESTIONS.find((x) => x.id === 1);
     assert.equal(await friend.textContent('h1'), 'Bạn chọn đáp án nào?');
     assert.equal(await friend.textContent('.q-text'), q.text, 'verbatim');
@@ -90,25 +90,36 @@ for (const size of WIDTHS) {
   });
 }
 
-test('the share sheet gets the words and the link; with neither share sheet nor clipboard, the link shows to copy by hand', async () => {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+test('a bank with no pages for Google (A1) copies Câu bạn gửi in the app', async () => {
+  const page = await open('#/m/a1/study/1', WIDTHS[0]);
+  const button = page.locator('[data-ask-friend]').first();
+  const id = await button.getAttribute('data-ask-friend');
+  await button.click();
+  await page.waitForSelector('#toast:not([hidden])');
+  assert.equal(hashOf(await copied(page)), `#/m/a1/q/${id}`);
+  await done(page);
+});
+
+test('Chép link copies even where a share sheet exists; with no clipboard, the link shows to copy by hand', async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
   await context.addInitScript('navigator.share = async (data) => { window.__shared = data; };');
   const page = await context.newPage();
   await page.goto(`${URL}#/m/b/learn/1`);
   await page.waitForSelector('.loading', { state: 'detached' });
   const button = page.locator('.q-tags [data-ask-friend]');
-  assert.ok((await button.boundingBox()).height >= 44, 'Hỏi bạn on Học từ đầu, 44px');
+  assert.ok((await button.boundingBox()).height >= 44, 'Chép link on Học từ đầu, 44px');
   const id = await button.getAttribute('data-ask-friend');
   await button.click();
-  const shared = await page.evaluate(() => window.__shared);
-  assert.deepEqual([shared.title, shared.text, hashOf(shared.url)], ['Ôn thi bằng lái', `Bạn chọn đáp án nào? Câu ${id} lý thuyết hạng B, bộ câu chính thức.`, `#/m/b/q/${id}`]);
+  await page.waitForSelector('#toast:not([hidden])');
+  assert.equal(new globalThis.URL(await copied(page)).pathname, `/cau-hoi/${id}/`);
+  assert.equal(await page.evaluate(() => window.__shared ?? null), null, 'no share sheet');
   await context.close();
 
   const bare = await open('#/m/b/learn/1', WIDTHS[0]);
   await bare.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new DOMException('no', 'NotAllowedError')); });
   await bare.click('.q-tags [data-ask-friend]');
   await bare.waitForSelector('#share-url');
-  assert.match(await bare.inputValue('#share-url'), /#\/m\/b\/q\/\d+$/);
+  assert.match(await bare.inputValue('#share-url'), /\/cau-hoi\/\d+\/$/);
   await done(bare);
 });
 

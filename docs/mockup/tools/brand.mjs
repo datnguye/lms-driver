@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /** Render the home-screen icons and the link preview picture from the goat logo into src/web/assets/brand/.
  *  Run: npm run brand */
-import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { launchQuiet } from '../../../test/e2e/quiet.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 const BRAND = path.join(ROOT, 'src/web/assets/brand');
@@ -38,7 +38,7 @@ const OUTPUTS = {
   'og.png': PREVIEW,
 };
 
-const browser = await chromium.launch();
+const browser = await launchQuiet();
 for (const [file, { size: [width, height], html }] of Object.entries(OUTPUTS)) {
   const page = await browser.newPage({ viewport: { width, height } });
   const pageFile = path.join(os.tmpdir(), `lms-brand-${file}.html`);

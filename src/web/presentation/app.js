@@ -23,7 +23,7 @@ import { garageView } from './game-garage.js';
 import { mapMissingHtml, startMapPreviews } from './game-map-pick.js';
 import { gameLive, gamePage, gameRunning, holdGame, mountGame, retheme, rewallGame, runnerSetup, unmountGame } from './game-page.js';
 import { dailyPicture, dailySummary } from './game-share.js';
-import { askView, challengeDialog, duelView, pageLink, raceMissing, raceSetup, shareText } from './friend-page.js';
+import { askLink, askView, challengeDialog, duelView, pageLink, raceMissing, raceSetup, shareText } from './friend-page.js';
 import { paintSprites } from './game-sprites.js';
 import { playHubView } from './play-hub.js';
 import { HISTORY_MORE, HISTORY_PAGE, clearDialog, consentBar, examView, flagLabel, header, hubView, jumpDialog, leaveDialog, navGrid, privacyView, resultView, reviewIndexes, reviewView, rulePick, siteFooter, studyPage, studyQuestions, studyView, submitDialog, theoryView, weakView, zoomDialog } from './views.js';
@@ -301,9 +301,19 @@ function submitJump(m) {
 }
 
 /** Scroll `li` to just under the sticky head, focus and mark it. */
-function showStudy(li) {
+/** Bring `li` to just under the sticky head. */
+function alignStudy(li) {
   li.scrollIntoView({ block: 'start' });
   scrollBy(0, li.getBoundingClientRect().top - document.querySelector('.study-head').getBoundingClientRect().bottom - 4);
+}
+
+/** Pictures above `li` still loading: they would push it down, so align again once they are in. */
+const picturesAbove = (li) => [...document.querySelectorAll('.study-list img')].filter((img) => !img.complete && li.compareDocumentPosition(img) & Node.DOCUMENT_POSITION_PRECEDING);
+
+function showStudy(li) {
+  alignStudy(li);
+  const loading = picturesAbove(li);
+  if (loading.length) Promise.allSettled(loading.map((img) => img.decode())).then(() => { if (document.activeElement === li) alignStudy(li); });
   li.tabIndex = -1;
   li.focus({ preventScroll: true });
   li.classList.remove('jumped');
@@ -655,6 +665,18 @@ async function installApp() {
 }
 
 /** Send a link: the phone's share sheet (Zalo is on it), else copy the link and `say` so, else show it to copy by hand. */
+/** Chép link: the link on the clipboard and said, or shown to copy by hand when the clipboard refuses. */
+async function copyLink(url, say) {
+  try {
+    await navigator.clipboard.writeText(url);
+    say('Đã chép link, dán vào Zalo hay nhóm lớp để gửi.');
+  } catch (error) {
+    if (!(error instanceof TypeError) && error.name !== 'NotAllowedError') throw error;
+    openDialog(linkDialog(url), 'share-url', 'share-link');
+    $('share-url').select();
+  }
+}
+
 async function sendLink(link, say) {
   if (navigator.share) {
     try {
@@ -665,14 +687,7 @@ async function sendLink(link, say) {
       if (!['NotAllowedError', 'DataError', 'TypeError'].includes(error.name)) throw error;
     }
   }
-  try {
-    await navigator.clipboard.writeText(link.url);
-    say('Đã chép link, dán vào Zalo hay nhóm lớp để gửi.');
-  } catch (error) {
-    if (!(error instanceof TypeError) && error.name !== 'NotAllowedError') throw error;
-    openDialog(linkDialog(link.url), 'share-url', 'share-link');
-    $('share-url').select();
-  }
+  await copyLink(link.url, say);
 }
 
 function shareFailed(error) {
@@ -787,7 +802,7 @@ function onClick(event) {
   else if (t.id === 'reveal-all') revealAll(m);
   else if (t.id === 'share-result') { const exam = progress.attempt(m, route()[3]); if (exam) sharePicture(shareSummary(m, exam, ctx.catalog.site)).then(({ file, html, focusId }) => { if ($('dlg').open || route()[2] !== 'h') return; ui.shareFile = file; openDialog(html, focusId, 'share'); }); }
   else if (t.id === 'share-link') sendLink(classLink(m, ctx.catalog.site), (text) => { $('share-status').textContent = text; });
-  else if (t.dataset.askFriend) sendLink({ title: 'Ôn thi bằng lái', text: shareText(m, 'ask', t.dataset.askFriend), url: pageLink(`m/${m.id}/q/${t.dataset.askFriend}`) }, toast);
+  else if (t.dataset.askFriend) copyLink(askLink(m, t.dataset.askFriend), toast);
   else if (t.dataset.asked) askPick(m, Number(t.dataset.asked), Number(t.dataset.n));
   else if (t.dataset.revealAsked) { ui.asked = { id: Number(t.dataset.revealAsked), chosen: null }; render(); $('h-ask-next').focus(); announce(`Đáp án đúng là ${questionOf(m, ui.asked.id).answer}`); }
   else if (t.dataset.challenge) openDialog(challengeDialog(m, t.dataset.challenge, t.dataset.query, progress.nick()), 'nick', 'challenge');

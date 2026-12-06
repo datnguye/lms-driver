@@ -1,6 +1,6 @@
 # 0018. Cài lên màn hình chính và dùng không cần mạng (thu hẹp 0002, 0009)
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Chấp nhận, thay một phần bởi [0027](0027-mo-ngay-tu-may.md)
 - Ngày: 2026-12-05
 
 ## Bối cảnh

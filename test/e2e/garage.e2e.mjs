@@ -1,8 +1,8 @@
-import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
+import { launchQuiet } from './quiet.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const PORT = String(Number(process.env.E2E_PORT ?? 4399) + 4);
@@ -16,7 +16,7 @@ let browser;
 before(async () => {
   server = spawn(process.execPath, [path.join(ROOT, 'docs/mockup/tools/serve.mjs'), '--port', PORT, '--data', DATA], { stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((resolve) => server.stdout.once('data', resolve));
-  browser = await chromium.launch();
+  browser = await launchQuiet();
 });
 
 after(async () => {

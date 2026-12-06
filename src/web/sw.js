@@ -1,4 +1,4 @@
-/* Keeps the app and its data on the device so it opens without a network (decision 0018). `npm run site` fills VERSION, FILES and DATA; unfilled (dev, or src/web served as is) it keeps nothing. */
+/* Keeps the app and its data on the device so it opens at once and without a network (decisions 0018, 0027). `npm run site` fills VERSION, FILES and DATA; unfilled (dev, or src/web served as is) it keeps nothing. */
 const VERSION = '__VERSION__';
 const FILES = /* FILES */[];
 const DATA = '__DATA__';
@@ -33,19 +33,33 @@ async function networkFirst(request) {
   return response.ok ? keep(request, response) : (await kept(request)) ?? response;
 }
 
-async function cacheFirst(request) {
-  return (await caches.match(request)) ?? keep(request, await fetch(request));
+/** Data JSON: the kept copy at once, refreshed from the network behind it for the next load; nothing kept yet, the network. */
+async function keptThenFresh(event, request) {
+  const copy = await caches.match(request);
+  const fresh = fetch(request, { cache: 'no-cache' }).then((response) => keep(request, response));
+  if (!copy) return fresh;
+  event.waitUntil(fresh.catch((error) => { if (!(error instanceof TypeError)) throw error; }));
+  return copy;
+}
+
+async function cacheFirst(request, options) {
+  return (await caches.match(request, options)) ?? keep(request, await fetch(request));
 }
 
 if (VERSION !== '__VERSION__') {
-  self.addEventListener('install', (event) => event.waitUntil(caches.open(STORE).then((store) => store.addAll(FILES))));
+  const RELEASE = new Set(FILES.map((file) => new URL(file, self.location).href));
 
-  self.addEventListener('activate', (event) => event.waitUntil(caches.keys().then((names) => Promise.all(names.filter((name) => name !== STORE).map((name) => caches.delete(name))))));
+  self.addEventListener('install', (event) => event.waitUntil(caches.open(STORE).then((store) => store.addAll(FILES)).then(() => self.skipWaiting())));
+
+  self.addEventListener('activate', (event) => event.waitUntil(caches.keys().then((names) => Promise.all(names.filter((name) => name !== STORE).map((name) => caches.delete(name)))).then(() => self.clients.claim())));
 
   self.addEventListener('fetch', (event) => {
     const { request } = event;
     const url = new URL(request.url);
     if (request.method !== 'GET' || ![self.location.origin, DATA].includes(url.origin)) return;
-    event.respondWith(MEDIA.test(url.pathname) ? cacheFirst(request) : networkFirst(request));
+    const release = RELEASE.has(url.origin + url.pathname);
+    if (release || MEDIA.test(url.pathname)) event.respondWith(cacheFirst(request, { ignoreSearch: release }));
+    else if (url.origin === DATA && url.pathname.endsWith('.json')) event.respondWith(keptThenFresh(event, request));
+    else event.respondWith(networkFirst(request));
   });
 }

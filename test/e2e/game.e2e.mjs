@@ -1,5 +1,4 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -8,6 +7,7 @@ import { after, before, test } from 'node:test';
 import { canGate, shownWrong } from '../../src/web/business/game-maps.js';
 import { gameStats, nextLocked, remaining, ruleText } from '../../src/web/business/game-unlocks.js';
 import { boardTruth, course, freeze, judgeGate, obey } from './drive.mjs';
+import { launchQuiet } from './quiet.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const PORT = String(Number(process.env.E2E_PORT ?? 4399) + 1);
@@ -27,7 +27,7 @@ let browser;
 before(async () => {
   server = spawn(process.execPath, [path.join(ROOT, 'docs/mockup/tools/serve.mjs'), '--port', PORT, '--data', DATA], { stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((resolve) => server.stdout.once('data', resolve));
-  browser = await chromium.launch();
+  browser = await launchQuiet();
 });
 
 after(async () => {

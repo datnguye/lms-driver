@@ -15,6 +15,12 @@ const classWord = (m) => m.short.replace(/^Hạng/, 'hạng');
 /** The address of a link in this page: the page's own location and the route. */
 export const pageLink = (route) => `${location.origin}${location.pathname}#/${route}`;
 
+/** The bank `npm run site` writes a page for Google for each question of (`site/pages.js` BANK). */
+const SITE_BANK = 'b';
+
+/** Chép link câu: the question's page for Google (the answer behind Hiện đáp án, a preview without it) when its bank has one, else Câu bạn gửi in the app. */
+export const askLink = (m, id) => ((m.bank ?? m.id) === SITE_BANK ? `${location.origin}${location.pathname}cau-hoi/${id}/` : pageLink(`m/${m.id}/q/${id}`));
+
 /** Câu bạn gửi `#/m/<id>/q/<question>`: the answer hidden until the friend picks one (then right or wrong) or presses Hiện đáp án; then the explanation and the way on. */
 export function askView(ctx, m, arg) {
   const q = /^\d+$/.test(arg ?? '') ? questionOf(m, Number(arg)) : null;
@@ -79,7 +85,6 @@ export function challengeDialog(m, kind, query, nick) {
 
 /** The words sent with a link (`navigator.share` text). */
 export function shareText(m, kind, query, nick) {
-  if (kind === 'ask') return `Bạn chọn đáp án nào? Câu ${query} lý thuyết ${classWord(m)}, bộ câu chính thức.`;
   if (kind === 'duel') {
     const duel = readDuel(m, query);
     return `${nick || 'Mình'} được ${duel.rival.score}/${duel.ids.length} câu đề thi thử lý thuyết ${classWord(m)}. Bạn thi cùng đề này xem ai hơn?`;

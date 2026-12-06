@@ -671,3 +671,10 @@ a.stat-tile:hover { border-color: var(--accent); }
   #reveal-all { min-width: 44px; padding-inline: 10px; }
   #reveal-all .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+.answer-reveal { margin: 12px 0; }
+.answer-reveal > summary { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel-2); font-weight: 700; cursor: pointer; list-style: none; }
+.answer-reveal > summary::-webkit-details-marker { display: none; }
+.answer-reveal[open] > summary { margin-bottom: 12px; }
+.answer-reveal .option.right { margin: 0 0 8px; }
+.loading { opacity: 0; animation: loading-in .2s ease-out .4s forwards; }
+@keyframes loading-in { to { opacity: 1; } }
