@@ -1,6 +1,6 @@
 # 0008. Phủ 100% hàm thuần, trang đo bằng hành trình E2E
 
-- Trạng thái: Chấp nhận (thu hẹp 0001)
+- Trạng thái: Chấp nhận (thu hẹp 0001); đường dẫn theo [0028](0028-lat-tinh-nang.md): nghiệp vụ là `core/business/` và `features/*/business/`, dữ liệu là `core/data/`, trình bày là phần còn lại của `src/web/`
 - Ngày: 2026-12-01
 
 ## Bối cảnh

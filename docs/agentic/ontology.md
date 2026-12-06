@@ -115,7 +115,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Chuông | `chime` | Hai nốt *tính tong*: bánh trước qua vạch vàng vào bài, 5 m sau vạch xuất phát, biển tăng số bài 10. |
 | Tiếng tút | `tut` | Dừng hay ghép xe được chấp nhận; hết tình huống nguy hiểm. |
 | Còi hú | `siren` | Báo tình huống nguy hiểm; kêu 5 giây. |
-| Khẩu lệnh máy chấm (danh sách) | `voiceList()`, `[data-play]` | Khung **Nghe khẩu lệnh máy chấm** trên trang Sa hình để nghe thử mọi câu và tiếng của máy. |
+| Khẩu lệnh máy chấm (danh sách) | `voiceCard()` (`features/sim/sim-page.js`), `[data-play]` | Khung **Nghe khẩu lệnh máy chấm** trên trang Sa hình để nghe thử mọi câu và tiếng của máy. |
 | Côn | `clutch` (0–1) | Bàn đạp côn số sàn có độ sâu; **Nửa côn** là vùng xe bắt đầu bò. |
 | Nửa côn | `clutch` ≈ 0,2–0,75 | Vùng côn bắt dần, nhả qua đó từ từ thì xe bò không chết máy. |
 | Bó vỉa | (ngay ngoài vạch giới hạn của `Course.route` và quanh `Exercise.bays`, `Exercise.pockets`) | Mép đường cao sơn đỏ trắng; bánh xe vượt qua là *Lên vỉa hè* (đình chỉ). |

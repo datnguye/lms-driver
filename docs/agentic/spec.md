@@ -43,7 +43,7 @@ src/web/
   core/business/                exam.js progress.js catalog.js classes.js consent.js ask.js random.js services.js: luật thi, tiến độ, hạng bằng, lựa chọn quảng cáo; không DOM
   core/data/                    repository.js storage.js load-error.js: fetch, Web Storage; không luật
   features/index.js             danh sách tính năng: một import và một mục mỗi tính năng; thứ tự là thứ tự CSS và thứ tự nhận sự kiện
-  features/<tính năng>/         index.js (đường dẫn, đầu trang, trang, sự kiện, trạng thái trang), HTML của trang, business/ (luật riêng, hàm thuần), style.css
+  features/<tính năng>/         index.js (đường dẫn, đầu trang, trang, sự kiện, trạng thái trang), HTML của trang, business/ (luật riêng, hàm thuần) và style.css khi cần
     catalog/                    Danh mục: thẻ hạng bằng, tìm kiếm, ghim
     hub/                        Trang module, Nên làm tiếp, hướng dẫn, Bộ luật thi
     theory/                     Lý thuyết, Lịch sử thi
@@ -60,7 +60,7 @@ src/web/
     game/                       Chạy Bằng Lái (cả bản đồ, Đua cùng lượt và Thử thách hằng ngày): game-page.js màn hình bắt đầu, vùng chơi (canvas pixel art, bong bóng lệnh, bảng câu hỏi HTML), bảng đồng hồ, thanh điều khiển, phím, vuốt, tạm dừng, màn hình hết lượt với Vì sao trừ điểm?; game-drive.js lượt lái trên trang (bong bóng lệnh và hướng dẫn, nút lúc cần, bảng đồng hồ, thanh điều khiển, lời đọc, giọng đọc Web Speech, cảnh cần vẽ); game-art.js đường, cảnh hai bên theo bản đồ, cổng, con dê trên xe theo đồ ở Gara; game-road-art.js đèn, vạch, ngã tư, người đi bộ, xe khác, biển cảnh báo, đèn của xe; game-music.js nhạc nền 8-bit tự soạn và tiếng hiệu ứng (Web Audio); game-sprites.js con dê, xe, đồ, vệt (pixel art); game-map-pick.js Chọn bản đồ; game-maps-art.js cảnh từng bản đồ; game-traffic.js xe cùng chiều; business/game.js lượt lái với cổng Đúng/Sai giữa các lệnh, thứ tự câu, thời gian đọc, mức, điểm, chuỗi, hết lượt (thời gian vào bằng số giây trang truyền), `readGame` đọc `lms:<id>:game` từng phần (**Lưu trò chơi**); business/game-maps.js bản đồ (câu của từng bản đồ, mốc về đích, bản đồ mở, kỷ lục); business/road-test.js đường trường (xe, kế hoạch lệnh và tình huống, chấm lỗi theo `road` của bộ luật, Điểm thi)
     daily/                      Thử thách hằng ngày (game-daily.js), ảnh thử thách 1080×1080 (game-share.js, canvas); business/game-daily.js 20 câu của ngày rút bằng hạt giống, lượt tính điểm, chuỗi ngày
     play/                       Trò chơi
-    garage/                     Gara; business/game-unlocks.js các món, điều kiện mở, món đang dùng
+    garage/                     Gara (game-garage.js); business/game-unlocks.js các món, điều kiện mở, món đang dùng
 src/site/                       pages.js: trang cho Google (hàm thuần, dữ liệu → HTML), `npm run site` ghi vào `_site/` cùng `sitemap.xml`, `robots.txt`, `hinh/`
 src/worker/                     máy chủ tin (Cloudflare Worker): index.js, feed.js (đọc RSS, hàm thuần), sources.js (nguồn tin, từ khóa, origin được phép), wrangler.toml; `.github/workflows/news-worker.yml` chạy test rồi đưa lên Cloudflare khi `src/worker/` đổi và có secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
 .github/scripts/question-bank.mjs dò tin về bộ câu hỏi mới trên RSS các báo, mở một issue mỗi lần chạy

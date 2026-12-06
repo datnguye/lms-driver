@@ -5,10 +5,10 @@ description: Change docs/mockup/lms.html (the approved look) and loop screenshot
 
 # Mockup review
 
-The mockup is 1 self-contained HTML file with fake data, no network: every page of the spec, clickable end to end.
+The mockup is `docs/mockup/lms.html` with fake data, no network: every page of the spec, clickable end to end. `lms.html` is only the frame; each feature has its own classic script `docs/mockup/js/<feature>.js` (decision 0028); the styles are in `docs/mockup/css/` in the old cascade order (`core.css`, generated `game.css`, `play.css`, `friends.css`), so it still opens from `file://`.
 
 1. **Read** the spec sections the change touches, `docs/agentic/ontology.md` and `docs/agentic/practices/ui.md`.
-2. **Edit** `docs/mockup/lms.html`. Copy uses ontology Terms; every state the spec names gets a way to be seen (the mockup's **Scenario** menu switches states).
+2. **Edit** the script of the feature you change (`docs/mockup/js/<feature>.js`) and its rules in `docs/mockup/css/`; touch the shared `js/core.js`, `js/app.js`, `js/boot.js` or `lms.html` only for what every page shares or a new feature's one `<script>`/`<link>` line. `js/game-port.js` and `css/game.css` are generated from `src/web/`: run `node docs/mockup/tools/mockup-port.mjs`, never edit them by hand. Copy uses ontology Terms; every state the spec names gets a way to be seen (the mockup's **Scenario** menu switches states).
 3. **Shoot:** `npm run shots`. Fix every layout problem it prints, then look at the screenshots of what changed yourself.
 4. **Review:** run the `ui-reviewer` subagent with the round number and the ledger `temp/mockup-ledger.md` (same format as `temp/review-ledger.md`, see `/review`). Add its findings to the ledger.
 5. Fix every open blocker and major, then repeat 3-4. Stop when the reviewer says `SHIP` and the ledger has no open blocker or major, or after 5 rounds, listing what's left for the user.

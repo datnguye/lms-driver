@@ -13,7 +13,7 @@ Tài liệu hợp đồng viết bằng **tiếng Việt**; code, định danh v
 | `docs/agentic/decisions/` | Vì sao xây như vậy. Trái một quyết định thì cần bản ghi mới |
 | `docs/agentic/practices/` | `code.md` và `ui.md`, danh sách mà mọi lượt duyệt đi qua từng mục |
 | `docs/agentic/proposals/` | Thay đổi đang tới, đặt tên `<YYYYMMDD>-<4 hex>-<slug>.md` |
-| `docs/mockup/lms.html` | Giao diện đã duyệt, bấm được từ đầu tới cuối |
+| `docs/mockup/lms.html` | Giao diện đã duyệt, bấm được từ đầu tới cuối; `lms.html` chỉ là khung, mỗi tính năng có `js/<tính năng>.js` riêng, CSS ở `css/` |
 | [lms-data](https://github.com/datnguye/lms-data) | Repo dữ liệu riêng: `index.json`, mỗi module `module.json`, `questions.json`, `images/`; trang nạp qua URL trong `src/web/config.json` |
 
 ## Vòng lặp
