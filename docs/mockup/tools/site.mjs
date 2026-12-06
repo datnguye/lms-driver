@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildCatalog } from '../../../src/web/business/catalog.js';
+import { buildCatalog } from '../../../src/web/core/business/catalog.js';
 import { BANK, fillServiceWorker, homeMeta, robots, sitePages, sitemap } from '../../../src/site/pages.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
