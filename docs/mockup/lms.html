@@ -1096,6 +1096,7 @@ a.game-map:hover { border-color: var(--line-strong); }
 .duel-facts .fact b { font-size: 1.6rem; }
 .duel-card, .duel-compare, .ask-next { margin-top: 16px; }
 .duel-line { margin: 0 0 12px; }
+.ask-reveal-row { margin-top: 12px; }
 .stack-form { display: grid; gap: 6px; margin-top: 12px; }
 .stack-form label { font-weight: 700; }
 .stack-form input { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; min-height: 44px; }
@@ -4690,6 +4691,7 @@ const SCENARIOS = [
   ['ask-question', 'Câu bạn gửi: chưa chọn đáp án'],
   ['ask-right', 'Câu bạn gửi: chọn đúng, Ôn tiếp'],
   ['ask-wrong', 'Câu bạn gửi: chọn sai, giải thích'],
+  ['ask-revealed', 'Câu bạn gửi: bấm Hiện đáp án, chưa chọn'],
   ['ask-missing', 'Câu bạn gửi: link hỏng'],
   ['ask-copied', 'Hỏi bạn câu này: đã chép link (ôn tập)'],
   ['result-challenge', 'Kết quả: Thách bạn (bấm để mở hộp thoại)'],
@@ -5557,7 +5559,7 @@ const askQuestionOf = (m) => m.questions.find((q) => q.chapter === 1 && q.explai
 const FRIEND_ROUTES = (m) => {
   const q = askQuestionOf(m);
   return {
-    'ask-question': `#/m/${m.id}/q/${q.id}`, 'ask-right': `#/m/${m.id}/q/${q.id}`, 'ask-wrong': `#/m/${m.id}/q/${q.id}`, 'ask-missing': `#/m/${m.id}/q/9999`, 'ask-copied': `#/m/${m.id}/study/${m.chapters[0].id}`,
+    'ask-question': `#/m/${m.id}/q/${q.id}`, 'ask-right': `#/m/${m.id}/q/${q.id}`, 'ask-wrong': `#/m/${m.id}/q/${q.id}`, 'ask-revealed': `#/m/${m.id}/q/${q.id}`, 'ask-missing': `#/m/${m.id}/q/9999`, 'ask-copied': `#/m/${m.id}/study/${m.chapters[0].id}`,
     'result-challenge': `#/m/${m.id}/result`, 'result-duel-win': `#/m/${m.id}/result`, 'result-duel-lose': `#/m/${m.id}/result`,
     'duel-invite': `#/m/${m.id}/duel`, 'duel-invite-anon': `#/m/${m.id}/duel`, 'duel-broken': `#/m/${m.id}/duel`,
     'race-start': `#/m/${m.id}/race`, 'race-over': `#/m/${m.id}/race`, 'race-broken': `#/m/${m.id}/race`,
@@ -5568,7 +5570,7 @@ const FRIEND_ROUTES = (m) => {
 /** The friend states of a scenario: the question picked, the challenger in the link, the copied-link toast. */
 function friendScenario(m, name) {
   const q = askQuestionOf(m);
-  S.asked = { 'ask-right': { id: q.id, chosen: q.answer }, 'ask-wrong': { id: q.id, chosen: (q.answer % q.options.length) + 1 } }[name] ?? null;
+  S.asked = { 'ask-right': { id: q.id, chosen: q.answer }, 'ask-wrong': { id: q.id, chosen: (q.answer % q.options.length) + 1 }, 'ask-revealed': { id: q.id, chosen: null } }[name] ?? null;
   S.toast = name === 'ask-copied' ? 'Đã chép link, dán vào Zalo hay nhóm lớp để gửi.' : null;
   S.rival = { 'result-duel-win': { score: 25, seconds: 902, nick: 'Lan' }, 'result-duel-lose': { score: 28, seconds: 655, nick: 'Lan' } }[name] ?? null;
   S.duel = { 'duel-invite': { score: 26, seconds: 812, nick: 'Lan' }, 'duel-invite-anon': { score: 24, seconds: 1015, nick: '' } }[name] ?? null;
@@ -5591,17 +5593,20 @@ function friendAskView(m, arg) {
   const q = /^\d+$/.test(arg ?? '') ? qById(m, Number(arg)) : null;
   if (!q) return `<div class="empty">✕ Không tìm thấy câu này trong bộ câu ${esc(m.short)}. Link có thể bị cắt khi chép. <a href="#/m/${m.id}">Về ${esc(m.short)}</a></div>`;
   const rule = selectedRule(m);
-  const chosen = S.asked?.id === q.id ? S.asked.chosen : null;
+  const asked = S.asked?.id === q.id ? S.asked : null;
+  const chosen = asked?.chosen ?? null;
   const right = chosen === q.answer;
-  const options = chosen
-    ? `${optionsHtml(m, q, chosen, 'review')}<div class="reh-verdict ${right ? '' : 'bad'}"><p><b>${right ? '✓ Đúng' : `✕ Sai, đáp án đúng là ${q.answer}`}</b></p>${explainHtml(q)}</div>`
-    : `<fieldset class="options"><legend class="sr-only">Chọn đáp án câu ${q.id}</legend>${q.options.map((o, i) => `<button class="option drill" data-asked="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(o)}</span></button>`).join('')}</fieldset>`;
-  const next = chosen ? `<section class="panel ask-next" aria-labelledby="h-ask-next"><h2 id="h-ask-next" tabindex="-1">Ôn tiếp ${esc(m.short)}</h2>
+  const verdict = chosen ? (right ? '✓ Đúng' : `✕ Sai, đáp án đúng là ${q.answer}`) : `Đáp án đúng là ${q.answer}`;
+  const options = asked
+    ? `${optionsHtml(m, q, chosen, 'review')}<div class="reh-verdict ${chosen && !right ? 'bad' : ''}"><p><b>${verdict}</b></p>${explainHtml(q)}</div>`
+    : `<fieldset class="options"><legend class="sr-only">Chọn đáp án câu ${q.id}</legend>${q.options.map((o, i) => `<button class="option drill" data-asked="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(o)}</span></button>`).join('')}</fieldset>
+      <div class="row ask-reveal-row"><button id="ask-reveal" data-reveal-asked="${q.id}">${ICON.eye}Hiện đáp án</button></div>`;
+  const next = asked ? `<section class="panel ask-next" aria-labelledby="h-ask-next"><h2 id="h-ask-next" tabindex="-1">Ôn tiếp ${esc(m.short)}</h2>
       <p>${rule.draw ? `Đề thi thử rút đúng cấu trúc đề thật: ${rule.questions} câu, ${rule.minutes} phút. ` : ''}Miễn phí, không cần tài khoản, tiến độ chỉ ở trong trình duyệt của bạn.</p>
       <div class="row">${rule.draw ? `<button class="primary" id="start-exam">${ICON.play}Thi thử một đề</button>` : ''}<a class="btn" href="#/m/${m.id}/game">${ICON.motorbike}Chạy Bằng Lái</a><a class="btn" href="#/m/${m.id}/learn">${ICON.book}Học từ đầu</a></div></section>` : '';
   return `<h1 id="h-ask" tabindex="-1">Bạn chọn đáp án nào?</h1>
     <p class="muted">Một người bạn gửi bạn câu ${q.id} trong bộ câu lý thuyết ${esc(m.short)}. Chọn trước, rồi xem đáp án.</p>
-    <section class="panel" aria-labelledby="qt-${q.id}"><div class="row q-tags"><span class="tag">Câu ${q.id}</span>${chosen && q.critical && rule.criticalFails ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}${askBtn(q.id)}</div>
+    <section class="panel" aria-labelledby="qt-${q.id}"><div class="row q-tags"><span class="tag">Câu ${q.id}</span>${asked && q.critical && rule.criticalFails ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}${askBtn(q.id)}</div>
       ${questionHtml(m, q, '')}${options}</section>${next}`;
 }
 
@@ -5692,6 +5697,7 @@ function friendClick(t) {
   const m = mod(S.route.split('/')[2]) ?? MODULES[0];
   if (t.dataset.askFriend) showToast(COPIED);
   else if (t.dataset.challenge) openChallenge(m, t.dataset.challenge);
+  else if (t.dataset.revealAsked) { S.asked = { id: Number(t.dataset.revealAsked), chosen: null }; custom(); render(); document.getElementById('h-ask-next').focus(); announce(`Đáp án đúng là ${qById(m, S.asked.id).answer}`); }
   else if (t.dataset.asked) { S.asked = { id: Number(t.dataset.asked), chosen: Number(t.dataset.n) }; custom(); render(); document.getElementById('h-ask-next').focus(); const q = qById(m, S.asked.id); announce(S.asked.chosen === q.answer ? 'Đúng' : `Sai, đáp án đúng là ${q.answer}`); }
   else if (t.id === 'challenge-start') startExam(m);
   else return false;

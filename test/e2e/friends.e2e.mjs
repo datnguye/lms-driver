@@ -75,6 +75,8 @@ for (const size of WIDTHS) {
     assert.equal(await friend.textContent('.q-text'), q.text, 'verbatim');
     assert.equal(await friend.locator('.ask-next').count(), 0, 'the way on comes after the answer');
     assert.equal(await friend.locator('.option.right').count(), 0, 'no answer shown before picking');
+    assert.deepEqual([await friend.locator('.explain').count(), await friend.locator('.reh-verdict').count(), await friend.locator('.tag.crit').count()], [0, 0, 0], 'no explanation, verdict or critical mark before');
+    assert.equal(await friend.isVisible('#ask-reveal'), true);
     assert.deepEqual(await axe(friend), []);
     const wrong = (q.answer % q.options.length) + 1;
     await friend.keyboard.press(String(wrong));
@@ -108,6 +110,19 @@ test('the share sheet gets the words and the link; with neither share sheet nor 
   await bare.waitForSelector('#share-url');
   assert.match(await bare.inputValue('#share-url'), /#\/m\/b\/q\/\d+$/);
   await done(bare);
+});
+
+test('Hiện đáp án shows the right answer and the explanation without picking, and saves nothing', async () => {
+  const q = QUESTIONS.find((x) => x.explain && !x.image);
+  const page = await open(`#/m/b/q/${q.id}`, WIDTHS[0]);
+  assert.equal(await page.locator('.option.right').count(), 0, 'hidden on open');
+  await page.click('#ask-reveal');
+  assert.equal(await page.textContent('.option.right'), `${q.answer}.${q.options[q.answer - 1]}✓ Đáp án đúng`);
+  assert.match(await page.textContent('.reh-verdict'), new RegExp(`^Đáp án đúng là ${q.answer}Vì sao:`));
+  assert.equal(await page.locator('[data-asked]').count(), 0, 'no picking after the reveal');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'h-ask-next');
+  assert.equal(await page.evaluate(() => localStorage.getItem('lms:b:drill')), null, 'nothing saved');
+  await done(page);
 });
 
 test('Câu bạn gửi with a question that is not in the bank says so, never breaks', async () => {

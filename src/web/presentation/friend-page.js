@@ -15,22 +15,25 @@ const classWord = (m) => m.short.replace(/^Hạng/, 'hạng');
 /** The address of a link in this page: the page's own location and the route. */
 export const pageLink = (route) => `${location.origin}${location.pathname}#/${route}`;
 
-/** Câu bạn gửi `#/m/<id>/q/<question>`: answer first, then right or wrong, the explanation and the way on. */
+/** Câu bạn gửi `#/m/<id>/q/<question>`: the answer hidden until the friend picks one (then right or wrong) or presses Hiện đáp án; then the explanation and the way on. */
 export function askView(ctx, m, arg) {
   const q = /^\d+$/.test(arg ?? '') ? questionOf(m, Number(arg)) : null;
   if (!q) return `<div class="empty">✕ Không tìm thấy câu này trong bộ câu ${esc(m.short)}. Link có thể bị cắt khi chép. <a href="#/m/${m.id}">Về ${esc(m.short)}</a></div>`;
   const rule = ctx.progress.selectedRule(m);
-  const chosen = ctx.ui.asked?.id === q.id ? ctx.ui.asked.chosen : null;
+  const asked = ctx.ui.asked?.id === q.id ? ctx.ui.asked : null;
+  const chosen = asked?.chosen ?? null;
   const right = chosen === q.answer;
-  const options = chosen
-    ? `${optionsHtml(q, chosen, 'review')}<div class="reh-verdict ${right ? '' : 'bad'}"><p><b>${right ? '✓ Đúng' : `✕ Sai, đáp án đúng là ${q.answer}`}</b></p>${explainHtml(q)}</div>`
-    : `<fieldset class="options"><legend class="sr-only">Chọn đáp án câu ${q.id}</legend>${q.options.map((text, i) => `<button class="option drill" data-asked="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(text)}</span></button>`).join('')}</fieldset>`;
-  const next = chosen ? `<section class="panel ask-next" aria-labelledby="h-ask-next"><h2 id="h-ask-next" tabindex="-1">Ôn tiếp ${esc(m.short)}</h2>
+  const verdict = chosen ? (right ? '✓ Đúng' : `✕ Sai, đáp án đúng là ${q.answer}`) : `Đáp án đúng là ${q.answer}`;
+  const options = asked
+    ? `${optionsHtml(q, chosen, 'review')}<div class="reh-verdict ${chosen && !right ? 'bad' : ''}"><p><b>${verdict}</b></p>${explainHtml(q)}</div>`
+    : `<fieldset class="options"><legend class="sr-only">Chọn đáp án câu ${q.id}</legend>${q.options.map((text, i) => `<button class="option drill" data-asked="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(text)}</span></button>`).join('')}</fieldset>
+      <div class="row ask-reveal-row"><button id="ask-reveal" data-reveal-asked="${q.id}">${ICON.eye}Hiện đáp án</button></div>`;
+  const next = asked ? `<section class="panel ask-next" aria-labelledby="h-ask-next"><h2 id="h-ask-next" tabindex="-1">Ôn tiếp ${esc(m.short)}</h2>
       <p>${rule.draw ? `Đề thi thử rút đúng cấu trúc đề thật: ${rule.questions} câu, ${rule.minutes} phút. ` : ''}Miễn phí, không cần tài khoản, tiến độ chỉ ở trong trình duyệt của bạn.</p>
       <div class="row">${rule.draw ? `<button class="primary" id="start-exam">${ICON.play}Thi thử một đề</button>` : ''}<a class="btn" href="#/m/${m.id}/game">${ICON.motorbike}Chạy Bằng Lái</a><a class="btn" href="#/m/${m.id}/learn">${ICON.book}Học từ đầu</a></div></section>` : '';
   return `<h1 id="h-ask" tabindex="-1">Bạn chọn đáp án nào?</h1>
     <p class="muted">Một người bạn gửi bạn câu ${q.id} trong bộ câu lý thuyết ${esc(m.short)}. Chọn trước, rồi xem đáp án.</p>
-    <section class="panel" aria-labelledby="qt-${q.id}"><div class="row q-tags"><span class="tag">Câu ${q.id}</span>${chosen && q.critical && rule.criticalFails ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}${askFriendButton(q.id)}</div>
+    <section class="panel" aria-labelledby="qt-${q.id}"><div class="row q-tags"><span class="tag">Câu ${q.id}</span>${asked && q.critical && rule.criticalFails ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}${askFriendButton(q.id)}</div>
       ${questionHtml(ctx, m, q, '')}${options}</section>${next}`;
 }
 

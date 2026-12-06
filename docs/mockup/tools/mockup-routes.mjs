@@ -137,6 +137,7 @@ export const VIEWS = [
   ['ask-question', 'ask-question', '', []],
   ['ask-right', 'ask-right', '', []],
   ['ask-wrong', 'ask-wrong', '', []],
+  ['ask-revealed', 'ask-revealed', '', []],
   ['ask-missing', 'ask-missing', '', []],
   ['ask-copied', 'ask-copied', '', []],
   ['result-challenge', 'result-challenge', '', []],

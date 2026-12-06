@@ -745,6 +745,7 @@ function onClick(event) {
   else if (t.id === 'share-link') sendLink(classLink(m, ctx.catalog.site), (text) => { $('share-status').textContent = text; });
   else if (t.dataset.askFriend) sendLink({ title: 'Ôn thi bằng lái', text: shareText(m, 'ask', t.dataset.askFriend), url: pageLink(`m/${m.id}/q/${t.dataset.askFriend}`) }, toast);
   else if (t.dataset.asked) askPick(m, Number(t.dataset.asked), Number(t.dataset.n));
+  else if (t.dataset.revealAsked) { ui.asked = { id: Number(t.dataset.revealAsked), chosen: null }; render(); $('h-ask-next').focus(); announce(`Đáp án đúng là ${questionOf(m, ui.asked.id).answer}`); }
   else if (t.dataset.challenge) openDialog(challengeDialog(m, t.dataset.challenge, t.dataset.query, progress.nick()), 'nick', 'challenge');
   else if (t.id === 'challenge-start') { const duel = readDuel(m, linkQuery()); if (duel) startExam(m, duel); }
   else if (t.dataset.garage) pickGarage(m, t.dataset.garage);
