@@ -2,7 +2,7 @@ import { adSlot, isNarrower, showConsentBar } from '../business/consent.js';
 import { questionOf, score } from '../business/exam.js';
 import { ruleById } from '../business/progress.js';
 import { createServices } from '../business/services.js';
-import { NO_CLASSES, findClasses } from '../business/classes.js';
+import { NO_CLASSES, findClasses, vehicleOf } from '../business/classes.js';
 import { catalogGroups, catalogView } from './catalog-page.js';
 import { ICON, esc, mmss } from './format.js';
 import { journeyView, learnView, stageView } from './learn-page.js';
@@ -154,7 +154,7 @@ function gameRoute(m, arg) {
 /** Opening Gara is seeing what it has newly opened: the items new on arrival, kept in `ui` so Mới stays until the learner leaves the page. */
 function seeGarage(m) {
   const game = progress.game(m);
-  const fresh = newlyUnlocked(gameStats(game), game.unlocks?.seen);
+  const fresh = newlyUnlocked(gameStats(game), game.unlocks?.seen, vehicleOf(ctx.catalog.classes, m.id).type);
   if (fresh.length) progress.game(m, { unlocks: { ...game.unlocks, seen: [...(game.unlocks?.seen ?? []), ...fresh] } });
   return fresh;
 }
@@ -162,7 +162,7 @@ function seeGarage(m) {
 /** Chọn: use a Gara item; focus moves to its card's name, the button being gone. */
 function pickGarage(m, id) {
   const game = progress.game(m);
-  progress.game(m, { unlocks: { ...game.unlocks, ...pick(game.unlocks, id, gameStats(game)) } });
+  progress.game(m, { unlocks: { ...game.unlocks, ...pick(game.unlocks, id, gameStats(game), vehicleOf(ctx.catalog.classes, m.id).type) } });
   render();
   const name = [...document.querySelectorAll('.garage-item.current h3')].find((h) => h.textContent.startsWith(itemOf(id).name));
   name?.setAttribute('tabindex', '-1');

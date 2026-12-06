@@ -48,3 +48,5 @@
   .garage-item .sprite-side { width: 108px; height: 114px; }
   .garage-item .sprite-top { width: 40px; height: 88px; }
 }
+
+.garage-shot .sprite { max-width: 100%; height: auto; }

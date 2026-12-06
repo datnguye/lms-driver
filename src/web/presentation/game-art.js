@@ -1,9 +1,10 @@
-/** Chạy Bằng Lái pixel art, drawn in code on a low-resolution canvas: the map's road and roadsides (`theme`), the Đúng/Sai gates and the rider (`rider`). */
+/** Chạy Bằng Lái pixel art, drawn in code on a low-resolution canvas: the map's road and roadsides (`theme`), the drive's scenery (`drive`), the Đúng/Sai gates and the rider or vehicle (`rider`, `lights`). */
 
 /** Width of one lane in low-resolution pixels; the road is `lanes × LANE` wide. */
 export const LANE = 28;
-/** The low-resolution width the scene aims for; the page scales it up by a whole number. */
+/** The low-resolution width the scene aims for, and the height it needs at least (about 100 m of road ahead of the car); the page scales it up by a whole number. */
 const TARGET_WIDTH = 150;
+const TARGET_HEIGHT = 240;
 
 const BANNER_OVERHANG = 6;
 const PALETTE_VARS = ['gate', 'gate-ink', 'post', 'ok', 'bad', 'spark', 'bonus'];
@@ -25,7 +26,7 @@ function mark(g, n, x, y) {
   });
 }
 
-/** The Đúng/Sai gates across the road at height `y`: ✓ in the left lane, ✕ in the right; after the answer the right gate turns `ok` and a wrong choice `bad`. */
+/** The Đúng/Sai gates across the road at height `y`, `gate.lanes` halves: ✓ on the left, ✕ on the right; after the answer the right gate turns `ok` and a wrong choice `bad`. */
 function gates(g, palette, gate, left, width) {
   const laneWidth = width / gate.lanes;
   const y = Math.round(gate.y);
@@ -77,9 +78,9 @@ function bonusRoad(g, palette, left, right, h, scroll) {
 
 /**
  * One frame of the run on the low-resolution context `g` (`w` × `h`).
- * `scene`: `{ scroll, roadWidth, lanes, bikeX, bikeY, gate: null | { y, lanes, right, chosen, finish }, sparks: [{ x, y, life }] (around the rider), items: [{ kind, x, y, alpha }], bonus, palette, theme, item, rider }`.
- * `theme(g, scroll, w, h, t, road)` paints the map (road and roadsides) for `road` `{ left, right, lanes }`, washed gold with checkered edges when `bonus` (đường thưởng); `item(g, item, t)` paints an item on the road;
- * `rider(g, x, y)` draws the rider centred on (`x`, `y`); a gate with `finish` carries the Về đích banner.
+ * `scene`: `{ scroll, roadWidth, lanes, bikeX, bikeY, gate: null | { y, lanes, right, chosen, finish }, sparks: [{ x, y, life }] (around the rider), bonus, palette, theme, drive, rider, lights }`.
+ * `theme(g, scroll, w, h, t, road)` paints the map (road and roadsides) for `road` `{ left, right, lanes }`, washed gold with checkered edges when `bonus` (đường thưởng); `drive(g, road, t)` paints the drive's scenery and traffic on it;
+ * `rider(g, x, y)` draws the rider or vehicle centred on (`x`, `y`) and `lights(g, x, y, t)` its lights; a gate with `finish` carries the Về đích banner.
  */
 export function drawScene(g, w, h, scene, t) {
   const { palette } = scene;
@@ -87,20 +88,21 @@ export function drawScene(g, w, h, scene, t) {
   const right = left + Math.round(scene.roadWidth);
   scene.theme(g, scene.scroll, w, h, t, { left, right, lanes: scene.lanes });
   if (scene.bonus) bonusRoad(g, palette, left, right, h, scene.scroll);
-  for (const item of scene.items) scene.item(g, item, t);
+  scene.drive?.(g, { left, right, lanes: scene.lanes }, t);
   if (scene.gate) gates(g, palette, scene.gate, left, right - left);
   if (scene.gate?.finish) banner(g, palette, scene.gate.y, left, right - left);
   scene.rider(g, scene.bikeX, scene.bikeY);
+  scene.lights?.(g, scene.bikeX, scene.bikeY, t);
   g.fillStyle = palette.spark;
   for (const spark of scene.sparks) if (spark.life > 0) g.fillRect(Math.round(scene.bikeX + spark.x), Math.round(scene.bikeY + spark.y), 1 + Math.round(spark.life), 1 + Math.round(spark.life));
 }
 
-/** Size `canvas` to its box in device pixels and give the low-resolution buffer it is scaled up from by a whole number. */
+/** Size `canvas` to its box in device pixels and give the low-resolution buffer it is scaled up from by a whole number, small enough for its width and its height. */
 export function fitCanvas(canvas, buffer) {
   const ratio = devicePixelRatio || 1;
   const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
   const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
-  const scale = Math.max(1, Math.floor(width / TARGET_WIDTH));
+  const scale = Math.max(1, Math.min(Math.floor(width / TARGET_WIDTH), Math.floor(height / TARGET_HEIGHT)));
   canvas.width = width;
   canvas.height = height;
   buffer.width = Math.ceil(width / scale);

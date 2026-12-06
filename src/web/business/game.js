@@ -3,12 +3,11 @@ import { byNeed } from './exam.js';
 import { cleanDaily } from './game-daily.js';
 import { readMaps } from './game-maps.js';
 import { itemOf, KINDS } from './game-unlocks.js';
+import { act, startDrive, theoryFault, tick as tickDrive } from './road-test.js';
 
-/** Chạy Bằng Lái rules as pure functions: question order, the option shown at each Đúng/Sai gate, lanes, reading time, level, score, streak, helmets, items on the road, the end of a run. Time comes in as seconds from the page; every call returns a new run. */
+/** Chạy Bằng Lái rules as pure functions: the drive (`road-test.js`) with its Điểm thi, the Đúng/Sai gates between its commands and situations (question order, the option shown, reading time), level, score, streak, the end of a run. Time comes in as seconds from the page; every call returns a new run. */
 
-export const LIVES = 3;
 export const MAX_LEVEL = 10;
-const ROAD_LANES = 3;
 const GATE_LANES = 2;
 /** The gate the learner said Đúng through (lane 1); Sai is lane 2. */
 export const SAID_TRUE = 1;
@@ -16,17 +15,14 @@ const RESULT_SECONDS = { right: 1.5, wrong: 3.5 };
 const EARLY_BONUS = 50;
 const POINTS = 100;
 const ANSWERS_PER_LEVEL = 5;
-export const ITEM_POINTS = 50;
-/** An item meets the bike this share of the cruise after it appears (2.4 s at level 1, 1.2 s from level 10), the rest of the cruise lets it pass by. */
-export const ITEM_LEAD = 0.8;
-const ITEM_KINDS = ['pothole', 'cone', 'fuel'];
-const ITEM_CHANCE = 0.75;
-const AIM_CHANCE = 0.6;
-const TWO_ITEMS_LEVEL = 3;
-const TWO_ITEMS_CHANCE = 0.5;
+/** Points for a command or situation done without a fault. */
+export const EVENT_POINTS = 50;
+/** The Đúng/Sai gates a run holds at most: the map's 10 right answers and two to spare; the drive is the main part, the questions sit between its commands. */
+export const GATES = 12;
+/** A gate owed opens at once, lead or not, when the next command or situation is this close (metres), so it never waits behind it. */
+export const GATE_ROOM = 20;
 /** Points for reaching the map's target (Về đích), once a run. */
 export const FINISH_BONUS = 200;
-const PEAK = { low: 1, high: 6 };
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
@@ -46,24 +42,8 @@ export const cruiseSeconds = (level) => Math.max(1.5, 3 - (level - 1) / 6);
 /** The Chuỗi đúng multiplier: ×2 from 3 right in a row, ×3 from 6. */
 export const multiplier = (streak) => (streak >= 6 ? 3 : streak >= 3 ? 2 : 1);
 
-/** Road speed against level 1, ×1.6 at level 10; the page multiplies by 0.4 while reading, by `cruiseSpeed()` while cruising and 0.6 under reduced motion. */
-export const scrollFactor = (level) => 1 + (level - 1) / 15;
-
-const bump = (p) => p / 2 - Math.sin(2 * Math.PI * p) / (4 * Math.PI);
-
-/** The road speed `elapsed` seconds into a cruise of `seconds`, against the normal speed: it eases from ×1 up to ×`peak` mid-cruise and back to ×1 (a sin² bump). */
-export const cruiseSpeed = (elapsed, seconds, peak) => 1 + (peak - 1) * Math.sin((Math.PI * elapsed) / seconds) ** 2;
-
-/** How far the road moves in the first `elapsed` seconds of that cruise, in seconds of the normal speed (the integral of `cruiseSpeed`). */
-export const cruiseDistance = (elapsed, seconds, peak) => elapsed + (peak - 1) * seconds * bump(elapsed / seconds);
-
-/** The cruise peak (×2 to ×4) that makes the road cover `distance` (seconds of the normal speed) while an item comes from its lead to the bike, so it enters at the top of the road. */
-export const cruisePeak = (distance, seconds) => clamp(1 + (distance - seconds * ITEM_LEAD) / (seconds * bump(ITEM_LEAD)), PEAK.low, PEAK.high);
-
-/** The Chuỗi đúng after hitting an obstacle: the multiplier one step down (×3 → 3 right in a row, ×2 or ×1 → none). */
-export const streakAfterHit = (streak) => (streak >= 6 ? 3 : 0);
-
-const readTime = (question, shown, level, untimed) => (untimed ? Infinity : readSeconds(question, shown, level));
+/** The reading time of gate `index`, 0 past the last one. */
+const readOf = (order, shown, index, level, untimed) => (index >= order.length ? 0 : untimed ? Infinity : readSeconds(order[index], shown[index], level));
 
 /** The option shown at the gate of `question`: the right one half the time, else one of the wrong ones, each as likely. */
 function shownOf(question, random) {
@@ -72,54 +52,36 @@ function shownOf(question, random) {
   return wrong[Math.floor(random() * wrong.length)];
 }
 
-const otherLane = (random) => 1 + Math.floor(random() * (ROAD_LANES - 1));
-
 /**
- * The items drawn for the cruise before question `index` (none before the first): three in four cruises an ổ gà (`pothole`), a nón giao thông (`cone`) or can xăng (`fuel`),
- * in the bike's lane three in five times (`shift` 0), else `shift` lanes to its right, wrapping; from Mức 3 one in two of those cruises a second item `shift` lanes from the first, so a lane always stays free.
+ * A new run: a drive on `road` (`roadOf` of the rule set being practised) with `gearbox` (`startDrive`), and Đúng/Sai gates between its commands and situations,
+ * over the questions, weak ones first, then the least answered, at most `GATES`, or over a fixed `order` (Thử thách hằng ngày, every one); `report` from `weakReport()`, `criticalFails` from the rule set.
+ * `shown`: the option each gate quotes, drawn first from `random`, then the drive's plan, so a seeded `random` gives everyone the same run.
+ * `practice`: the drive never ends early (`startDrive`). `untimed` (Chờ tôi đọc xong): no reading time. `target`: right answers that reach the map's đích, worth `FINISH_BONUS` once, or null.
+ * A gate opens `cruiseSeconds()` after a command or situation ends (sooner when the next is within `GATE_ROOM`), once none is on; the drive stands still while it is open (`read`, `result`), so no command comes while a question is read.
  */
-function itemsFor(index, random) {
-  if (!index || random() >= ITEM_CHANCE) return [];
-  const level = levelOf(index);
-  const due = cruiseSeconds(level) * ITEM_LEAD;
-  const item = (shift) => ({ kind: ITEM_KINDS[Math.floor(random() * ITEM_KINDS.length)], shift, due });
-  const first = item(random() < AIM_CHANCE ? 0 : otherLane(random));
-  if (level < TWO_ITEMS_LEVEL || random() >= TWO_ITEMS_CHANCE) return [first];
-  return [first, item(otherLane(random))];
-}
-
-/** The drawn items on the road as the cruise starts with the bike in `lane`: `due` seconds until it meets the bike, `lead` the `due` it appeared with, `aimed` when it came in the bike's lane. */
-function placeItems(drawn, lane) {
-  let at = lane;
-  return drawn.map(({ kind, shift, due }) => {
-    at = (at + shift) % ROAD_LANES;
-    return { kind, lane: at, due, lead: due, aimed: at === lane };
-  });
-}
-
-/**
- * A new run over every question, weak ones first, then the least answered, or over a fixed `order` (Thử thách hằng ngày); `report` from `weakReport()`, `criticalFails` from the rule set being practised.
- * `shown`: the option each question's Đúng/Sai gate quotes, drawn with the road items from `random` at the start, so a seeded `random` gives everyone the same run.
- * `lives`: helmets at the start (3), or null for none: then no answer, critical or not, ends the run before its last question. Chờ tôi đọc xong (`untimed`) puts no item on the road.
- * `target`: right answers that reach the map's đích, worth `FINISH_BONUS` once, or null.
- */
-export function startRun({ questions, order: fixed, report, criticalFails, untimed, random, lives = LIVES, target = null }) {
-  const order = fixed ?? byNeed(questions, report, random);
-  const empty = !order.length;
+export function startRun({ questions, order: fixed, report, criticalFails, untimed, random, road, gearbox, practice = false, target = null }) {
+  const order = fixed ?? byNeed(questions, report, random).slice(0, GATES);
   const shown = order.map((question) => shownOf(question, random));
-  const plan = order.map((_, index) => (untimed ? [] : itemsFor(index, random)));
+  const drive = startDrive({ road, gearbox, random, practice, length: order.length + 1 });
   return {
-    order, shown, plan, items: [], met: null, index: 0, phase: empty ? 'over' : 'cruise', clock: cruiseSeconds(1), read: empty ? 0 : readTime(order[0], shown[0], 1, untimed), lane: 1, picked: null, lanes: ROAD_LANES, level: 1, lives,
-    score: 0, streak: 0, bestStreak: 0, answered: 0, right: 0, missed: [], last: null, end: empty ? 'done' : null, untimed, criticalFails, target,
+    order, shown, drive, owed: 0, index: 0, phase: 'cruise', clock: 0, read: readOf(order, shown, 0, 1, untimed), lane: 0, picked: null, lanes: GATE_LANES, level: 1,
+    score: 0, streak: 0, bestStreak: 0, answered: 0, right: 0, missed: [], last: null, cleared: null, end: null, untimed, criticalFails, target,
   };
 }
 
-/** Change lane by `delta`; it forgets the picked option, so the next pick or road tap starts over. */
+/** Change the gate lane by `delta` while a question is read; it forgets the picked option, so the next pick or road tap starts over. */
 export function steer(run, delta) {
-  return run.end ? run : { ...run, lane: clamp(run.lane + delta, 0, run.lanes - 1), picked: null };
+  return run.end || run.phase !== 'read' ? run : { ...run, lane: clamp(run.lane + delta, 0, run.lanes - 1), picked: null };
 }
 
-/** Cross the gate in the bike's lane: `said` is Đúng (`SAID_TRUE`) or Sai about the shown option, right when it matches whether that option is the answer. */
+/** One thing the learner does in the car (`act` of road-test); a run that is over changes nothing. */
+export function drive(run, action) {
+  return run.end ? run : over({ ...run, drive: act(run.drive, action) });
+}
+
+const over = (run) => (run.drive.end && !run.end ? { ...run, phase: 'over', end: run.drive.end } : run);
+
+/** Cross the gate in the gate lane: `said` is Đúng (`SAID_TRUE`) or Sai about the shown option, right when it matches whether that option is the answer; a wrong one is a theory fault on the drive. */
 function answer(run, bonus) {
   const question = run.order[run.index];
   const shown = run.shown[run.index];
@@ -129,14 +91,11 @@ function answer(run, bonus) {
   const streak = right ? run.streak + 1 : 0;
   const points = right ? POINTS * multiplier(streak) + bonus : 0;
   const finish = right && run.right + 1 === run.target ? FINISH_BONUS : 0;
-  const helmets = run.lives !== null;
-  const lives = right || !helmets ? run.lives : run.lives - 1;
   const answered = run.answered + 1;
-  const end = (!right && critical && helmets && 'critical') || (lives === 0 && 'lives') || (run.index + 1 === run.order.length && 'done') || null;
-  return {
-    ...run, phase: end ? 'over' : 'result', clock: RESULT_SECONDS[right ? 'right' : 'wrong'], level: levelOf(answered), lives, score: run.score + points + finish, streak, bestStreak: Math.max(run.bestStreak, streak),
-    answered, right: run.right + Number(right), missed: right ? run.missed : [...run.missed, { id: question.id, shown, said }], last: { id: question.id, shown, said, right, points, critical, finish }, end,
-  };
+  return over({
+    ...run, drive: right ? run.drive : theoryFault(run.drive, { critical }), phase: 'result', clock: RESULT_SECONDS[right ? 'right' : 'wrong'], level: levelOf(answered), score: run.score + points + finish, streak, bestStreak: Math.max(run.bestStreak, streak),
+    answered, right: run.right + Number(right), missed: right ? run.missed : [...run.missed, { id: question.id, shown, said }], last: { id: question.id, shown, said, right, points, critical, finish },
+  });
 }
 
 /** Đi ngay: cross the gate now in the current lane; the early bonus is the share of reading time left, none when untimed. */
@@ -145,47 +104,38 @@ export function go(run) {
   return answer(run, run.untimed ? 0 : Math.round(EARLY_BONUS * run.clock / run.read));
 }
 
-/** Pick gate `option` on the board (1 Đúng, 2 Sai): the first pick steers to its lane, even the lane the bike is in; picking it again while still in that lane is Đi ngay. */
+/** Pick gate `option` on the board (1 Đúng, 2 Sai): the first pick moves to its lane, even the lane already in; picking it again while still in that lane is Đi ngay. */
 export function choose(run, option) {
   if (run.phase !== 'read' || !Number.isInteger(option) || option < 1 || option > run.lanes) return run;
   return run.picked === option && run.lane === option - 1 ? go(run) : { ...run, lane: option - 1, picked: option };
 }
 
-function nextPhase(run) {
-  if (run.phase === 'cruise') return { ...run, phase: 'read', clock: run.read, lanes: GATE_LANES, lane: Math.min(run.lane, GATE_LANES - 1), picked: null };
-  if (run.phase === 'read') return answer(run, 0);
-  const index = run.index + 1;
-  const lane = Math.min(run.lane, ROAD_LANES - 1);
-  return { ...run, phase: 'cruise', index, clock: cruiseSeconds(run.level), read: readTime(run.order[index], run.shown[index], run.level, run.untimed), lanes: ROAD_LANES, lane, items: placeItems(run.plan[index], lane) };
+/** Drive on: the commands and situations that end owe a gate each (while questions are left) and earn `EVENT_POINTS` when clean; a gate opens once none is on and its lead has run out or the next one is near. */
+function cruise(run, seconds) {
+  const drove = tickDrive(run.drive, seconds);
+  const ended = drove.closed.slice(run.drive.closed.length);
+  const owed = Math.min(run.owed + ended.length, run.order.length - run.index);
+  const clock = ended.length ? cruiseSeconds(run.level) : Math.max(0, run.clock - seconds);
+  const points = ended.filter((e) => e.clean).length * EVENT_POINTS;
+  const next = over({ ...run, drive: drove, owed, clock, score: run.score + points, cleared: ended.length ? ended : run.cleared });
+  const near = drove.next < drove.plan.length && drove.plan[drove.next].at - drove.distance < GATE_ROOM;
+  if (next.end || !owed || drove.active.length || (clock > 0 && !near)) return next;
+  return { ...next, phase: 'read', owed: owed - 1, clock: next.read, lane: 0, picked: null };
 }
 
-/**
- * Move the items `seconds` closer; those that reach the bike leave the road in `met`: the one in the bike's lane is hit (an obstacle costs 50, at most the score, and a step of the streak; can xăng earns 50),
- * the others are passed, `dodged` when they came in the bike's lane.
- */
-function ride(run, seconds) {
-  const items = run.items.map((item) => ({ ...item, due: item.due - seconds }));
-  const reached = items.filter((item) => item.due <= 0);
-  if (!reached.length) return { ...run, items };
-  const hit = reached.find((item) => item.lane === run.lane);
-  const obstacle = Boolean(hit) && hit.kind !== 'fuel';
-  const points = !hit ? 0 : obstacle ? -Math.min(ITEM_POINTS, run.score) : ITEM_POINTS;
-  return {
-    ...run, items: items.filter((item) => item.due > 0), score: run.score + points, streak: obstacle ? streakAfterHit(run.streak) : run.streak,
-    met: { items: reached.map((item) => ({ kind: item.kind, lane: item.lane, hit: item === hit, dodged: item !== hit && item.aimed })), points },
-  };
-}
-
-/** Let `seconds` pass: at most one phase change per call (a frame is far shorter than any phase), so `answered` rises by one at most; every item meets the bike before its cruise ends. */
+/** Let `seconds` pass: the drive moves while cruising; at most one phase change per call (a frame is far shorter than any phase), so `answered` rises by one at most. */
 export function tick(run, seconds) {
   if (run.end || !(seconds >= 0)) return run;
-  const moved = run.items.length ? ride(run, Math.min(seconds, run.clock)) : run;
-  return seconds < moved.clock ? { ...moved, clock: moved.clock - seconds } : nextPhase(moved);
+  if (run.phase === 'cruise') return cruise(run, seconds);
+  if (seconds < run.clock) return { ...run, clock: run.clock - seconds };
+  if (run.phase === 'read') return answer(run, 0);
+  const index = run.index + 1;
+  return { ...run, phase: 'cruise', index, clock: 0, read: readOf(run.order, run.shown, index, run.level, run.untimed) };
 }
 
 /** Dừng chạy. */
 export function stopRun(run) {
-  return run.end ? run : { ...run, phase: 'over', end: 'stopped' };
+  return run.end ? run : { ...run, phase: 'over', end: 'quit' };
 }
 
 const whole = (n) => (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);

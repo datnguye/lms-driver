@@ -1,43 +1,47 @@
-import { ITEM_POINTS, LIVES, SAID_TRUE, choose, cruiseDistance, cruisePeak, cruiseSeconds, cruiseSpeed, go, levelOf, multiplier, scrollFactor, startRun, steer, stopRun, tick } from '../business/game.js';
+import { vehicleOf } from '../business/classes.js';
+import { EVENT_POINTS, SAID_TRUE, choose, drive as act, go, levelOf, multiplier, startRun, steer, stopRun, tick } from '../business/game.js';
 import { JOURNEY, isOpen, mapQuestions, mapsOf, recordMapRun } from '../business/game-maps.js';
 import { gameStats, itemOf, selection, unlocked } from '../business/game-unlocks.js';
+import { GAME_ROAD, THEORY_TEXT, roadOf } from '../business/road-test.js';
 import { LANE, drawScene, fitCanvas, present, readPalette } from './game-art.js';
+import { bubbleHtml, contextHtml, contextOf, controlsHtml, faultWords, gearText, hush, idleHtml, leadOf, pastAfter, sceneryOf, speak, startWords, tipOf } from './game-drive.js';
 import { mapPickHtml } from './game-map-pick.js';
-import { drawItem, drawRoad, drawRoadside } from './game-maps-art.js';
+import { drawRoad, drawRoadside } from './game-maps-art.js';
 import { createGameMusic } from './game-music.js';
-import { SIZE, drawGrid, riderGrid } from './game-sprites.js';
+import { PX_PER_M, drawCarLights, drawDrive } from './game-road-art.js';
+import { SIZE, bodyOf, drawGrid, riderGrid } from './game-sprites.js';
 import { ICON, esc, fmtNumber } from './format.js';
 import { askGoogleLink, explainHtml, optionsHtml, questionHtml } from './views.js';
 
-/** Chạy Bằng Lái `#/m/<id>/game` and `#/m/<id>/game/<map>`: the start screen, the run (canvas, question board, keys, swipes, pause, sound) and the end screen with Vì sao sai?; Thử thách hằng ngày runs it with its own setup. */
+/** Chạy Bằng Lái `#/m/<id>/game` and `#/m/<id>/game/<map>`: the start screen, the run (the drive on the canvas, the command bubble, the dashboard and controls, the question board, keys, swipes, pause, sound) and the end screen with Vì sao trừ điểm? and Vì sao sai?; Thử thách hằng ngày runs it with its own setup. */
 
 const END_DELAY = 1500;
-const FLASH_MS = 1000;
+const FLASH_MS = 1400;
 const FINISH_MS = 2000;
-const ITEM_TOP = 10;
 const SHAKE_MS = 300;
 const SWIPE = 30;
-const ROAD_SPEED = 40;
 const FLAG = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2 4 2 4H5"/></svg>';
-const ITEM_NAMES = { pothole: 'ổ gà', cone: 'nón giao thông', fuel: 'can xăng' };
-const HITS = { pothole: 'Vấp ổ gà', cone: 'Đụng nón giao thông', fuel: 'Nhặt can xăng' };
 const SCORE_MS = 600;
-const HELMET = '<svg class="icon game-helmet" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17a9 9 0 0 1 18 0v1H3zM12 8V5M3 17h10l2-4"/></svg>';
+const VEHICLES = { motorbike: 'Xe máy', car: 'Ô tô con', truck: 'Xe tải', bus: 'Xe khách', trailer: 'Xe kéo rơ moóc' };
+const stopFault = (run) => run.drive.faults.find((f) => f.points === 'stop');
 const REASONS = {
-  lives: () => 'Hết mũ bảo hiểm.',
+  passed: (run) => `Điểm thi ${run.drive.score}/${run.drive.road.start}: đạt (từ ${run.drive.road.passMark}).`,
+  failed: (run) => `Điểm thi ${run.drive.score}/${run.drive.road.start}: trượt, dưới ${run.drive.road.passMark}.`,
+  stopped: (run) => `Đình chỉ: ${stopFault(run).text}.`,
   critical: (run) => `Sai câu điểm liệt (câu ${run.last.id}): ở bài thi thật là trượt.`,
-  stopped: () => 'Bạn đã dừng chạy.',
-  done: (run, place) => `Bạn đã đi hết ${run.order.length} câu${place ? ` của ${place}` : ''}.`,
+  quit: () => 'Bạn đã dừng chạy.',
 };
-const reasonOf = (run) => REASONS[run.end](run, state.setup.place);
-const HEADINGS = { stopped: 'Đã dừng', lives: 'Hết lượt', critical: 'Hết lượt' };
-const cleared = (run) => run.end === 'done' || run.right >= (state.setup.target ?? Infinity);
+const reasonOf = (run) => REASONS[run.end](run);
+const HEADINGS = { passed: 'Đạt', failed: 'Trượt', stopped: 'Đình chỉ', critical: 'Hết lượt', quit: 'Đã dừng' };
+const cleared = (run) => (state.setup.target ? run.right >= state.setup.target : run.end !== 'quit' && run.answered === run.order.length);
 const headingOf = (run) => (cleared(run) ? state.setup.doneHeading : HEADINGS[run.end]);
 const SPARKS = { 1: 10, 2: 20, 3: 30 };
 const CONFETTI = 24;
 
 const music = createGameMusic();
-const fresh = () => ({ key: null, setup: null, screen: 'start', run: null, paused: false, result: null, focus: null, endTimer: 0, frame: 0, last: 0, scroll: 0, peak: 1, peakAt: -1, roadWidth: 3 * LANE, bikeX: null, gateY: null, readElapsed: 0, flashUntil: 0, shakeUntil: 0, scoreUntil: 0, sparks: [], passing: [], finish: null });
+const fresh = () => ({ key: null, setup: null, screen: 'start', run: null, paused: false, result: null, focus: null, endTimer: 0, frame: 0, last: 0, bikeX: null, gateY: null, readElapsed: 0, flashUntil: 0, shakeUntil: 0, scoreUntil: 0, sparks: [], finish: null, past: [], lanes: new Map(), triangles: [], shown: '', context: '', dash: '' });
+/** The commands and situations whose tip was shown, once a page load. */
+const tipped = new Set();
 let state = fresh();
 let view = null;
 const walled = [];
@@ -70,7 +74,7 @@ function recordMap(ctx, m, map, run) {
  * `random` (road items; Math.random when absent), `map` (the scenery), `place` (named in the end reason), `target` (right answers that clear the map, or none), `best` and `goal` for the start screen, `picker` (Chọn bản đồ), `start` (another start screen),
  * `record(ctx, m, run) → { best (null: no Kỷ lục line), isNew, previous (the Kỷ lục before the run), notes, share, next (Bản đồ tiếp `{ href, name }` or null) }`, `back` `{ href, label, here }` (here: a button back to the start screen), `again`,
  * `doneHeading` (the end heading of a run that cleared the map or answered every question), `cheers(run)` (confetti at the end),
- * `readSwitch` (Chờ tôi đọc xong offered; off, the run is always timed), `lives` (helmets, or null: no answer ends the run early and the HUD shows no helmets), `started(ctx, m)` (called at Bắt đầu chạy), `answered(ctx, m, run)` (called after each counted answer).
+ * `readSwitch` (Chờ tôi đọc xong offered; off, the run is always timed), `practice` (nothing ends the drive early), `started(ctx, m)` (called at Bắt đầu chạy), `answered(ctx, m, run)` (called after each counted answer).
  */
 export function runnerSetup(ctx, m, map) {
   const game = ctx.progress.game(m);
@@ -80,39 +84,71 @@ export function runnerSetup(ctx, m, map) {
     map: map.id, place: journey ? '' : map.name, target: map.target, best: journey ? game.best : game.maps[map.id]?.best ?? 0,
     goal: game.maps[map.id]?.cleared ? '✓ Đã về đích' : `Về đích khi đúng ${map.target} câu trong một lượt`, picker: mapPickHtml(m, game.maps, map.id), start: null,
     record: (c, module, run) => recordMap(c, module, map, run), back: { href: `#/m/${m.id}/play`, label: 'Về trò chơi', here: false }, again: 'Chạy lại',
-    readSwitch: true, lives: LIVES, doneHeading: 'Về đích!', cheers: cleared, started: () => {}, answered: () => {},
+    readSwitch: true, practice: false, doneHeading: 'Về đích!', cheers: cleared, started: () => {}, answered: () => {},
   };
 }
 
 /** True while a run is on screen (no footer, the page fits the window). */
 export const gameRunning = () => state.screen === 'play';
 
+/** The vehicle of the module's class and its gearbox: số sàn or số tự động as chosen (shared with sa hình), none on a xe máy. */
+function vehicleFor(ctx, m) {
+  const vehicle = vehicleOf(ctx.catalog.classes, m.id);
+  return { ...vehicle, gearbox: vehicle.gears ? ctx.progress.gearbox(m) : 'none' };
+}
+
 function newRun(ctx, m) {
   const { setup } = state;
   const untimed = setup.readSwitch && ctx.progress.game(m).untimed;
-  return startRun({ questions: setup.questions, order: setup.order ?? undefined, report: ctx.progress.weak(m), criticalFails: Boolean(ctx.progress.selectedRule(m).criticalFails), untimed, random: setup.random ?? Math.random, lives: setup.lives, target: setup.target ?? null });
+  const rule = ctx.progress.selectedRule(m);
+  return startRun({
+    questions: setup.questions, order: setup.order ?? undefined, report: ctx.progress.weak(m), criticalFails: Boolean(rule.criticalFails), untimed, random: setup.random ?? Math.random,
+    road: roadOf(rule), gearbox: vehicleFor(ctx, m).gearbox, practice: setup.practice, target: setup.target ?? null,
+  });
 }
 
 const toggle = (id, label, on, hint) => `<label class="game-switch"><input type="checkbox" role="switch" id="${id}" ${on ? 'checked' : ''}${hint ? ` aria-describedby="${id}-hint"` : ''}><span>${label}</span></label>${hint ? `<p class="muted small game-hint" id="${id}-hint">${hint}</p>` : ''}`;
 
 /** Âm thanh and, when the mode offers it, Chờ tôi đọc xong, shared by every run of the module. */
-const switchesHtml = ({ muted, untimed }, readSwitch) => `<div class="game-switches">${toggle('game-sound-pick', 'Âm thanh', !muted)}${readSwitch ? toggle('game-untimed', 'Chờ tôi đọc xong', untimed, 'Không giới hạn thời gian đọc: xe dừng trước vạch tới khi bạn bấm Đi ngay.') : ''}</div>`;
-const KEYS_HELP = `<p class="muted small game-keys"><span class="game-keys-board">Bàn phím: <kbd>←</kbd> <kbd>→</kbd> đổi làn, <kbd>1</kbd> Đúng, <kbd>2</kbd> Sai, bấm lần nữa hoặc <kbd>Space</kbd> để đi ngay, <kbd>Esc</kbd> tạm dừng, <kbd>M</kbd> âm thanh.</span>
-  <span>Điện thoại: chạm Đúng hay Sai để sang làn đó, chạm lần nữa hoặc chạm mặt đường để đi ngay; vuốt ngang cũng đổi làn.</span></p>`;
+const switchesHtml = ({ muted, untimed }, readSwitch) => `<div class="game-switches">${toggle('game-sound-pick', 'Âm thanh', !muted)}${readSwitch ? toggle('game-untimed', 'Chờ tôi đọc xong', untimed, 'Câu Đúng/Sai không giới hạn thời gian đọc; xe vẫn đứng chờ ở mọi cổng.') : ''}</div>`;
+const KEYS_HELP = `<p class="muted small game-keys"><span class="game-keys-board">Bàn phím: <kbd>←</kbd> <kbd>→</kbd> đổi làn, <kbd>↑</kbd> <kbd>↓</kbd> số, <kbd>Q</kbd> <kbd>E</kbd> xi nhan trái, phải, <kbd>Space</kbd> phanh (giữ), <kbd>H</kbd> còi, <kbd>F</kbd> pha, <kbd>B</kbd> dây an toàn, <kbd>K</kbd> phanh tay, <kbd>Z</kbd> đèn khẩn cấp, <kbd>T</kbd> đặt biển cảnh báo; ở cổng: <kbd>1</kbd> Đúng, <kbd>2</kbd> Sai, bấm lần nữa hoặc <kbd>Space</kbd> để đi ngay; <kbd>Esc</kbd> tạm dừng, <kbd>M</kbd> âm thanh.</span>
+  <span>Điện thoại: thanh nút dưới đường (xi nhan, số, phanh giữ tay), vuốt ngang để đổi làn; nút cần lúc nào hiện lúc đó. Ở cổng: chạm Đúng hay Sai, chạm lần nữa hoặc chạm mặt đường để đi ngay.</span></p>`;
+
+const gearboxRadio = (gearbox) => {
+  const radio = (value, text) => `<label class="chip-radio"><input type="radio" name="gearbox" value="${value}"${gearbox === value ? ' checked' : ''}> ${text}</label>`;
+  return `<fieldset class="game-gearbox"><legend>Hộp số</legend>${radio('manual', 'Số sàn')}${radio('automatic', 'Số tự động')}</fieldset>`;
+};
+
+/** What the drive is, in a few lines: the rule set's road test or the game's road, Điểm thi, the theory gates. */
+function driveIntro(ctx, m) {
+  const rule = ctx.progress.selectedRule(m);
+  const road = roadOf(rule);
+  const vehicle = vehicleFor(ctx, m);
+  const theory = Math.max(1, Math.round(road.start * 0.05));
+  const what = road === GAME_ROAD
+    ? '<p>Hạng này không thi đường trường: bạn lái <b>đường của trò chơi</b>, gặp đèn tín hiệu, người đi bộ, xe ngược chiều; lỗi ghi <i>(luật trò chơi)</i>.</p>'
+    : `<p>Thi đường trường theo <b>${esc(road.source)}</b>: sát hạch viên ra lệnh, tình huống giao thông hiện trên đường; làm đúng và kịp, trong số mét của lệnh.</p>`;
+  const practice = state.setup.practice;
+  const critical = rule.criticalFails && !practice ? ' Sai câu điểm liệt là hết lượt ngay.' : '';
+  const table = road === GAME_ROAD ? 'mỗi lỗi trừ điểm theo luật trò chơi' : 'mỗi lỗi trừ đúng số điểm của bảng lỗi';
+  const end = practice ? 'lượt vẫn chạy tới hết đường, dưới ${pass} là trượt' : `dưới ${road.passMark} hay bị đình chỉ là hết lượt, như thi thật`;
+  return `${what}
+    <p><b>Điểm thi</b> bắt đầu ${road.start}, ${table}; ${end.replace('${pass}', road.passMark)}. Giữa các bài là câu Đúng/Sai, xe đứng chờ: sai trừ ${theory} Điểm thi (luật trò chơi).${critical}</p>
+    <p class="game-vehicle">${ICON[vehicle.type]}<span>Xe của bạn: <b>${VEHICLES[vehicle.type]}</b>${vehicle.gears ? '' : ', không số'}</span></p>
+    ${vehicle.gears ? gearboxRadio(vehicle.gearbox) : ''}`;
+}
 
 function startHtml(ctx, m) {
   const game = ctx.progress.game(m);
   const { setup } = state;
   const backRow = `<p class="back-row"><a href="#/m/${m.id}/play">${ICON.back}Về trò chơi</a></p>`;
   const switches = switchesHtml(game, setup.readSwitch);
-  if (setup.start) return `<section class="game game-start" aria-labelledby="game-h">${backRow}${setup.start(switches)}${KEYS_HELP}</section>`;
-  const critical = ctx.progress.selectedRule(m).criticalFails ? ' Sai câu điểm liệt là hết lượt ngay.' : '';
+  if (setup.start) return `<section class="game game-start" aria-labelledby="game-h">${backRow}${setup.start(`${driveIntro(ctx, m)}${switches}`)}${KEYS_HELP}</section>`;
   return `<section class="game game-start" aria-labelledby="game-h">${backRow}
     <div class="game-hero"><canvas class="game-preview" id="game-canvas" aria-hidden="true"></canvas>
     <div class="game-intro"><h1 id="game-h">${esc(setup.title)}</h1>
       ${setup.topic ? `<p class="game-topic">${esc(setup.topic)}</p>` : ''}
-      <p>Mỗi câu hiện một đáp án: chạy qua cổng ✓ Đúng nếu đáp án đó đúng, qua cổng ✕ Sai nếu nó sai. Sai mất một mũ bảo hiểm, hết ${LIVES} mũ là hết lượt.${critical}</p>
-      <p>Giữa hai câu, đổi làn để né ổ gà và nón giao thông (−${ITEM_POINTS} điểm, chuỗi giảm một bậc) và ăn can xăng (+${ITEM_POINTS}).</p>
+      ${driveIntro(ctx, m)}
       ${setup.best ? `<p class="game-best">Kỷ lục <b>${fmtNumber(setup.best)}</b></p>` : ''}
       <p class="game-goal">${esc(setup.goal)}</p>
       ${switches}
@@ -122,11 +158,10 @@ function startHtml(ctx, m) {
   </section>`;
 }
 
-const livesLabel = (lives) => `Còn ${lives} mũ bảo hiểm`;
+const examLabel = (drive) => `Điểm thi ${drive.score} trên ${drive.road.start}, đạt từ ${drive.road.passMark}`;
 const reached = (run) => run.right >= (state.setup.target ?? Infinity);
 const goalHtml = (run) => `${FLAG}<span class="game-goal-word">Đích </span>${reached(run) ? '✓<span class="sr-only"> · đường thưởng</span>' : `${run.right}/${state.setup.target}`}`;
 const countHtml = (run) => `Câu ${run.index + 1}/${run.order.length}`;
-const livesHtml = (lives) => Array.from({ length: LIVES }, (_, i) => HELMET.replace('game-helmet', `game-helmet${i < lives ? '' : ' lost'}`)).join('');
 const soundLabel = (on) => `${ICON.sound}<span class="lbl">Âm thanh</span>`.replace('<svg class="icon"', `<svg class="icon${on ? '' : ' off'}"`);
 
 function playHtml(ctx, m) {
@@ -135,9 +170,8 @@ function playHtml(ctx, m) {
   return `<section class="game game-play" aria-labelledby="game-h">
     <h1 id="game-h" class="sr-only" tabindex="-1">${esc(setup.title)}</h1>
     <div class="game-hud">
+      <p class="game-exam" id="game-exam" role="img" aria-label="${examLabel(run.drive)}"><span class="lbl-sm">Điểm thi</span> <b id="game-exam-score">${run.drive.score}</b><span class="game-exam-of">/${run.drive.road.start}</span></p>
       <p class="game-score"><span class="lbl-sm">Điểm</span> <b id="game-score">${fmtNumber(run.score)}</b> <span class="game-mult" id="game-mult"></span></p>
-      ${run.lives === null ? '' : `<p class="game-lives" id="game-lives" role="img" aria-label="${livesLabel(run.lives)}">${livesHtml(run.lives)}</p>`}
-      <p class="game-level" id="game-level">Mức ${run.level}</p>
       ${setup.target ? `<p class="game-goal-hud" id="game-goal">${goalHtml(run)}</p>` : `<p class="game-goal-hud" id="game-count">${countHtml(run)}</p>`}
       <span class="grow"></span>
       <button id="game-pause" aria-label="Tạm dừng">${ICON.pause}<span class="lbl">Tạm dừng</span></button>
@@ -145,14 +179,17 @@ function playHtml(ctx, m) {
     </div>
     <div class="game-field" id="game-field">
       <canvas id="game-canvas" aria-hidden="true"></canvas>
+      <div class="game-cmd" id="game-cmd" hidden></div>
+      <div class="game-context" id="game-context" role="group" aria-label="Nút lúc cần"></div>
       <section class="game-board" id="game-board" aria-labelledby="game-qn" hidden></section>
       <p class="game-flash" id="game-flash" aria-hidden="true" hidden></p>
       <div class="game-paused" id="game-paused" role="dialog" aria-modal="true" aria-labelledby="game-paused-h" hidden>
         <h2 id="game-paused-h">Đang tạm dừng</h2>
-        <p class="muted">Thời gian đọc đứng yên tới khi bạn chạy tiếp.</p>
+        <p class="muted">Xe và thời gian đọc đứng yên tới khi bạn chạy tiếp.</p>
         <div class="row"><button class="primary" id="game-resume">${ICON.play}Chạy tiếp</button><button id="game-stop">${ICON.close}Dừng chạy</button></div>
       </div>
     </div>
+    ${controlsHtml(run.drive)}
   </section>`;
 }
 
@@ -180,7 +217,7 @@ function boardHtml(ctx, m, run, verdict) {
     const n = i + 1;
     const mark = verdict && (n === verdict.truth ? ' right' : n === verdict.said ? ' wrong' : '');
     const note = verdict && (n === verdict.truth ? '<span class="game-gate-note">cổng đúng</span>' : n === verdict.said ? '<span class="game-gate-note">bạn chọn</span>' : '');
-    return `<button class="game-option${optionMarks(run, i)}${mark || ''}" data-option="${n}" ${verdict ? 'aria-disabled="true"' : ''}><span class="key" aria-hidden="true">${sign}</span><span class="game-option-text">${word}</span>${verdict ? note : PICK_HINT}<span class="game-here">${ICON.motorbike}<span class="sr-only">(làn đang đứng)</span></span></button>`;
+    return `<button class="game-option${optionMarks(run, i)}${mark || ''}" data-option="${n}" ${verdict ? 'aria-disabled="true"' : ''}><span class="key" aria-hidden="true">${sign}</span><span class="game-option-text">${word}</span>${verdict ? note : PICK_HINT}<span class="game-here">${ICON[vehicleFor(ctx, m).type]}<span class="sr-only">(cổng đang chọn)</span></span></button>`;
   }).join('');
   const head = verdict ? `<p class="game-verdict ${verdict.right ? 'ok' : 'bad'}">${esc(verdict.text)}</p>` : `<button id="game-go">${ICON.up}<span class="lbl">Đi ngay</span></button>`;
   const fix = verdict?.fix ? `<p class="game-shown game-fix"><span class="game-shown-lbl">✓ Đáp án đúng</span> <span class="game-fix-text">${esc(q.options[q.answer - 1])}</span></p>` : '';
@@ -206,6 +243,20 @@ function missedHtml(ctx, m, run) {
   return `<section id="game-missed" aria-labelledby="h-missed"><h2 id="h-missed">Vì sao sai?</h2><ol class="game-missed">${items}</ol></section>`;
 }
 
+/** Where a fault came from: the command or situation it belongs to, Câu Đúng/Sai, or Trên đường. */
+function faultPlace(road, fault) {
+  if (fault.text === THEORY_TEXT) return 'Câu Đúng/Sai';
+  const where = road.faults.find((f) => f.id === fault.id)?.in;
+  return [...road.commands, ...road.situations].find((e) => e.id === where)?.name ?? 'Trên đường';
+}
+
+/** Vì sao trừ điểm?: every fault of the drive, in order, with its verbatim text, the points or Đình chỉ, where and the metre, and the rule set it comes from. */
+function faultsHtml(drive) {
+  const items = drive.faults.map((f) => `<li class="game-fault${f.points === 'stop' ? ' stop' : ''}"><span class="game-fault-pts">${f.points === 'stop' ? 'Đình chỉ' : `−${f.points}`}</span><span class="game-fault-text">${esc(f.text)}</span><span class="muted small">${esc(faultPlace(drive.road, f))} · ở mét ${fmtNumber(f.at)}</span></li>`).join('');
+  const source = drive.faults.some((f) => f.text !== THEORY_TEXT) ? `<p class="muted small">Chữ của lỗi chép nguyên văn từ ${esc(drive.road.source)}; lỗi ghi <i>(luật trò chơi)</i> là của trò chơi.</p>` : '';
+  return `<section id="game-faults" aria-labelledby="h-faults"><h2 id="h-faults">Vì sao trừ điểm?</h2><ol class="game-faults">${items}</ol>${source}</section>`;
+}
+
 const confettiHtml = () => `<div class="game-confetti" aria-hidden="true">${Array.from({ length: CONFETTI }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 6) * 0.15}s"></i>`).join('')}</div>`;
 
 function overHtml(ctx, m) {
@@ -222,15 +273,18 @@ function overHtml(ctx, m) {
     ${setup.cheers(run) && !reduceMotion() ? confettiHtml() : ''}
     <h1 id="game-h" tabindex="-1">${headingOf(run)}</h1>
     <p class="game-reason">${esc(reasonOf(run))}</p>
+    <p class="muted small">Lượt chơi, không phải bài thi thật: trò chơi chỉ chấm những lỗi mô phỏng được.</p>
     <div class="facts game-facts">
+      <div class="fact"><b class="game-exam-end ${run.drive.score >= run.drive.road.passMark && run.end !== 'stopped' ? 'ok' : 'bad'}">${run.drive.score}/${run.drive.road.start}</b><span>Điểm thi</span></div>
       <div class="fact"><b>${fmtNumber(run.score)}</b><span>Điểm</span></div>
       ${record}
-      ${run.lives === null ? `<div class="fact"><b>${run.right}/${run.order.length}</b><span>câu đúng</span></div>` : `<div class="fact"><b>Đúng ${run.right}/${run.answered}</b><span>câu</span></div>`}
+      <div class="fact"><b>${run.right}/${setup.practice ? run.order.length : run.answered}</b><span>câu đúng</span></div>
       <div class="fact"><b>${run.bestStreak}</b><span>Chuỗi dài nhất</span></div>
     </div>
     ${result.notes.length ? `<ul class="game-notes">${result.notes.map((note) => `<li>${esc(note)}</li>`).join('')}</ul>` : ''}
     ${opened}
     <div class="row">${next}${result.share ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}<button class="${primary}" id="game-again">${ICON.refresh}${esc(setup.again)}</button>${weak}${back}</div>
+    ${run.drive.faults.length ? faultsHtml(run.drive) : ''}
     ${run.missed.length ? missedHtml(ctx, m, run) : ''}
   </section>`;
 }
@@ -258,13 +312,57 @@ function hud() {
   $('game-score').textContent = fmtNumber(run.score);
   const times = multiplier(run.streak);
   $('game-mult').textContent = times > 1 ? `×${times}` : '';
-  if (run.lives !== null) {
-    $('game-lives').setAttribute('aria-label', livesLabel(run.lives));
-    $('game-lives').innerHTML = livesHtml(run.lives);
-  }
-  $('game-level').textContent = `Mức ${run.level}`;
+  $('game-exam').setAttribute('aria-label', examLabel(run.drive));
+  $('game-exam-score').textContent = run.drive.score;
+  $('game-exam').classList.toggle('low', run.drive.score < run.drive.road.passMark);
   if (state.setup.target) $('game-goal').innerHTML = goalHtml(run);
   else $('game-count').textContent = countHtml(run);
+}
+
+/** The dashboard, the blinkers, the brake and the context buttons, written only when they change. */
+function dash() {
+  const { drive } = state.run;
+  const kmh = Math.ceil(drive.speed);
+  const text = [kmh, gearText(drive), Math.round(drive.distance), drive.blinker, drive.hazard, drive.brake].join('|');
+  if (text !== state.dash) {
+    state.dash = text;
+    $('game-kmh').textContent = kmh;
+    if ($('game-gear')) $('game-gear').textContent = gearText(drive);
+    $('game-metres').textContent = fmtNumber(Math.round(drive.distance));
+    for (const side of ['left', 'right']) {
+      const on = drive.hazard || drive.blinker === side;
+      $(`game-blink-${side}`).classList.toggle('on', on);
+      document.querySelector(`[data-act="blinker-${side}"]`).setAttribute('aria-pressed', String(drive.blinker === side));
+    }
+    $('game-brake').setAttribute('aria-pressed', String(drive.brake));
+  }
+  const ids = state.run.phase === 'cruise' ? contextOf(drive) : [];
+  const key = `${ids.join()}|${drive.handbrake}|${drive.hazard}`;
+  if (key !== state.context) {
+    state.context = key;
+    const box = $('game-context');
+    const inside = box.contains(document.activeElement) ? document.activeElement.dataset.act : null;
+    box.innerHTML = contextHtml(ids, drive);
+    if (inside) (box.querySelector(`[data-act="${inside}"]`) ?? $('game-pause')).focus();
+  }
+}
+
+/** The bubble of the command or situation that matters now, with its metres left and, the first time a kind comes, its tip. */
+function bubble() {
+  const { drive, phase } = state.run;
+  const node = $('game-cmd');
+  const lead = phase === 'cruise' ? leadOf(drive.active) : null;
+  const idle = phase === 'cruise' && !lead && drive.parked;
+  const key = lead ? `${lead.id}:${lead.from}:${Math.max(0, Math.round(lead.to - drive.distance))}` : idle ? 'idle' : '';
+  if (key === state.shown) return;
+  state.shown = key;
+  node.hidden = !lead && !idle;
+  node.classList.toggle('idle', idle);
+  if (lead) node.innerHTML = bubbleHtml(lead, drive.distance, state.tips.get(`${lead.id}:${lead.from}`));
+  else if (idle) {
+    node.innerHTML = idleHtml(drive.gearbox);
+    announce(node.textContent.trim());
+  }
 }
 
 /** The score glows green on a gain or red on a loss from the road for a moment. */
@@ -322,12 +420,6 @@ function sparkle(times) {
   state.sparks = Array.from({ length: count }, (_, i) => ({ x: 0, y: 0, dx: Math.cos((i * 2 * Math.PI) / count) * 30, dy: Math.sin((i * 2 * Math.PI) / count) * 30 - 10, life: 2 }));
 }
 
-/** A short × of sparks around the rider: can xăng picked up. */
-function sparkleX() {
-  if (reduceMotion()) return;
-  state.sparks = [1, -1].flatMap((sx) => [1, -1].flatMap((sy) => [10, 20].map((v) => ({ x: 0, y: 0, dx: sx * v, dy: sy * v, life: 1.5 }))));
-}
-
 /** The line of the judgement just given, with ` · Mức n` when it took the run up a level; `fix` when the board should show the right option (a wrong option judged Đúng). */
 function verdictOf(run) {
   const { last } = run;
@@ -344,7 +436,7 @@ function answered(prev, run, now) {
   const { text, fix } = verdictOf(run);
   const question = run.order[run.index];
   const right = fix ? `. Đáp án đúng: ${question.options[question.answer - 1]}` : '';
-  const lost = run.lives !== null && run.lives < prev.lives && !run.end ? `. ${livesLabel(run.lives)}` : '';
+  const lost = !last.right && !run.end && run.drive.score < prev.drive.score ? `. Trừ ${prev.drive.score - run.drive.score} Điểm thi, còn ${run.drive.score}` : '';
   const levelUp = run.level > prev.level;
   const showLevel = levelUp && last.right && !run.end;
   const times = multiplier(run.streak);
@@ -352,7 +444,7 @@ function answered(prev, run, now) {
   const home = last.finish > 0;
   announce(`${text}${right}${lost}${combo ? `. ${combo}` : ''}${home ? `. Về đích! +${last.finish} điểm` : ''}`);
   music.effect(last.right ? 'right' : 'wrong');
-  if (lost) music.effect('helmet');
+  if (lost) music.effect('bump');
   if (combo) music.effect('combo');
   if (levelUp) music.setLevel(run.level);
   if (showLevel || home) music.effect('level');
@@ -369,12 +461,14 @@ function answered(prev, run, now) {
 function finish(run) {
   const { ctx, m } = view;
   music.finale(cleared(run) ? 'finish' : 'over');
-  const before = unlocked(gameStats(ctx.progress.game(m)));
+  const vehicle = vehicleFor(ctx, m).type;
+  hush();
+  const before = unlocked(gameStats(ctx.progress.game(m)), vehicle);
   const result = state.setup.record(ctx, m, run);
-  const after = unlocked(gameStats(ctx.progress.game(m, { right: ctx.progress.game(m).right + run.right })));
+  const after = unlocked(gameStats(ctx.progress.game(m, { right: ctx.progress.game(m).right + run.right })), vehicle);
   state.result = { notes: [], share: false, ...result, opened: after.filter((id) => !before.includes(id)).map((id) => itemOf(id).name) };
-  announce(`${headingOf(run)} ${reasonOf(run)} ${fmtNumber(run.score)} điểm.`);
-  state.endTimer = setTimeout(showOver, run.end === 'stopped' ? 0 : END_DELAY);
+  announce(`${headingOf(run)}. ${reasonOf(run)} ${fmtNumber(run.score)} điểm.`);
+  state.endTimer = setTimeout(showOver, run.end === 'quit' ? 0 : END_DELAY);
 }
 
 function showOver() {
@@ -384,32 +478,43 @@ function showOver() {
   view.render();
 }
 
-const capital = (text) => text[0].toUpperCase() + text.slice(1);
+/** The x of the middle of `lane` of the road as drawn now. */
+const laneMiddle = (lane, lanes) => (view.size.w - lanes * LANE) / 2 + (lane + 0.5) * LANE;
 
-/** The x of the middle of `lane` of `lanes` on the road as drawn now. */
-const laneMiddle = (lane, lanes) => (view.size.w - state.roadWidth) / 2 + ((lane + 0.5) * state.roadWidth) / lanes;
-
-/** Items reached the bike: the one hit bumps (shake, red score) or is picked up (sparks, green score), the others ride on past; a hit, and an obstacle dodged out of the bike's lane, is heard and read out. */
-function meetItems(prev, run, now) {
-  const { items, points } = run.met;
-  const hit = items.find((item) => item.hit);
-  const dodged = [...new Set(items.filter((item) => item.kind !== 'fuel' && item.dodged).map((item) => ITEM_NAMES[item.kind]))];
-  state.passing.push(...items.filter((item) => !item.hit).map((item) => ({ kind: item.kind, x: laneMiddle(item.lane, run.lanes), y: 0 })));
-  if (hit?.kind === 'fuel') {
-    announce(`${HITS.fuel} +${points} điểm`);
-    music.effect('pickup');
-    sparkleX();
-    pulseScore('gain', now);
-  } else if (hit) {
-    const streak = multiplier(run.streak) < multiplier(prev.streak) ? ', chuỗi giảm' : prev.streak ? ', mất chuỗi' : '';
-    announce(`${HITS[hit.kind]}${points ? ` −${-points} điểm` : ''}${streak}`);
-    music.effect('bump');
-    if (!reduceMotion()) state.shakeUntil = now + SHAKE_MS;
-    pulseScore('loss', now);
-  } else if (dodged.length) {
-    announce(`Đã né ${dodged.join(' và ')}`);
-    music.effect('dodge');
+/** Commands and situations that start: the bubble, the words read out, the voice (or a chime), the first-time tip. */
+function started(prev, run) {
+  const known = new Set(prev.drive.active.map((e) => `${e.id}:${e.from}`));
+  for (const event of run.drive.active.filter((e) => !known.has(`${e.id}:${e.from}`))) {
+    const tip = tipped.has(event.id) ? '' : tipOf(event, run.drive.gearbox, event.spec);
+    tipped.add(event.id);
+    if (tip) state.tips.set(`${event.id}:${event.from}`, tip);
+    announce(startWords(event, tip));
+    const muted = view.ctx.progress.game(view.m).muted;
+    if (muted || !speak(`${event.name}${event.dir ? `, sang ${event.dir < 0 ? 'trái' : 'phải'}` : ''}`)) music.effect('warn');
   }
+}
+
+/** Commands and situations that ended and faults taken off: the words, a flash, the sound, the shake. */
+function judged(prev, run, now) {
+  const faults = run.drive.faults.slice(prev.drive.faults.length).filter((f) => f.text !== THEORY_TEXT);
+  const clean = run.cleared !== prev.cleared ? run.cleared.filter((e) => e.clean) : [];
+  if (faults.length) {
+    announce(faults.map(faultWords).join('. '));
+    flash(faults.map((f) => (f.points === 'stop' ? 'Đình chỉ' : `−${f.points} Điểm thi`)).join(' · '), 'fault', now);
+    music.effect('bump');
+    pulseExam(now);
+    if (!reduceMotion()) state.shakeUntil = now + SHAKE_MS;
+  } else if (clean.length) {
+    announce(clean.map((e) => `✓ ${e.name} +${EVENT_POINTS}`).join('. '));
+    flash(`✓ ${clean.at(-1).name} +${EVENT_POINTS}`, 'clean', now);
+    music.effect('pickup');
+    pulseScore('gain', now);
+  }
+}
+
+function pulseExam(now) {
+  $('game-exam').classList.add('loss');
+  state.examUntil = now + SCORE_MS;
 }
 
 /** Take the next run state and react to what changed: a question shown, an answer, the end. */
@@ -429,44 +534,45 @@ function apply(next) {
     state.gateY = null;
     hideBoard();
   }
-  if (next.phase === 'cruise' && prev.phase === 'result' && next.items.length) {
-    announce(capital(next.items.map((item) => `${ITEM_NAMES[item.kind]} ở làn ${item.lane + 1}`).join(', ')));
-    music.effect('warn');
+  if (next.drive !== prev.drive) {
+    state.past = pastAfter(state.past, prev.drive, next.drive, next.drive.distance);
+    started(prev, next);
+    judged(prev, next, now);
+    told(prev.drive, next.drive);
   }
-  if (next.met !== prev.met) meetItems(prev, next, now);
   if (next.phase === 'read' && (next.lane !== prev.lane || next.picked !== prev.picked)) markOptions(next);
   if (next.phase === 'read' && next.picked !== null && next.picked !== prev.picked) announce(`Đã chọn ${GATES[next.picked - 1][1]}. Chọn lại để đi.`);
-  else if (next.lane !== prev.lane && next.phase === prev.phase) announce(`Làn ${next.phase === 'read' ? GATES[next.lane][1] : next.lane + 1}`);
+  else if (next.phase === 'read' && next.lane !== prev.lane && prev.phase === 'read') announce(`Cổng ${GATES[next.lane][1]}`);
   hud();
+  if (state.screen === 'play') dash();
   if (next.end && !prev.end) finish(next);
 }
 
-/** The normal road speed of the run's level, in low-resolution pixels a second. */
-const baseSpeed = (run) => ROAD_SPEED * scrollFactor(run.level) * (reduceMotion() ? 0.6 : 1);
-/** Seconds into the cruise and its length. */
-const cruiseAt = (run) => [cruiseSeconds(run.level) - run.clock, cruiseSeconds(run.level)];
-
-/** The road speed now: slow while reading (stopped once an untimed question waits), faster mid-cruise so items come in from the top. */
-function speed(run) {
-  const reading = run.phase === 'read';
-  if (reading && run.untimed && state.readElapsed > 2.5) return 0;
-  const cruise = run.phase === 'cruise' ? cruiseSpeed(...cruiseAt(run), state.peak) : 1;
-  return baseSpeed(run) * (reading ? 0.4 : cruise);
-}
-
-/** How far above the bike an item `due` seconds away is: the road it still has to cover this cruise. */
-function aheadOf(run, due) {
-  const [elapsed, seconds] = cruiseAt(run);
-  return baseSpeed(run) * (cruiseDistance(elapsed + due, seconds, state.peak) - cruiseDistance(elapsed, seconds, state.peak));
-}
-
-function gateY(run, bikeY, dt) {
-  if (run.phase === 'read') {
-    const top = Math.min(bikeY - 40, view.boardBottom + 12);
-    const p = run.untimed ? Math.min(1, state.readElapsed / 2.5) * 0.8 : 1 - run.clock / run.read;
-    return top + (bikeY - 14 - top) * p;
+/** What the learner did that the dashboard does not say aloud: gear, blinkers, belt, handbrake, hazard lights, the triangle. */
+function told(before, after) {
+  const said = [];
+  if (after.gear !== before.gear) said.push(after.gearbox === 'manual' ? `Số ${gearText(after)}` : after.gearbox === 'automatic' ? `Số ${gearText(after)}, ${after.gear ? `mức ${after.gear}` : 'đỗ'}` : `Mức ${after.gear}`);
+  if (after.blinker !== before.blinker) said.push(after.blinker ? `Xi nhan ${after.blinker === 'left' ? 'trái' : 'phải'}` : 'Tắt xi nhan');
+  if (after.belt !== before.belt) said.push(after.belt ? 'Đã thắt dây an toàn' : 'Đã tháo dây an toàn');
+  if (after.handbrake !== before.handbrake) said.push(after.handbrake ? 'Kéo phanh tay' : 'Nhả phanh tay');
+  if (after.hazard !== before.hazard) said.push(after.hazard ? 'Bật đèn khẩn cấp' : 'Tắt đèn khẩn cấp');
+  if (after.lane !== before.lane) said.push(`Làn ${after.lane + 1}`);
+  const placed = after.active.find((e) => e.id === 'hazard' && e.triangle && !before.active.find((b) => b.from === e.from)?.triangle);
+  if (placed) {
+    said.push('Đã đặt biển cảnh báo sau xe');
+    state.triangles.push(after.distance - 20);
   }
-  if (run.phase === 'result' || run.phase === 'over') return state.gateY === null ? null : state.gateY + speed(run) * dt * 2;
+  if (said.length) announce(said.join('. '));
+}
+
+/** The gate across the road while a question is read: it comes from under the board to the car as the reading time runs out (stays just ahead when untimed). */
+function gateY(run, carY, dt) {
+  if (run.phase === 'read') {
+    const top = Math.min(carY - 40, view.boardBottom + 12);
+    const p = run.untimed ? Math.min(1, state.readElapsed / 2.5) * 0.8 : 1 - run.clock / run.read;
+    return top + (carY - 24 - top) * p;
+  }
+  if (run.phase === 'result' || run.phase === 'over') return state.gateY === null ? null : state.gateY + 60 * dt;
   return null;
 }
 
@@ -477,30 +583,24 @@ function frame(now) {
   const { run } = state;
   if (!run || !view?.size) return;
   const { h } = view.size;
-  const bikeY = Math.round(h * 0.82);
+  const carY = Math.round(h * 0.64);
   const reduced = reduceMotion();
-  if (run.phase === 'cruise' && state.peakAt !== run.index) {
-    state.peak = cruisePeak((bikeY + ITEM_TOP) / baseSpeed(run), cruiseSeconds(run.level));
-    state.peakAt = run.index;
-  }
   if (!state.paused) {
     if (run.phase === 'read') state.readElapsed += dt;
-    state.scroll += speed(run) * dt;
-    state.gateY = gateY(run, bikeY, dt);
+    state.gateY = gateY(run, carY, dt);
     if (!run.end) apply(tick(run, dt));
     for (const spark of state.sparks) {
       spark.x += spark.dx * dt;
       spark.y += spark.dy * dt;
       spark.life -= dt * 3;
     }
-    for (const item of state.passing) item.y += speed(state.run) * dt;
-    state.passing = state.passing.filter((item) => bikeY + item.y < h + 20);
   }
-  const lanes = state.run.lanes;
-  const follow = reduced ? 1 : Math.min(1, dt * 10);
-  state.roadWidth += (lanes * LANE - state.roadWidth) * follow;
-  const laneX = laneMiddle(state.run.lane, lanes);
-  state.bikeX = state.bikeX === null ? laneX : state.bikeX + (laneX - state.bikeX) * Math.min(1, reduced ? 1 : dt * 12);
+  if (state.screen !== 'play') return;
+  dash();
+  bubble();
+  const { drive } = state.run;
+  const laneX = laneMiddle(drive.lane, 3);
+  state.bikeX = state.bikeX === null ? laneX : state.bikeX + (laneX - state.bikeX) * Math.min(1, reduced ? 1 : dt * 8);
   const read = $('game-read');
   if (read && state.run.phase === 'read') read.style.transform = `scaleX(${Math.max(0, state.run.clock / state.run.read)})`;
   if (state.flashUntil && now > state.flashUntil) {
@@ -511,31 +611,47 @@ function frame(now) {
     state.scoreUntil = 0;
     $('game-score').parentElement.className = 'game-score';
   }
-  const question = state.run.phase === 'read' || state.run.phase === 'result' || state.run.phase === 'over' ? state.run.order[state.run.index] : null;
-  const gate = state.gateY === null || !question ? null : { y: state.gateY, lanes, right: state.run.last && state.run.phase !== 'read' ? truthOf(state.run.last) : 0, chosen: state.run.phase !== 'read' ? state.run.last?.said : 0, finish: state.finish === state.run.index };
-  const ahead = state.run.items.map((item) => ({ kind: item.kind, x: laneMiddle(item.lane, lanes), y: bikeY - aheadOf(state.run, item.due), alpha: reduced ? 1 : Math.min(1, (item.lead - item.due) * 4) }));
-  const items = [...ahead, ...state.passing.map((item) => ({ kind: item.kind, x: item.x, y: bikeY + item.y, alpha: 1 }))];
-  draw({ scroll: state.scroll, roadWidth: state.roadWidth, lanes, bikeX: state.bikeX, bikeY, gate, sparks: state.sparks, items, bonus: reached(state.run) }, now / 1000);
+  if (state.examUntil && now > state.examUntil) {
+    state.examUntil = 0;
+    $('game-exam').classList.remove('loss');
+  }
+  const question = ['read', 'result', 'over'].includes(state.run.phase) && state.run.index < state.run.order.length ? state.run.order[state.run.index] : null;
+  const gate = state.gateY === null || !question ? null : { y: state.gateY, lanes: 2, right: state.run.last && state.run.phase !== 'read' ? truthOf(state.run.last) : 0, chosen: state.run.phase !== 'read' ? state.run.last?.said : 0, finish: state.finish === state.run.index };
+  const scenery = sceneryOf(drive, state.past, state.lanes);
+  state.triangles = state.triangles.filter((metre) => metre > drive.distance - 60);
+  const road = (g, { left, right, lanes }, t) => drawDrive(g, { w: view.size.w, h, left, right, lanes, carY, distance: drive.distance, still: reduced, events: scenery, triangles: state.triangles }, t);
+  const lights = (g, x, y, t) => {
+    const body = bodyOf(view.look.bike);
+    const top = Math.round(y - SIZE.top.h / 3);
+    drawCarLights(g, { x, top: top + body.top, bottom: top + body.bottom, half: body.half }, drive, t, reduced);
+  };
+  draw({ scroll: drive.distance * PX_PER_M, roadWidth: 3 * LANE, lanes: 3, bikeX: state.bikeX, bikeY: carY, gate, sparks: state.sparks, bonus: reached(state.run), drive: road, lights }, now / 1000);
   const shake = !reduced && now < state.shakeUntil ? Math.round(Math.sin(now / 20) * 2) : 0;
   present(view.canvas, view.buffer, view.size.scale, shake);
 }
 
 function draw(scene, t) {
-  drawScene(view.buffer.getContext('2d'), view.size.w, view.size.h, { ...scene, palette: view.palette, theme: view.theme, item: view.item, rider: view.rider }, t);
+  drawScene(view.buffer.getContext('2d'), view.size.w, view.size.h, { ...scene, palette: view.palette, theme: view.theme, rider: view.rider }, t);
 }
 
-/** The scenery of map `id`: its road with LANE-wide lanes (drawRoad keeps 2 px of shoulder each side) and its roadsides. */
+/** The scenery of map `id`: its road with LANE-wide lanes (drawRoad keeps 2 px of shoulder each side) and its roadsides, without the map's own crossroads (the drive draws its own). */
 function mapTheme(id, dark) {
   return (g, scroll, w, h, t, { left, right, lanes }) => {
     const road = { left: left - 2, right: right + 2, lanes };
-    drawRoad(g, id, scroll, w, h, t, { road, dark });
-    drawRoadside(g, id, scroll, w, h, t, { road, dark });
+    drawRoad(g, id, scroll, w, h, t, { road, dark, plain: true });
+    drawRoadside(g, id, scroll, w, h, t, { road, dark, plain: true });
   };
 }
 
-/** The rider in the Gara look, seen from above with its trail behind, painted once: the bike's middle on (`x`, `y`). */
-function riderOf(game) {
-  const grid = riderGrid('top', selection(game.unlocks, gameStats(game)));
+/** The look of the run: the Gara choice for the module's vehicle type. */
+const lookOf = (ctx, m) => {
+  const game = ctx.progress.game(m);
+  return selection(game.unlocks, gameStats(game), vehicleFor(ctx, m).type);
+};
+
+/** The rider or vehicle in `look`, seen from above with its trail behind, painted once: its middle on (`x`, `y`). */
+function riderOf(look) {
+  const grid = riderGrid('top', look);
   const sprite = document.createElement('canvas');
   sprite.width = grid.w;
   sprite.height = grid.h;
@@ -545,7 +661,7 @@ function riderOf(game) {
 
 function drawPreview() {
   const { w, h } = view.size;
-  draw({ scroll: 0, roadWidth: 3 * LANE, lanes: 3, bikeX: w / 2, bikeY: Math.round(h * 0.6), gate: null, sparks: [], items: [{ kind: 'fuel', x: w / 2 + LANE, y: Math.round(h * 0.3), alpha: 1 }], bonus: false }, 0);
+  draw({ scroll: 0, roadWidth: 3 * LANE, lanes: 3, bikeX: w / 2 + LANE, bikeY: Math.round(h * 0.6), gate: null, sparks: [], bonus: false }, 0);
   present(view.canvas, view.buffer, view.size.scale, 0);
 }
 
@@ -576,6 +692,8 @@ function pause() {
   state.paused = true;
   music.pause();
   $('game-paused').hidden = false;
+  hush();
+  if (state.run.drive.brake) apply(act(state.run, { type: 'brake', on: false }));
   wall();
   $('game-resume').focus();
   announce('Đang tạm dừng');
@@ -605,11 +723,27 @@ function setMuted(muted) {
 
 function begin() {
   const { ctx, m } = view;
-  Object.assign(state, { ...fresh(), key: state.key, setup: state.setup, screen: 'play', run: newRun(ctx, m), focus: 'game-h' });
+  Object.assign(state, { ...fresh(), key: state.key, setup: state.setup, screen: 'play', run: newRun(ctx, m), focus: 'game-h', tips: new Map() });
   state.setup.started(ctx, m);
   music.start(ctx.progress.game(m).muted);
   view.render();
-  announce(`Bắt đầu chạy.${state.run.lives === null ? '' : ` ${livesLabel(state.run.lives)}`}`);
+  const { drive } = state.run;
+  announce(`Bắt đầu chạy. ${examLabel(drive)}.`);
+  if (drive.active.length) started({ ...state.run, drive: { ...drive, active: [] } }, state.run);
+}
+
+/** The actions of the control bar and the context buttons, by `data-act`. */
+const ACTS = {
+  'blinker-left': { type: 'blinker', side: 'left' }, 'blinker-right': { type: 'blinker', side: 'right' }, 'gear-up': { type: 'gear', delta: 1 }, 'gear-down': { type: 'gear', delta: -1 },
+  belt: { type: 'belt' }, handbrake: { type: 'handbrake' }, hazard: { type: 'hazard' }, triangle: { type: 'triangle' }, horn: { type: 'horn' }, flash: { type: 'flash' },
+  'lane-left': { type: 'lane', delta: -1 }, 'lane-right': { type: 'lane', delta: 1 },
+};
+
+/** Do `action` in the car, when the run is on. */
+function doing(action) {
+  if (state.paused || !state.run || state.run.end) return;
+  apply(act(state.run, action));
+  if (action.type === 'horn' || action.type === 'flash') music.effect(action.type === 'horn' ? 'warn' : 'dodge');
 }
 
 function onClick(event) {
@@ -625,6 +759,8 @@ function onClick(event) {
   else if (t.id === 'game-go' && !state.paused) apply(go(run));
   else if (t.id === 'game-to-maps') $('game-maps-title').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth' });
   else if (t.dataset.option && !state.paused) apply(choose(run, Number(t.dataset.option)));
+  else if (t.dataset.act === 'brake') { if (!event.detail) doing({ type: 'brake', on: !run.drive.brake }); }
+  else if (ACTS[t.dataset.act]) doing(ACTS[t.dataset.act]);
 }
 
 function onChange(event) {
@@ -634,6 +770,7 @@ function onChange(event) {
 }
 
 const STEER = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 };
+const KEYS = { arrowup: 'gear-up', arrowdown: 'gear-down', q: 'blinker-left', e: 'blinker-right', h: 'horn', f: 'flash', b: 'belt', k: 'handbrake', z: 'hazard', t: 'triangle' };
 
 function onKey(event) {
   if (state.screen !== 'play' || !state.run || state.run.end || event.metaKey || event.ctrlKey || event.altKey || $('dlg')?.open) return;
@@ -647,22 +784,53 @@ function onKey(event) {
   if (key === 'm') { setMuted(!view.ctx.progress.game(view.m).muted); return; }
   if (state.paused && key === 'Tab') { event.preventDefault(); (document.activeElement.id === 'game-resume' ? $('game-stop') : $('game-resume')).focus(); return; }
   if (state.paused) return;
-  if (STEER[key]) { event.preventDefault(); apply(steer(state.run, STEER[key])); return; }
+  const gate = state.run.phase !== 'cruise';
+  if (STEER[key]) { event.preventDefault(); if (gate) apply(steer(state.run, STEER[key])); else doing({ type: 'lane', delta: STEER[key] }); return; }
   if (/^[12]$/.test(key)) { event.preventDefault(); apply(choose(state.run, Number(key))); return; }
-  if (key === 'ArrowUp' || (key === ' ' && !event.target.closest?.('button, a'))) { event.preventDefault(); apply(go(state.run)); }
+  if (key === ' ' && !event.target.closest?.('button, a, input')) {
+    event.preventDefault();
+    if (event.repeat) return;
+    if (state.run.phase === 'read') apply(go(state.run));
+    else doing({ type: 'brake', on: true });
+    return;
+  }
+  const named = KEYS[key.toLowerCase()];
+  if (named && !event.repeat) { event.preventDefault(); doing(ACTS[named]); }
+}
+
+function onKeyUp(event) {
+  if (event.key === ' ' && state.run?.drive.brake && !event.target.closest?.('button, a, input')) doing({ type: 'brake', on: false });
 }
 
 const onHidden = () => { if (document.hidden) pause(); };
 
 let swipeFrom = null;
-const onPointerDown = (event) => { swipeFrom = event.target.closest('.game-board, .game-paused') ? null : event.clientX; };
-/** A swipe across the road steers; on a touch screen a tap on the road is Đi ngay once the gate of the bike's lane is picked for this question. */
+const onPointerDown = (event) => { swipeFrom = event.target.closest('.game-board, .game-paused, button') ? null : event.clientX; };
+/** A swipe across the road changes lane (at a gate: moves between Đúng and Sai); on a touch screen a tap on the road is Đi ngay once the gate the car is at is picked for this question. */
 function onPointerUp(event) {
   if (swipeFrom === null || state.paused) return;
   const dx = event.clientX - swipeFrom;
   swipeFrom = null;
-  if (Math.abs(dx) >= SWIPE) apply(steer(state.run, Math.sign(dx)));
-  else if (event.pointerType === 'touch' && state.run.picked === state.run.lane + 1) apply(go(state.run));
+  const gate = state.run.phase !== 'cruise';
+  if (Math.abs(dx) >= SWIPE) {
+    if (gate) apply(steer(state.run, Math.sign(dx)));
+    else doing({ type: 'lane', delta: Math.sign(dx) });
+  } else if (event.pointerType === 'touch' && state.run.picked === state.run.lane + 1) apply(go(state.run));
+}
+
+/** Phanh: held down with a finger or the mouse; Enter or Space on the focused button toggles it (see onClick). */
+function onBrake(event) {
+  const button = event.target.closest?.('[data-act="brake"]');
+  if (!button || !state.run) return;
+  if (event.type === 'pointerdown') {
+    button.setPointerCapture?.(event.pointerId);
+    doing({ type: 'brake', on: true });
+  } else if (state.run.drive.brake) doing({ type: 'brake', on: false });
+}
+
+/** A mouse press on a control keeps the focus where it was, so Space stays the brake and not a click on the last button pressed. */
+function keepKeys(event) {
+  if (event.target.closest('.game-controls button, .game-ctx')) event.preventDefault();
 }
 
 const resizer = new ResizeObserver(() => { if (view) fit(); });
@@ -672,13 +840,15 @@ export function mountGame(ctx, m, render) {
   const root = document.querySelector('.game');
   if (!root) return;
   const first = !view;
-  const game = ctx.progress.game(m);
-  view = { ctx, m, render, canvas: $('game-canvas'), buffer: view?.buffer ?? document.createElement('canvas'), rider: riderOf(game), boardBottom: 0, size: null };
+  const look = lookOf(ctx, m);
+  view = { ctx, m, render, canvas: $('game-canvas'), buffer: view?.buffer ?? document.createElement('canvas'), look, rider: riderOf(look), boardBottom: 0, size: null };
   retheme();
   root.addEventListener('click', onClick);
   root.addEventListener('change', onChange);
+  root.addEventListener('mousedown', keepKeys);
   if (first) {
     document.addEventListener('keydown', onKey);
+    document.addEventListener('keyup', onKeyUp);
     document.addEventListener('visibilitychange', onHidden);
     addEventListener('blur', pause);
   }
@@ -691,6 +861,7 @@ export function mountGame(ctx, m, render) {
     const field = $('game-field');
     field.addEventListener('pointerdown', onPointerDown);
     field.addEventListener('pointerup', onPointerUp);
+    for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'lostpointercapture']) $('game-brake').addEventListener(type, onBrake);
     if (state.run.phase === 'read' || state.run.phase === 'result') showBoard(state.run.phase === 'result' ? verdictOf(state.run) : null);
     if (state.paused) { state.paused = false; pause(); }
     if (!state.frame) {
@@ -710,7 +881,9 @@ export function unmountGame() {
   music.stop();
   resizer.disconnect();
   document.removeEventListener('keydown', onKey);
+  document.removeEventListener('keyup', onKeyUp);
   document.removeEventListener('visibilitychange', onHidden);
+  hush();
   removeEventListener('blur', pause);
   unwall();
   view = null;
@@ -724,6 +897,5 @@ export function retheme() {
   view.palette = readPalette(root);
   const dark = document.documentElement.dataset.theme === 'dark';
   view.theme = mapTheme(state.setup.map, dark);
-  view.item = (g, item, t) => drawItem(g, state.setup.map, item, t, { dark, still: reduceMotion() });
   if (state.screen === 'start' && view.size) drawPreview();
 }

@@ -81,6 +81,6 @@ test('mergeDaily: the later day wins with the longer longest; a missing side giv
   assert.equal(mergeDaily(undefined, undefined), null);
 });
 
-for (const [end, right, cheers] of [['done', 16, true], ['done', 20, true], ['done', 15, false], ['stopped', 18, false]]) {
-  test(`dailyCheers: ${right} right, ${end}, ${cheers ? 'confetti' : 'no confetti'}`, () => assert.equal(dailyCheers({ end, right }), cheers));
+for (const [answered, right, cheers] of [[20, 16, true], [20, 20, true], [20, 15, false], [19, 18, false]]) {
+  test(`dailyCheers: ${right} right of ${answered} answered, ${cheers ? 'confetti' : 'no confetti'}`, () => assert.equal(dailyCheers({ answered, right }), cheers));
 }

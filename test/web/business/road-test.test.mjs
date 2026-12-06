@@ -208,6 +208,38 @@ test('the car: speed follows the gear, N coasts to a stop, the brake stops it, a
   assert.equal(tick(s, Number.NaN), s);
   assert.equal(doing(s, gear(1), gear(1), gear(1), gear(1), gear(1)).gear, 5);
   assert.equal(doing(s, gear(-1), gear(-1), gear(-1)).gear, 0);
+  const top = until(act(doing(s, gear(1), gear(1), gear(1), gear(1)), brake(true)), (x) => x.parked);
+  const off = doing(top, brake(false), gear(-1));
+  assert.ok(off.parked, 'a gear down keeps a stopped car still');
+  assert.ok(run(doing(top, brake(false), gear(1)), 1).speed > 0, 'a gear up in top gear moves a stopped car off');
+});
+
+test('the plan holds at least `length` middle events, in whole rounds', () => {
+  const plan = startDrive({ road: GAME_ROAD, gearbox: 'none', random: seeded(2), length: 10 }).plan;
+  assert.equal(plan.length, 12);
+  assert.equal(startDrive({ road: FULL, gearbox: 'manual', random: seeded(2), length: 1 }).plan.length, 2 + ROUNDS * 11);
+});
+
+test('closed: every command and situation that ends, in order, clean when no fault came while it was on', () => {
+  const s = pass(pass(cruising(FULL, [{ id: 'oncoming' }, { id: 'pedestrian' }]), 'oncoming'), 'pedestrian');
+  assert.deepEqual(s.closed, [{ id: 'start', name: 'start', clean: true }, { id: 'oncoming', name: 'oncoming', clean: false }, { id: 'pedestrian', name: 'pedestrian', clean: false }]);
+  const clean = pass(cruising(FULL, [{ id: 'oncoming' }]), 'oncoming');
+  assert.deepEqual(clean.closed.at(-1), { id: 'oncoming', name: 'oncoming', clean: false });
+});
+
+test('practice: every fault is taken off but nothing ends the drive early; at the end of the plan it says how it went', () => {
+  const practise = (road, plan) => ({ ...drive(road, plan), practice: true });
+  const strict = { ...FULL, passMark: 100 };
+  const late = run(practise(strict, [{ id: 'start', at: 0 }]), 31);
+  assert.deepEqual([late.end, ids(late)], [null, ['start-late']]);
+  const critical = theoryFault(practise(FULL, []), { critical: true });
+  assert.deepEqual([critical.end, critical.score], [null, 95]);
+  const finish = (state) => until(state, (x) => x.end);
+  const going = (road) => run(doing({ ...practise(road, []), plan: [{ id: 'oncoming', at: 30 }], next: 0 }, { type: 'handbrake' }, gear(1), gear(1)), 1);
+  assert.equal(finish(going(FULL)).end, 'passed');
+  assert.equal(finish(theoryFault(going(strict), { critical: false })).end, 'failed');
+  const crashed = finish(doing(going(GAME_ROAD), blinker('left'), lane(-1), lane(-1)));
+  assert.deepEqual([crashed.end, ids(crashed)], ['stopped', ['accident']]);
 });
 
 test('the controls toggle, the lane stays on the road and not while stopped, a triangle only goes down when stopped, an unknown action does nothing', () => {

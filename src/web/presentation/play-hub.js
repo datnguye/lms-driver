@@ -1,5 +1,6 @@
+import { vehicleOf } from '../business/classes.js';
 import { dailyStatus } from '../business/game-daily.js';
-import { gameStats, newlyUnlocked, selection, UNLOCKS, unlocked } from '../business/game-unlocks.js';
+import { catalogue, gameStats, newlyUnlocked, selection, unlocked } from '../business/game-unlocks.js';
 import { ICON, fmtNumber } from './format.js';
 import { spriteHtml } from './game-sprites.js';
 
@@ -23,13 +24,14 @@ function dailyState(saved, today) {
 export function playHubView(ctx, m) {
   const game = ctx.progress.game(m);
   const stats = gameStats(game);
-  const look = selection(game.unlocks, stats);
-  const fresh = newlyUnlocked(stats, game.unlocks?.seen).length;
+  const { type } = vehicleOf(ctx.catalog.classes, m.id);
+  const look = selection(game.unlocks, stats, type);
+  const fresh = newlyUnlocked(stats, game.unlocks?.seen, type).length;
   return `<h1>Trò chơi</h1>
     <p class="muted">Ôn lý thuyết mà không thấy như đang ôn. Mỗi lần chọn Đúng ở Chạy Bằng Lái và Thử thách hằng ngày được lưu như một lần luyện ở Câu hay sai, nên chơi cũng là học.</p>
     <div class="play-grid">
-      ${card({ id: 'game', href: `#/m/${m.id}/game`, icon: ICON.motorbike, title: 'Chạy Bằng Lái', text: 'Đáp án này đúng hay sai? Đổi làn để trả lời, câu hay sai ra trước.', state: game.best ? `Kỷ lục <b>${fmtNumber(game.best)}</b> điểm` : 'Chưa chạy lượt nào', art: spriteHtml('side', look, 'play-art') })}
+      ${card({ id: 'game', href: `#/m/${m.id}/game`, icon: ICON[type], title: 'Chạy Bằng Lái', text: type === 'motorbike' ? 'Lái qua đèn, người đi bộ, xe ngược chiều; giữa đường là câu Đúng/Sai.' : 'Lái bài thi đường trường: làm theo lệnh của sát hạch viên, xử lý tình huống, trả lời câu Đúng/Sai.', state: game.best ? `Kỷ lục <b>${fmtNumber(game.best)}</b> điểm` : 'Chưa chạy lượt nào', art: spriteHtml('side', look, 'play-art') })}
       ${card({ id: 'daily', href: `#/m/${m.id}/daily`, icon: ICON.calendar, title: 'Thử thách hằng ngày', text: '20 câu, ai cũng như ai, mỗi ngày tính điểm một lần.', state: dailyState(game.daily, ctx.progress.today()) })}
-      ${card({ id: 'garage', href: `#/m/${m.id}/garage`, icon: ICON.spark, title: 'Gara', text: 'Xe, mũ và vệt đường cho dê, mở dần khi bạn chơi.', go: 'Vào gara', state: `Đã mở <b>${unlocked(stats).length}/${UNLOCKS.length}</b> món${fresh ? ` · <span class="tag new">${fresh} món mới</span>` : ''}` })}
+      ${card({ id: 'garage', href: `#/m/${m.id}/garage`, icon: ICON.spark, title: 'Gara', text: type === 'motorbike' ? 'Xe, mũ và vệt đường cho dê, mở dần khi bạn chơi.' : 'Mẫu xe và vệt đường cho dê, mở dần khi bạn chơi.', go: 'Vào gara', state: `Đã mở <b>${unlocked(stats, type).length}/${catalogue(type).length}</b> món${fresh ? ` · <span class="tag new">${fresh} món mới</span>` : ''}` })}
     </div>`;
 }

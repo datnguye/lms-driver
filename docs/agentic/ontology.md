@@ -160,39 +160,34 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Bản đồ | `MAPS`, `mapsOf()` (`business/game-maps.js`), `#/m/<id>/game/<map>` | Một chặng đường của Chạy Bằng Lái với cảnh riêng, chạy trên câu của một chương (Phố cổ: mọi câu; Cao tốc đêm: câu điểm liệt). |
 | Hành trình | `JOURNEY` (`pho-co`) | Bản đồ Phố cổ, chạy trên mọi câu của module; là `#/m/<id>/game`. |
 | Phố cổ | `pho-co`, `JOURNEY` | Tên bản đồ **Hành trình**: phố có vỉa hè, dãy nhà, cây; gồm câu của mọi chương. Cảnh của mọi lượt Thử thách hằng ngày. |
-| Về đích | `clearTarget()`, `recordMapRun()`, `lms:<id>:game` › `maps` › `cleared` | Một lượt trên bản đồ đúng ít nhất 20 câu (bản đồ nhỏ: 80% số câu); giữ mãi. |
+| Về đích | `clearTarget()`, `recordMapRun()`, `lms:<id>:game` › `maps` › `cleared` | Một lượt trên bản đồ đúng ít nhất 10 câu (bản đồ nhỏ: 80% số câu); giữ mãi. |
 | Cao tốc đêm | `cao-toc`, `isOpen()` | Bản đồ câu điểm liệt, mở khi đã về đích 3 bản đồ khác. |
-| Lượt chạy | `Run`, `startRun()` / `steer()` / `choose()` / `go()` / `tick()` / `stopRun()` (`business/game.js`) | Một lần chơi từ **Bắt đầu chạy** tới **Hết lượt**: thứ tự câu, đáp án trên bảng của mỗi câu, làn, mức, điểm, chuỗi, mũ, các câu sai. `choose()` chỉ đánh lái sang làn của cổng **Đúng** hay **Sai**; xe qua vạch khi hết thời gian đọc hay **Đi ngay**. Không lưu. |
+| Lượt chạy | `Run`, `startRun()` / `steer()` / `choose()` / `go()` / `drive()` / `tick()` / `stopRun()` (`business/game.js`) | Một lần chơi từ **Bắt đầu chạy** tới **Hết lượt**: một **lượt lái** (`Run.drive`) với các cổng Đúng/Sai giữa các lệnh, thứ tự câu (tối đa `GATES` = 12; Thử thách hằng ngày 20), đáp án trên bảng của mỗi câu, làn cổng, mức, điểm, chuỗi, các câu sai. `choose()` chọn cổng, `drive()` là một thao tác trong xe. |
 | Bảng câu hỏi | `.game-board` | Khung HTML trên đường với nội dung, hình và **đáp án trên bảng** nguyên văn của câu đang chạy tới (phần chữ cuộn khi thật dài), rồi hai nút **Đúng** và **Sai** luôn ở đáy bảng. |
 | Đáp án trên bảng | `Run.shown`, `.game-shown` | Một đáp án của câu, rút lúc bắt đầu lượt: đáp án đúng một nửa số lần, còn lại một đáp án sai; người học phán nó đúng hay sai. |
-| Cổng Đúng/Sai | `Run.lanes`, `SAID_TRUE`, `.game-option` | Hai cổng ngang đường lúc đọc câu: làn trái mang ✓ (**Đúng**), làn phải mang ✕ (**Sai**); chạy qua cổng là phán đáp án trên bảng. Chọn **Đúng** là chọn đáp án đó (ghi **luyện lại**); chọn **Sai** không chọn đáp án nào. |
-| Thời gian đọc | `readSeconds(question, shown, level)` | Số giây từ lúc bảng câu hỏi hiện tới lúc xe qua vạch cổng, theo độ dài nội dung và đáp án trên bảng, và mức. |
-| Đi ngay | `go()`, `#game-go` | Cho xe qua vạch cổng ngay ở làn đang đứng (nút, `Space`, `↑`, bấm lại **Đúng** hay **Sai** vừa bấm khi xe vẫn ở làn đó, hay chạm mặt đường trên màn hình cảm ứng khi cổng đã chọn ở câu này là cổng của làn xe đang đứng; lần đầu bấm chỉ đánh lái, đổi làn bỏ cổng đã chọn); còn thời gian đọc thì được thưởng đi sớm. |
-| Cổng đã chọn | `Run.picked`, `.game-option.picked` | Nút **Đúng** hay **Sai** vừa bấm ở câu đang chạy tới, xe đã ở làn của nó (`steer()` bỏ nó): viền nổi nhấp nháy và *Chạm lần nữa để đi* / *Chọn lại hoặc Space để đi*; đọc *Đã chọn Đúng. Chọn lại để đi.* |
-| Chờ tôi đọc xong | `lms:<id>:game` › `untimed` | Công tắc bỏ thời gian đọc ở Chạy Bằng Lái: xe dừng trước vạch tới khi người học **Đi ngay**. Không có ở Thử thách hằng ngày. |
-| Mức | `levelOf(answered)` | Độ khó của một trò chơi. Chạy Bằng Lái: 1 tới 10, lên một mức sau mỗi 5 câu của lượt; mức cao thì đường nhanh hơn (tới 1,6 lần), đoạn giữa hai câu ngắn hơn, thời gian đọc ngắn hơn chút (tới 85%), nhạc nhanh hơn. |
+| Cổng Đúng/Sai | `Run.lanes`, `Run.owed`, `GATE_ROOM`, `SAID_TRUE`, `.game-option` | Vạch ngang đường mở sau mỗi lệnh hay tình huống xong (xe đứng chờ): nửa trái ✓ (**Đúng**), nửa phải ✕ (**Sai**); qua cổng là phán đáp án trên bảng. Chọn **Đúng** là chọn đáp án đó (ghi **luyện lại**); chọn **Sai** không chọn đáp án nào. |
+| Thời gian đọc | `readSeconds(question, shown, level)` | Số giây từ lúc bảng câu hỏi hiện tới lúc vạch cổng tới xe, theo độ dài nội dung và đáp án trên bảng, và mức. |
+| Đi ngay | `go()`, `#game-go` | Cho xe qua vạch cổng ngay ở làn cổng đang chọn (nút, `Space`, bấm lại **Đúng** hay **Sai** vừa bấm, hay chạm mặt đường trên màn hình cảm ứng khi cổng đã chọn ở câu này là làn cổng); lần đầu bấm chỉ chọn. |
+| Cổng đã chọn | `Run.picked`, `.game-option.picked` | Nút **Đúng** hay **Sai** vừa bấm ở câu đang đọc, làn cổng là nó (`steer()` bỏ nó): viền nổi nhấp nháy và *Chạm lần nữa để đi* / *Chọn lại hoặc Space để đi*; đọc *Đã chọn Đúng. Chọn lại để đi.* |
+| Chờ tôi đọc xong | `lms:<id>:game` › `untimed` | Công tắc bỏ thời gian đọc ở Chạy Bằng Lái: cổng chờ tới khi người học **Đi ngay** (xe đứng chờ ở mọi cổng, bật hay tắt). Không có ở Thử thách hằng ngày. |
+| Mức | `levelOf(answered)` | Độ khó của một trò chơi. Chạy Bằng Lái: 1 tới 10, lên một mức sau mỗi 5 câu của lượt; mức cao thì cổng tới sớm hơn sau mỗi lệnh, thời gian đọc ngắn hơn chút (tới 85%), nhạc nhanh hơn; tốc độ xe không đổi. |
 | Chuỗi đúng | `Run.streak`, `multiplier(streak)` | Số câu đúng liền nhau; từ 3 câu nhân điểm ×2, từ 6 câu ×3; hệ số vừa tăng thì dòng nổi *Chuỗi {n}! ×{hệ số}* (`.game-flash`) hiện 1 giây. |
-| Vật trên đường | `Run.items`, `Run.met`, `Run.plan`, `ITEM_POINTS`, `ITEM_LEAD`, `AIM_CHANCE`, `cruiseSpeed()`, `cruisePeak()`, `drawItem()` | Một **ổ gà**, **nón giao thông** hay **can xăng** hiện từ mép trên ở một làn trong đoạn chạy giữa hai câu (vật đầu ở làn của xe 3 trong 5 lần); đổi làn để né hay để nhặt. Không có khi bật **Chờ tôi đọc xong**. |
-| Ổ gà | `pothole` | Vật cản trên đường: chạy vào thì trừ 50 điểm và **chuỗi đúng** giảm một bậc hệ số (`streakAfterHit()`). |
-| Nón giao thông | `cone` | Vật cản trên đường, như **ổ gà**. |
-| Can xăng | `fuel` | Vật nhặt trên đường: chạy vào thì cộng 50 điểm. |
 | Đích | `#game-goal`, `setup.target` | Ô ở hàng trên lúc chạy: lá cờ với *Đích {đúng}/{mốc}* tới khi đủ mốc **về đích**, rồi *Đích ✓* (đọc lên *Đích ✓ · đường thưởng*). Thử thách hằng ngày thay bằng *Câu {k}/20* (`#game-count`). |
 | Thưởng về đích | `FINISH_BONUS`, `Run.last.finish` | 200 điểm cộng một lần ở câu đúng làm lượt vừa đủ mốc **về đích**; dòng nổi *Về đích! ✓ +200*. |
 | Vạch đích | `gate.finish`, `banner()` | Băng cờ ca rô vẽ ngang hàng cổng của câu vừa đủ mốc **về đích**, rộng hơn mặt đường; xe chạy qua băng. |
 | Đường thưởng | `scene.bonus`, `bonusRoad()`, `--g-bonus` | Mặt đường phủ vàng ấm, dải ô ca rô dọc mỗi mép đường, sau **vạch đích**, tới hết lượt. |
-| Dòng nổi | `.game-flash` | Dòng ngắn giữa vùng chơi, chỉ khi chuỗi tăng hệ số, lên mức hay về đích; kết quả đúng, sai thường chỉ ở đầu **bảng câu hỏi**. |
-| Mũ bảo hiểm | `Run.lives`, `LIVES` | Mạng của lượt chạy: 3 mũ, sai một câu mất một mũ. Thử thách hằng ngày không có mũ (`lives: null`). |
-| Hết lượt | `Run.end` (`lives`, `critical`, `stopped`, `done`) | Lượt chạy dừng: hết mũ, sai câu điểm liệt (khi bộ luật có `criticalFails` và lượt có mũ), người học dừng, hay hết câu. |
+| Dòng nổi | `.game-flash` | Dòng ngắn giữa vùng chơi: chuỗi tăng hệ số, lên mức, về đích, lệnh xong sạch (*✓ {tên} +50*), lỗi (*−{điểm} Điểm thi*, *Đình chỉ*); kết quả đúng, sai thường của câu chỉ ở đầu **bảng câu hỏi**. |
+| Hết lượt | `Run.end` (`passed`, `failed`, `stopped`, `critical`, `quit`) | Lượt chạy dừng khi lượt lái hết (đạt, trượt, đình chỉ, sai câu điểm liệt) hay người học **Dừng chạy** (`quit`). |
 | Vì sao sai? | `#game-missed` | Danh sách câu sai ở màn hình hết lượt, kèm đáp án đúng, giải thích và **Hỏi Google**. |
 | Kỷ lục | `lms:<id>:game` › `best`, `maps` › `best` | Kết quả tốt nhất ở module trên trình duyệt này: điểm cao nhất của một lượt Chạy Bằng Lái (cả module và từng bản đồ). |
 | Thử thách hằng ngày | `dailySetup()` (`presentation/game-daily.js`), `dailyQuestions()` (`business/game-daily.js`), `#/m/<id>/daily` | 20 câu mỗi ngày, giống nhau cho mọi người ôn cùng module và bộ luật, chạy bằng lượt chạy; mỗi ngày tính điểm một lần. |
 | Lượt tính điểm | `scoreDaily()`, `lms:<id>:game` › `daily` | Lượt Thử thách hằng ngày đầu tiên trong ngày có câu trả lời: ghi ngay từ câu trả lời đầu tiên, mỗi câu sau cập nhật điểm; chưa trả lời câu nào thì hôm nay vẫn chưa chạy; các lượt sau trong ngày không tính. |
 | Chuỗi ngày | `dailyStatus()`, `daily.streak`, `daily.longest` | Số ngày liền nhau có lượt tính điểm; bỏ một ngày là về 0; giữ chuỗi dài nhất. |
 | Ảnh thử thách | `dailyPicture()` (`presentation/game-share.js`) | Ảnh 1080×1080 của lượt tính điểm hôm nay (điểm, ngày, chuỗi, địa chỉ trang), không có câu hỏi; để chia sẻ hay tải về. |
-| Gara | `garageView()` (`presentation/game-garage.js`), `#/m/<id>/garage` | Nơi chọn xe, trang phục và vệt đường cho con dê; món mở bằng thành tích trong trò chơi. |
+| Gara | `garageView()` (`presentation/game-garage.js`), `#/m/<id>/garage` | Nơi chọn xe (hay mẫu xe của loại xe của hạng), trang phục (chỉ xe máy) và vệt đường cho con dê; món mở bằng thành tích trong trò chơi. |
 | Món | `UNLOCKS`, `KINDS` (`bike`, `outfit`, `trail`) | Một xe, trang phục hay vệt đường ở Gara; mỗi loại có một món dùng sẵn, món khác có điều kiện mở. |
 | Xe | `bike` | Loại món Gara: chiếc xe con dê lái; xe máy (sẵn: *Xe số*) hay **mẫu xe** của **loại xe** của hạng. |
-| Trang phục | `outfit` | Loại món Gara: mũ, áo, kính, khăn của con dê (sẵn: *Mũ bảo hiểm đỏ*). |
+| Trang phục | `outfit` | Loại món Gara của xe máy: mũ, áo, kính, khăn của con dê (sẵn: *Mũ bảo hiểm đỏ*); loại xe khác không có. |
 | Vệt đường | `trail` | Loại món Gara: vệt vẽ sau xe lúc chạy (sẵn: *Không vệt*). |
 | Mở khóa | `newlyUnlocked()`, `.game-unlocked` | Một món Gara vừa đạt điều kiện mở trong lượt chạy; màn hình hết lượt ghi mỗi món một dòng *Mở khóa: {tên món}*, rồi một link **Gara**. |
 | Điều kiện mở | `rule` `{ stat, at }`, `ruleText()`, `remaining()` | Thành tích phải đạt để mở một món: câu đúng trong trò chơi, kỷ lục, chuỗi ngày dài nhất, số bản đồ về đích. |
@@ -201,11 +196,11 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Chọn bản đồ | `mapPickHtml()` (`presentation/game-map-pick.js`) | Danh sách bản đồ của module, mỗi bản đồ kèm hình xem trước và trạng thái; bản đồ khóa ghi điều kiện mở. |
 | Thưởng đi sớm | `go()`, `EARLY_BONUS` | Điểm cộng thêm khi **Đi ngay** còn thời gian đọc, tới 50, theo phần thời gian còn lại. |
 | Tạm dừng | `#game-pause`, `visibilitychange` | Dừng lượt chạy (nút, `Escape`, `P`, hay tab bị ẩn); chỉ chạy tiếp khi người học bấm **Chạy tiếp**. |
-| Dừng chạy | `stopRun()` | Kết thúc lượt chạy giữa chừng; là một lý do **Hết lượt**. |
-| Màn hình hết lượt | `Run.end` khác `null` | Màn hình sau lượt chạy: tiêu đề *Về đích!* (hết câu, đủ mốc; Thử thách hằng ngày: *Xong 20 câu*, pháo giấy từ 16 câu đúng, `DAILY_CHEER`), *Đã dừng* (**Dừng chạy**) hay *Hết lượt* (hết mũ, điểm liệt), lý do, điểm, kỷ lục, **Vì sao sai?** và các nút đi tiếp. |
+| Dừng chạy | `stopRun()` (`end: 'quit'`) | Kết thúc lượt chạy giữa chừng; là một lý do **Hết lượt**. |
+| Màn hình hết lượt | `Run.end` khác `null` | Màn hình sau lượt chạy: tiêu đề *Về đích!* (đủ mốc; Thử thách hằng ngày: *Xong 20 câu*, pháo giấy từ 16 câu đúng, `DAILY_CHEER`), *Đạt*, *Trượt*, *Đình chỉ*, *Hết lượt* (điểm liệt) hay *Đã dừng*; lý do, Điểm thi, điểm, kỷ lục, câu đúng, chuỗi dài nhất, **Vì sao trừ điểm?**, **Vì sao sai?**, món vừa mở. |
 | Bản đồ tiếp | link `#/m/<id>/game/<bản đồ sau>` | Nút chính *Bản đồ tiếp: {tên}* ở màn hình hết lượt khi lượt vừa đủ mốc về đích: mở bản đồ sau (khi có và đang mở). |
-| Giảm chuyển động | `prefers-reduced-motion` | Lựa chọn của máy: trò chơi bỏ hạt, rung, nhấp nháy, hiệu ứng lật, đường cuộn chậm hơn; luật chấm không đổi. |
-| Tiếng hiệu ứng | `createGameMusic().effect()` (`presentation/game-music.js`) | Tiếng ngắn tổng hợp bằng Web Audio khi đúng, sai, mất mũ, lên mức, chuỗi, về đích, hết lượt, và vật trên đường (hiện, va, nhặt, né). |
+| Giảm chuyển động | `prefers-reduced-motion` | Lựa chọn của máy: trò chơi bỏ hạt, rung, nhấp nháy (cả xi nhan), hiệu ứng lật, người và xe cắt ngang đứng yên; luật chấm không đổi. |
+| Tiếng hiệu ứng | `createGameMusic().effect()` (`presentation/game-music.js`) | Tiếng ngắn tổng hợp bằng Web Audio khi đúng, sai, lỗi, lệnh xong sạch, lệnh tới (không có giọng đọc), còi, pha, lên mức, chuỗi, về đích, hết lượt. |
 | Về trò chơi | link `#/m/<id>/play` | Link quay lại trang **Trò chơi** từ mọi trò chơi. |
 | Nhạc nền | `createGameMusic()` (`presentation/game-music.js`), `bpmOf()` | Vòng nhạc 8-bit tự soạn, tổng hợp bằng Web Audio; nhanh dần theo mức. |
 | Âm thanh | `lms:<id>:game` › `muted`, phím `M` | Công tắc nhạc và tiếng của mọi trò chơi ở module. |
@@ -219,6 +214,16 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Luật trò chơi | `GAME_ROAD`, `THEORY_TEXT`, hằng của `road-test.js` | Điều trò chơi tự đặt khi văn bản không có (khoảng mét, tốc độ, đường của hạng A1, A, B1, trừ điểm khi trả lời sai); tới người học luôn kèm *(luật trò chơi)*. |
 | Loại xe | `vehicleOf()` (`motorbike`, `car`, `truck`, `bus`, `trailer`) | Xe của hạng trong trò chơi, theo nhóm ở `classes.json`: xe máy, ô tô con, xe tải, xe khách, xe kéo rơ moóc; mọi loại trừ xe máy có số. |
 | Mẫu xe | `MODELS`, `catalogue(vehicle)` | Món **Xe** ở Gara của loại xe không phải xe máy (ô tô con: Sedan, Hatchback, SUV…). |
+| Lượt lái | `Run.drive`, `startDrive()` (`practice`, `length`), `Drive.closed` | Phần lái của một lượt chạy: xe, kế hoạch lệnh và tình huống, Điểm thi, nhật ký lỗi; luyện tập (Thử thách hằng ngày) không hết sớm. |
+| Lệnh xong sạch | `Drive.closed[].clean`, `EVENT_POINTS` | Một lệnh hay tình huống xong mà không có lỗi nào trong lúc nó diễn ra: +50 điểm trò chơi. |
+| Bong bóng lệnh | `#game-cmd`, `bubbleHtml()` (`presentation/game-drive.js`) | Bong bóng lời trên vùng chơi: lệnh đang diễn ra (hay tình huống), tên nguyên văn, hướng, số mét còn lại, lần đầu thêm **hướng dẫn**. |
+| Hướng dẫn | `tipOf()` | Dòng ngắn trong bong bóng lệnh lần đầu một loại lệnh, tình huống tới trong lần mở trang: làm bằng nút nào (*Bấm Số + trong 100 m: xe nhanh thêm.*). |
+| Giọng đọc | `speak()`, `speechSynthesis` | Lệnh và tình huống đọc to bằng giọng tiếng Việt của máy; không có giọng thì tiếng chuông. |
+| Bảng đồng hồ | `#game-dash` | Hàng dưới vùng chơi: xi nhan hai bên, km/h, số (N, 1–5, P, D), quãng đường (m). |
+| Thanh điều khiển | `.game-controls`, `data-act` | Năm nút ghim dưới vùng chơi: xi nhan trái, Số −, Phanh (giữ), Số +, xi nhan phải (xe máy: Chậm, Nhanh). |
+| Nút lúc cần | `#game-context`, `contextOf()` | Nút chỉ hiện khi lệnh, tình huống cần: Thắt dây, Phanh tay, Đèn khẩn cấp, Đặt biển cảnh báo, Còi, Pha, Sang làn trái, Sang làn phải. |
+| Làn cổng | `Run.lane` (0 Đúng, 1 Sai) | Nửa cổng đang chọn ở câu đang đọc, tách với làn của xe; bắt đầu ở **Đúng** mỗi câu. |
+| Vì sao trừ điểm? | `#game-faults`, `faultsHtml()` | Danh sách lỗi của lượt lái ở màn hình hết lượt: số điểm hay *Đình chỉ*, chữ nguyên văn, mét, nguồn. |
 | Kịch bản mockup | `?scenario=` | Trạng thái dựng sẵn của mockup để xem và chụp màn hình. |
 
 ## Thuật ngữ đã bỏ
@@ -237,5 +242,7 @@ Từ đã rời bộ từ vựng. `check` giữ chúng khỏi `src/` và `docs/m
 | Cổng đáp án | Cổng Đúng/Sai |
 | Ghép biển báo | (đã bỏ, [0023](decisions/0023-it-game-ma-chat.md)) Chạy Bằng Lái, bản đồ Đại lộ biển báo |
 | Sa hình mini | (đã bỏ, [0023](decisions/0023-it-game-ma-chat.md)) Thẻ bài, Diễn tập |
+| Mất mũ | (đã bỏ) Điểm thi, lỗi lý thuyết |
+| Hết mũ bảo hiểm | (đã bỏ) Trượt, Đình chỉ |
 | Cặp biển báo | (đã bỏ cùng Ghép biển báo) |
 | Lượt lái | (đã bỏ cùng Sa hình mini) |

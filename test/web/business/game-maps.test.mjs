@@ -26,7 +26,7 @@ test('mapsOf b: every chapter on its own map, Hành trình over all, Cao tốc �
     ['san-tap', [6], 25, false],
     ['cao-toc', [1, 2, 3, 4, 5, 6], 2, true],
   ]);
-  assert.deepEqual(mapsOf(B)[1], { id: 'nga-tu', name: 'Ngã tư thành phố', topic: 'Quy tắc giao thông', chapters: [1], critical: false, count: 30, target: 20 });
+  assert.deepEqual(mapsOf(B)[1], { id: 'nga-tu', name: 'Ngã tư thành phố', topic: 'Quy tắc giao thông', chapters: [1], critical: false, count: 30, target: 10 });
 });
 
 test('mapsOf leaves out a map without questions: a1 has no Gara, no critical questions means no Cao tốc đêm', () => {
@@ -35,7 +35,7 @@ test('mapsOf leaves out a map without questions: a1 has no Gara, no critical que
   assert.ok(!mapsOf(NO_CRITICAL).some((m) => m.id === 'cao-toc'));
 });
 
-for (const [count, target] of [[1, 1], [5, 4], [10, 8], [25, 20], [600, CLEAR_RIGHT]]) {
+for (const [count, target] of [[1, 1], [5, 4], [10, 8], [12, 10], [600, CLEAR_RIGHT]]) {
   test(`clearTarget(${count}) is ${target}`, () => assert.equal(clearTarget(count), target));
 }
 

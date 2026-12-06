@@ -788,8 +788,8 @@ function speckle(p) {
   return speckles.get(p);
 }
 
-/** The road of map `id` between `road.left` and `road.right`: asphalt, edge lines, dashed lane lines, and the map's own markings (zebra crossings, start lines, cat's eyes); call before `drawRoadside`. */
-export function drawRoad(ctx, id, scrollY, w, h, t, { road, dark }) {
+/** The road of map `id` between `road.left` and `road.right`: asphalt, edge lines, dashed lane lines, and the map's own markings (zebra crossings, start lines, cat's eyes) unless `plain` (a drive draws its own); call before `drawRoadside`. */
+export function drawRoad(ctx, id, scrollY, w, h, t, { road, dark, plain = false }) {
   const p = paletteOf(id, dark);
   const s = Math.round(scrollY);
   const width = road.right - road.left;
@@ -800,18 +800,18 @@ export function drawRoad(ctx, id, scrollY, w, h, t, { road, dark }) {
   R(ctx, p.edge, road.right - 2, 0, 1, h);
   const lane = (width - 4) / road.lanes;
   for (const { y } of rowsOf(s, h, DASH)) for (let i = 1; i < road.lanes; i += 1) R(ctx, p.lane, road.left + 2 + Math.round(i * lane) - 1, y, lane >= 18 ? 2 : 1, DASH / 2);
-  const decor = ART[id].roadDecor;
+  const decor = !plain && ART[id].roadDecor;
   if (decor) for (const { row, y } of rowsOf(s, h, TILE_H)) decor(ctx, road, y, row, t, p);
 }
 
-/** Both roadsides of map `id` for a road scrolled `scrollY` pixels forward at `t` seconds: near tiles against the kerb, far tiles out to the canvas edge, then the moving bits (lanterns, traffic lights, lamps, mist, fireflies). */
-export function drawRoadside(ctx, id, scrollY, w, h, t, { road, dark }) {
+/** Both roadsides of map `id` for a road scrolled `scrollY` pixels forward at `t` seconds: near tiles against the kerb, far tiles out to the canvas edge, then the moving bits (lanterns, traffic lights, lamps, mist, fireflies); `plain` leaves out the special rows (crossroads with their lights). */
+export function drawRoadside(ctx, id, scrollY, w, h, t, { road, dark, plain = false }) {
   const art = ART[id];
   const p = paletteOf(id, dark);
   const s = Math.round(scrollY);
   const edges = [road.left, road.right];
   for (const { row, y } of rowsOf(s, h, TILE_H)) {
-    const special = Boolean(art.special?.(row));
+    const special = !plain && Boolean(art.special?.(row));
     for (const side of [0, 1]) {
       const room = side ? w - road.right : road.left;
       for (let col = 0; col * TILE_W < room; col += 1) {
@@ -835,45 +835,4 @@ export function drawScene(ctx, id, scrollY, w, h, t, { lanes = 3, laneW, dark })
   drawRoad(ctx, id, scrollY, w, h, t, { road, dark });
   drawRoadside(ctx, id, scrollY, w, h, t, { road, dark });
   return road;
-}
-
-const ITEM_ART = {
-  pothole: ['..aaa.aa..', '.abbbbbba.', 'abbcccccba', '.bcccccbba', 'abbbbbbba.', '..aa.aaa..'],
-  cone: ['...o...', '..ooo..', '..www..', '.ooooo.', '.wwwww.', 'ooooooo', 'kkkkkkk'],
-  fuel: ['.kk.....', 'krrrrrr.', 'rrhrrrrr', 'rhrrrkrr', 'rrrrkrrr', 'rrrkrrrr', 'rrrrrrrr', '.rrrrrr.'],
-};
-const CONE = { day: '#f07a2a', night: '#ff8a3a' };
-const FUEL = { day: '#d6402e', night: '#ff5a44' };
-const GLINT = '#fff6c2';
-
-const rgbOf = (hex) => { const value = parseInt(hex.slice(1), 16); return [value >> 16, (value >> 8) & 255, value & 255]; };
-const hexOf = (rgb) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
-const shade = (hex, k) => hexOf(rgbOf(hex).map((c) => c * k));
-const mix = (hex, other, k) => { const to = rgbOf(other); return hexOf(rgbOf(hex).map((c, i) => c + (to[i] - c) * k)); };
-
-/** The colours of the items on map `id`: an ổ gà sunk into its asphalt with a broken pale rim (near white by day, so it reads while fading in), a cone striped and a fuel can lit with its lane paint, both brighter at night. */
-function itemColors(id, dark) {
-  const p = paletteOf(id, dark);
-  const glow = dark ? 'night' : 'day';
-  return { a: dark ? mix(p.road, p.lane, 0.45) : mix(p.lane, '#ffffff', 0.6), b: shade(p.road, 0.55), c: shade(p.road, 0.4), o: CONE[glow], w: p.lane, k: shade(p.road, 0.5), r: FUEL[glow], h: p.lane };
-}
-
-/**
- * An item on the road of map `id` in pixel art at twice the scene's pixel, centred on (`x`, `y`) with its shadow: `pothole` (ổ gà), `cone` (nón giao thông) or `fuel` (can xăng);
- * `alpha` fades it in, and can xăng glints at `t` seconds unless `still` (reduced motion).
- */
-export function drawItem(ctx, id, { kind, x, y, alpha }, t, { dark, still }) {
-  const rows = ITEM_ART[kind];
-  const colors = itemColors(id, dark);
-  const left = Math.round(x - rows[0].length);
-  const top = Math.round(y - rows.length);
-  ctx.globalAlpha = alpha;
-  if (kind !== 'pothole') R(ctx, SHADOW, left + 2, top + rows.length * 2, rows[0].length * 2, 2);
-  rows.forEach((row, dy) => [...row].forEach((cell, dx) => { if (cell !== '.') R(ctx, colors[cell], left + dx * 2, top + dy * 2, 2, 2); }));
-  if (kind === 'fuel' && (still || Math.sin(t * 8) > 0)) {
-    const sx = left + rows[0].length * 2;
-    R(ctx, GLINT, sx, top - 5, 1, 5);
-    R(ctx, GLINT, sx - 2, top - 3, 5, 1);
-  }
-  ctx.globalAlpha = 1;
 }

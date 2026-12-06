@@ -40,16 +40,16 @@ export const MODELS = Object.entries(MODEL_NAMES).flatMap(([vehicle, names]) => 
 const byId = new Map([...UNLOCKS, ...MODELS].map((item) => [item.id, item]));
 export const itemOf = (id) => byId.get(id) ?? null;
 
-/** Gara for a vehicle type: its models (the bikes for `motorbike` or a type without models), then the outfits and trails every type shares. */
+/** Gara for a vehicle type: its models and the trails every type shares; the outfits dress the goat on a xe máy only, so `motorbike` (or a type without models) has the bikes, outfits and trails. */
 export function catalogue(vehicle = 'motorbike') {
   const models = MODELS.filter((item) => item.vehicle === vehicle);
-  return models.length ? [...models, ...UNLOCKS.filter((item) => item.kind !== 'bike')] : UNLOCKS;
+  return models.length ? [...models, ...UNLOCKS.filter((item) => item.kind === 'trail')] : UNLOCKS;
 }
 
-const defaultsOf = (items) => Object.fromEntries(KINDS.map((kind) => [kind, items.find((item) => item.kind === kind).id]));
-
+const firstOf = (items, kind) => items.find((item) => item.kind === kind);
 /** Đang dùng when nothing valid is saved: the first item of each kind. */
-export const DEFAULTS = defaultsOf(UNLOCKS);
+export const DEFAULTS = Object.fromEntries(KINDS.map((kind) => [kind, firstOf(UNLOCKS, kind).id]));
+const defaultsOf = (items) => Object.fromEntries(KINDS.map((kind) => [kind, firstOf(items, kind)?.id ?? DEFAULTS[kind]]));
 
 const count = (value) => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
 
@@ -81,7 +81,7 @@ export function newlyUnlocked(stats, seen, vehicle) {
   return unlocked(stats, vehicle).filter((id) => itemOf(id).rule && !known.has(id));
 }
 
-/** Đang dùng: the saved choice with each kind kept only when it names an open item of that kind in the `vehicle` type's catalogue, else that catalogue's first. */
+/** Đang dùng: the saved choice with each kind kept only when it names an open item of that kind in the `vehicle` type's catalogue, else that catalogue's first (an outfit outside the catalogue: the starting one). */
 export function selection(saved, stats, vehicle) {
   const ok = isTable(saved) ? saved : {};
   const open = new Set(unlocked(stats, vehicle));

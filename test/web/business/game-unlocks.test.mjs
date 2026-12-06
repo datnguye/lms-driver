@@ -87,9 +87,9 @@ test('ruleText says how to open an item', () => {
 
 const TYPES = ['car', 'truck', 'bus', 'trailer'];
 
-test('each vehicle type has six models in the bike place, opened by the bikes\' rules in order; outfits and trails are shared', () => {
+test('each vehicle type has six models in the bike place, opened by the bikes\' rules in order, and the shared trails; outfits are for the xe máy only', () => {
   const bikes = UNLOCKS.filter((item) => item.kind === 'bike');
-  const shared = UNLOCKS.filter((item) => item.kind !== 'bike');
+  const shared = UNLOCKS.filter((item) => item.kind === 'trail');
   assert.equal(new Set([...UNLOCKS, ...MODELS].map((item) => item.id)).size, UNLOCKS.length + MODELS.length);
   for (const type of TYPES) {
     const models = catalogue(type).filter((item) => item.kind === 'bike');
@@ -102,9 +102,10 @@ test('each vehicle type has six models in the bike place, opened by the bikes\' 
 
 test('a vehicle type\'s Gara: its own models open, are new, are picked and stay valid; a model of another type falls back to the first', () => {
   const stats = { ...NONE, totalRight: 60 };
-  assert.deepEqual(unlocked(NONE, 'car'), ['sedan', 'mu-do', 'khong']);
-  assert.deepEqual(newlyUnlocked(stats, [], 'car'), ['hatchback', 'mu-vang']);
+  assert.deepEqual(unlocked(NONE, 'car'), ['sedan', 'khong']);
+  assert.deepEqual(newlyUnlocked(stats, [], 'car'), ['hatchback']);
   assert.deepEqual(selection(null, stats, 'bus'), { bike: 'khach-16', outfit: 'mu-do', trail: 'khong' });
+  assert.deepEqual(selection({ outfit: 'mu-vang' }, stats, 'bus').outfit, 'mu-do', 'no outfit to pick off the xe máy');
   assert.deepEqual(selection({ bike: 'xe-ga' }, stats, 'car'), { bike: 'sedan', outfit: 'mu-do', trail: 'khong' });
   assert.deepEqual(pick({}, 'hatchback', stats, 'car'), { bike: 'hatchback', outfit: 'mu-do', trail: 'khong' });
   assert.deepEqual(pick({}, 'xe-ga', stats, 'car'), { bike: 'sedan', outfit: 'mu-do', trail: 'khong' });

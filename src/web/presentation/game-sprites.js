@@ -1,7 +1,8 @@
-import { DEFAULTS } from '../business/game-unlocks.js';
+import { DEFAULTS, itemOf } from '../business/game-unlocks.js';
 
 /**
- * The goat of the logo on its bike as pixel art, drawn in code: a side portrait (`side`, facing right) and a view from above (`top`, riding up the page, trail behind).
+ * The goat of the logo on its bike as pixel art, drawn in code: a side portrait (`side`, facing right) and a view from above (`top`, riding up the page, trail behind);
+ * on a vehicle model of Gara (ô tô con, xe tải, xe khách, xe kéo rơ moóc) the goat drives it, its head at the window, in the same two sizes.
  * A sprite is a grid of colours (null is see-through); each part gets a dark 1-pixel outline, then the grid is painted one canvas pixel per cell and scaled up by CSS.
  */
 
@@ -190,8 +191,171 @@ function rainbow(g) {
   ['#d63a2f', '#e67e22', '#f2c230', '#2e9e57', '#2f7fd6', '#7d4fc4'].forEach((c, i) => rect(g, 7 + i, 30, 1, 14, c));
 }
 
-/** The colour grid of the goat riding `look` (`{ bike, outfit, trail }`; unknown ids fall back to the defaults) in `view` (`side` or `top`). */
+const GLASS = '#8ecae6';
+const TAIL = '#d63a2f';
+
+/** Each vehicle model: its type, body and trim colours and a `shape` the type's drawing reads (length, cargo). */
+const MODELS = {
+  sedan: { body: '#c0392b', trim: '#8e2a20', shape: { len: 26 } },
+  hatchback: { body: '#2f7fd6', trim: '#1f5aa0', shape: { len: 22 } },
+  suv: { body: '#2e9e57', trim: '#1f6e3c', shape: { len: 26, rack: true, tall: true } },
+  'xe-7-cho': { body: '#b8c0c8', trim: '#7d868f', shape: { len: 30, tall: true } },
+  'ban-tai': { body: '#e67e22', trim: '#5a4a3c', shape: { len: 30, bed: true } },
+  'the-thao': { body: '#f2c230', trim: '#2b2724', shape: { len: 24, stripe: true, low: true } },
+  'tai-nho': { body: '#2f7fd6', trim: '#b8c0c8', shape: { len: 32, cargo: 'open' } },
+  'tai-thung': { body: '#e9eef2', trim: '#cdbfab', shape: { len: 38, cargo: 'box' } },
+  'tai-ben': { body: '#e67e22', trim: '#8e5a2b', shape: { len: 36, cargo: 'tipper' } },
+  'tai-cau': { body: '#f2c230', trim: '#5a4a3c', shape: { len: 38, cargo: 'crane' } },
+  'tai-lanh': { body: '#e9eef2', trim: '#2f7fd6', shape: { len: 40, cargo: 'cold' } },
+  'tai-nang': { body: '#c0392b', trim: '#7d868f', shape: { len: 42, cargo: 'box' } },
+  'khach-16': { body: '#e9eef2', trim: '#7d868f', shape: { len: 32 } },
+  'khach-29': { body: '#2f7fd6', trim: '#e9eef2', shape: { len: 36 } },
+  'xe-buyt': { body: '#2e9e57', trim: '#f2c230', shape: { len: 42 } },
+  'giuong-nam': { body: '#7d4fc4', trim: '#e9eef2', shape: { len: 42, tall: true } },
+  'hai-tang': { body: '#d63a2f', trim: '#f2c230', shape: { len: 40, deck: true, tall: true } },
+  'du-lich': { body: '#f2c230', trim: '#2b2724', shape: { len: 42 } },
+  'dau-keo': { body: '#c0392b', trim: '#7d868f', shape: { len: 44, cargo: 'flat' } },
+  'so-mi': { body: '#2f7fd6', trim: '#e9eef2', shape: { len: 44, cargo: 'box' } },
+  container: { body: '#33414f', trim: '#e67e22', shape: { len: 44, cargo: 'container' } },
+  'mooc-san': { body: '#2e9e57', trim: '#b8c0c8', shape: { len: 44, cargo: 'flat' } },
+  'mooc-bon': { body: '#e9eef2', trim: '#b8c0c8', shape: { len: 44, cargo: 'tank' } },
+  'mooc-xe': { body: '#e67e22', trim: '#2f7fd6', shape: { len: 44, cargo: 'cars' } },
+};
+
+
+/** The goat's head from above at (`x`, `y`): fur, the horns behind. */
+function topHead(g, x, y) {
+  part(g, (l) => { rect(l, x, y, 3, 3, C.fur); set(l, x + 1, y, C.nose); });
+  part(g, (l) => { set(l, x - 1, y + 3, C.horn); set(l, x + 3, y + 3, C.horn); });
+}
+
+/** Cargo seen from above on a bed from `y` for `h` rows, `x` to `x + w`. */
+function topCargo(l, kind, m, x, y, w, h) {
+  const box = { open: C.metal, box: m.trim, cold: '#e9eef2', container: m.trim, tipper: m.trim, crane: C.metal, flat: C.metal, tank: m.trim, cars: C.metal }[kind];
+  rect(l, x, y, w, h, box);
+  if (kind === 'open' || kind === 'tipper') rect(l, x + 1, y + 1, w - 2, h - 2, kind === 'tipper' ? '#8e5a2b' : C.dark);
+  if (kind === 'container') for (let r = y + 1; r < y + h; r += 3) rect(l, x, r, w, 1, C.dark);
+  if (kind === 'cold') rect(l, x + 2, y, w - 4, 3, m.trim);
+  if (kind === 'crane') line(l, x + w / 2, y + h - 2, x + w / 2, y + 2, '#f2c230', 2);
+  if (kind === 'tank') { rect(l, x + 1, y, w - 2, h, m.trim); rect(l, x + w / 2 - 1, y + 2, 2, h - 4, C.metal); }
+  if (kind === 'cars') for (let r = y + 1; r < y + h - 6; r += 9) rect(l, x + 2, r, w - 4, 7, ['#c0392b', '#2f7fd6', '#2e9e57'][(r - y) % 3]);
+}
+
+/** A model from above, nose up, on the 20 × 44 grid. */
+function topVehicle(g, id) {
+  const m = MODELS[id];
+  const type = itemOf(id).vehicle;
+  const { len } = m.shape;
+  const w = type === 'car' ? 12 : 16;
+  const x = 10 - w / 2;
+  const y = type === 'car' ? 4 : 1;
+  part(g, (l) => {
+    if (type === 'car') {
+      rect(l, x, y, w, len, m.body);
+      rect(l, x + 1, y + 5, w - 2, 3, GLASS);
+      rect(l, x + 1, y + 8, w - 2, len - (m.shape.bed ? 18 : 12), m.trim);
+      if (m.shape.bed) rect(l, x + 1, y + len - 10, w - 2, 9, C.dark);
+      else rect(l, x + 1, y + len - 4, w - 2, 2, GLASS);
+      if (m.shape.stripe) rect(l, 9, y, 2, len, INK);
+      if (m.shape.rack) for (let r = y + 10; r < y + len - 6; r += 3) rect(l, x + 2, r, w - 4, 1, C.metal);
+    } else if (type === 'bus') {
+      rect(l, x, y, w, len, m.body);
+      rect(l, x + 1, y + 1, w - 2, 3, GLASS);
+      rect(l, x + 3, y + 6, w - 6, len - 9, m.shape.deck ? m.trim : C.metal);
+      for (let r = y + 7; r < y + len - 3; r += 4) { set(l, x, r, GLASS); set(l, x + w - 1, r, GLASS); }
+    } else {
+      const cab = 10;
+      rect(l, x + 1, y, w - 2, cab, m.body);
+      rect(l, x + 2, y + 1, w - 4, 3, GLASS);
+      const from = y + cab + (type === 'trailer' ? 2 : 0);
+      if (type === 'trailer') rect(l, 9, y + cab, 2, 2, C.dark);
+      topCargo(l, m.shape.cargo, m, x, from, w, len - (from - y));
+    }
+    rect(l, x, y, 2, 1, C.light);
+    rect(l, x + w - 2, y, 2, 1, C.light);
+    rect(l, x, y + len - 1, 2, 1, TAIL);
+    rect(l, x + w - 2, y + len - 1, 2, 1, TAIL);
+  });
+  topHead(g, x + 2, y + (type === 'car' ? 9 : 4));
+}
+
+/** Cargo from the side over the bed from `x` for `w` columns, its floor at `y`. */
+function sideCargo(l, kind, m, x, w, y) {
+  if (kind === 'open') { rect(l, x, y - 3, w, 3, C.metal); return; }
+  if (kind === 'tipper') { rect(l, x, y - 6, w, 6, m.trim); line(l, x, y - 6, x + w - 1, y - 8, '#8e5a2b', 2); return; }
+  if (kind === 'crane') { rect(l, x, y - 3, w, 3, C.metal); line(l, x + w - 3, y - 3, x + 2, y - 12, '#f2c230', 2); return; }
+  if (kind === 'flat') { rect(l, x, y - 2, w, 2, C.metal); return; }
+  if (kind === 'tank') { rect(l, x, y - 9, w, 8, m.trim); rect(l, x + 1, y - 8, w - 2, 1, '#ffffff'); return; }
+  if (kind === 'cars') { rect(l, x, y - 2, w, 2, C.metal); rect(l, x + 1, y - 6, 8, 4, '#c0392b'); rect(l, x + 11, y - 6, 8, 4, '#2f7fd6'); rect(l, x + 2, y - 12, 8, 4, '#2e9e57'); line(l, x, y - 7, x + w - 1, y - 7, C.metal); return; }
+  rect(l, x, y - 12, w, 12, kind === 'cold' ? '#e9eef2' : m.trim);
+  if (kind === 'container') for (let c = x + 1; c < x + w; c += 3) rect(l, c, y - 11, 1, 10, C.dark);
+  if (kind === 'cold') rect(l, x + w - 3, y - 14, 3, 2, m.trim);
+}
+
+/** The goat's head at a side window, facing right: fur, nose, a horn over it. */
+function sideHead(l, x, y) {
+  rect(l, x, y, 4, 3, C.fur);
+  set(l, x + 3, y + 1, C.nose);
+  set(l, x + 2, y, INK);
+  set(l, x, y - 1, C.horn);
+}
+
+/** A model from the side, facing right, on the 36 × 38 grid. */
+function sideVehicle(g, id) {
+  const m = MODELS[id];
+  const type = itemOf(id).vehicle;
+  const ground = SIZE.side.h - HEADROOM.side - 1;
+  const r = 3;
+  const wheels = { car: [8, 27], truck: [6, 14, 28], bus: [7, 28], trailer: [4, 10, 22, 30] }[type];
+  part(g, (l) => {
+    if (type === 'car') {
+      const top = ground - (m.shape.tall ? 13 : m.shape.low ? 9 : 11);
+      rect(l, 2, ground - 7, 32, 5, m.body);
+      rect(l, 9, top, 17, ground - 7 - top, m.body);
+      rect(l, 11, top + 1, 6, ground - 9 - top, GLASS);
+      rect(l, 19, top + 1, 6, ground - 9 - top, GLASS);
+      if (m.shape.bed) { rect(l, 2, ground - 9, 8, 2, m.trim); rect(l, 9, top, 2, ground - 7 - top, m.body); }
+      if (m.shape.stripe) rect(l, 2, ground - 5, 32, 1, INK);
+      if (m.shape.rack) rect(l, 10, top - 1, 15, 1, C.metal);
+      rect(l, 33, ground - 6, 1, 2, C.light);
+      rect(l, 2, ground - 6, 1, 2, TAIL);
+      sideHead(l, 20, top + 2);
+    } else if (type === 'bus') {
+      const top = ground - (m.shape.tall ? 18 : 15);
+      rect(l, 1, top, 34, ground - 2 - top, m.body);
+      for (let x = 3; x < 30; x += 5) rect(l, x, top + 2, 4, 4, GLASS);
+      if (m.shape.deck) for (let x = 3; x < 30; x += 5) rect(l, x, top + 8, 4, 3, GLASS);
+      rect(l, 30, top + 2, 4, 7, GLASS);
+      rect(l, 1, ground - 5, 34, 1, m.trim);
+      rect(l, 34, ground - 4, 1, 2, C.light);
+      sideHead(l, 30, top + 4);
+    } else {
+      const cab = type === 'trailer' ? 26 : 25;
+      rect(l, cab, ground - 13, 34 - cab, 11, m.body);
+      rect(l, cab + 4, ground - 12, 4, 4, GLASS);
+      rect(l, 34, ground - 4, 1, 2, C.light);
+      rect(l, 1, ground - 3, cab - 1, 1, C.dark);
+      sideCargo(l, m.shape.cargo, m, 1, cab - (type === 'trailer' ? 3 : 1), ground - 3);
+      sideHead(l, cab + 4, ground - 11);
+    }
+  });
+  for (const x of wheels) sideWheel(g, x, ground - r, r, false);
+}
+
+/** True when `look.bike` is a vehicle model rather than a xe máy. */
+const isModel = (bike) => Boolean(MODELS[bike]);
+
+/** The body of `bike` in the top view, in grid rows and columns from the grid's middle: where its lights go. */
+export function bodyOf(bike) {
+  if (!isModel(bike)) return { top: 1, bottom: 30, half: 7 };
+  const car = itemOf(bike).vehicle === 'car';
+  const top = car ? 4 : 1;
+  return { top, bottom: top + MODELS[bike].shape.len, half: car ? 6 : 8 };
+}
+
+/** The colour grid of the goat riding `look` (`{ bike, outfit, trail }`; unknown ids fall back to the defaults; a vehicle model is driven, no outfit) in `view` (`side` or `top`). */
 export function riderGrid(view, look) {
+  if (isModel(look.bike)) return vehicleGrid(view, look);
   const bike = BIKES[look.bike] ? look.bike : DEFAULTS.bike;
   const outfit = OUTFITS[look.outfit] ?? OUTFITS[DEFAULTS.outfit];
   const g = grid(SIZE[view].w, SIZE[view].h, HEADROOM[view]);
@@ -203,6 +367,16 @@ export function riderGrid(view, look) {
     (TRAILS[look.trail] ?? TRAILS[DEFAULTS.trail])(g);
     topBike(g, bike);
     topGoat(g, outfit);
+  }
+  return g;
+}
+
+function vehicleGrid(view, look) {
+  const g = grid(SIZE[view].w, SIZE[view].h, HEADROOM[view]);
+  if (view === 'side') sideVehicle(g, look.bike);
+  else {
+    (TRAILS[look.trail] ?? TRAILS[DEFAULTS.trail])(g);
+    topVehicle(g, look.bike);
   }
   return g;
 }

@@ -22,7 +22,7 @@ function dailyView(ctx, m, switches, today) {
       ${switches}
       <div class="row">${done.answered ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}<button ${done.answered ? '' : 'class="primary" '}id="daily-replay">${ICON.refresh}Chạy lại (không tính điểm)</button></div>`
     : `${streakLine(status)}
-      <p class="muted">Lượt chạy đầu tiên trong ngày được tính điểm và giữ chuỗi, kể từ câu trả lời đầu tiên. Thử thách luôn chạy đủ ${DAILY_QUESTIONS} câu: không có mũ bảo hiểm, câu sai (cả câu điểm liệt) chỉ không được điểm. Đã trả lời câu đầu là ngày được tính, kể cả khi rời trang giữa chừng.</p>
+      <p class="muted">Lượt chạy đầu tiên trong ngày được tính điểm và giữ chuỗi, kể từ câu trả lời đầu tiên. Thử thách luôn chạy đủ ${DAILY_QUESTIONS} câu và lái tới hết đường: lỗi và câu sai (cả câu điểm liệt) vẫn trừ Điểm thi nhưng không bao giờ hết lượt sớm. Đã trả lời câu đầu là ngày được tính, kể cả khi rời trang giữa chừng.</p>
       ${switches}
       <div class="row"><button class="primary" id="daily-start">${ICON.play}Chạy thử thách hôm nay</button></div>`;
   return `<h1 id="game-h" tabindex="-1">Thử thách hằng ngày · ${esc(m.short)}</h1>
@@ -54,11 +54,11 @@ function recordDay(ctx, m, run) {
   return { best: null, isNew: false, share: true, notes: [`✓ Đã tính điểm hôm nay · Chuỗi ${daily.streak} ngày`] };
 }
 
-/** The runner set up for today: the day's 20 questions in their order on Phố cổ, all of them (no helmets), always timed (the score is shared), this page as the start screen, no Kỷ lục, Xong 20 câu at the end (confetti from 16 right), back to the challenge. */
+/** The runner set up for today: the day's 20 questions in their order on Phố cổ and the same drive for everyone (seeded), all of them (`practice`: nothing ends it early), always timed (the score is shared), this page as the start screen, no Kỷ lục, Xong 20 câu at the end (confetti from 16 right), back to the challenge. */
 export function dailySetup(ctx, m) {
   const today = ctx.progress.today();
   return {
-    ...runnerSetup(ctx, m, findMap(m, JOURNEY)), key: `${m.id}:daily`, title: 'Thử thách hằng ngày', order: dailyQuestions(m, ctx.progress.selectedRule(m), today), readSwitch: false, lives: null, target: null, doneHeading: `Xong ${DAILY_QUESTIONS} câu`, cheers: dailyCheers, random: seeded(`${m.id}:${today}:road`), started: () => beginDaily(ctx, m, today), answered: answerDaily,
+    ...runnerSetup(ctx, m, findMap(m, JOURNEY)), key: `${m.id}:daily`, title: 'Thử thách hằng ngày', order: dailyQuestions(m, ctx.progress.selectedRule(m), today), readSwitch: false, practice: true, target: null, doneHeading: `Xong ${DAILY_QUESTIONS} câu`, cheers: dailyCheers, random: seeded(`${m.id}:${today}:road`), started: () => beginDaily(ctx, m, today), answered: answerDaily,
     start: (switches) => dailyView(ctx, m, switches, today), record: recordDay, back: { href: `#/m/${m.id}/daily`, label: 'Về thử thách', here: true }, again: dailyStatus(ctx.progress.game(m).daily, today).played ? 'Chạy lại (không tính điểm)' : 'Chạy lại',
   };
 }

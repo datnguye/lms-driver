@@ -23,7 +23,6 @@ const STEPS = LEAD.length;
 const EFFECTS = {
   right: [['E5', 0.06], ['G5', 0.06], ['B5', 0.06], ['E6', 0.12]],
   wrong: [['A3', 0.12], ['F3', 0.12], ['D3', 0.24]],
-  helmet: [['C3', 0.08], ['G2', 0.2]],
   level: [['C5', 0.07], ['E5', 0.07], ['G5', 0.07], ['C6', 0.07], ['E6', 0.2]],
   combo: [['G5', 0.05], ['B5', 0.05], ['D6', 0.05], ['G6', 0.14]],
   finish: [['E5', 0.1], ['G5', 0.1], ['B5', 0.1], ['E6', 0.16], ['B5', 0.08], ['E6', 0.4]],
@@ -33,7 +32,7 @@ const EFFECTS = {
   pickup: [['B5', 0.04], ['E6', 0.04], ['B6', 0.1]],
   dodge: [['E5', 0.04], ['A5', 0.08]],
 };
-const LOW = new Set(['helmet', 'bump']);
+const LOW = new Set(['bump']);
 const EFFECT_FREQS = Object.fromEntries(Object.entries(EFFECTS).map(([kind, notes]) => [kind, notes.map(([name, length]) => [freq(name), length])]));
 const LOOK_AHEAD = 0.12;
 const TAIL_MS = 200;
@@ -183,7 +182,7 @@ export function createGameMusic() {
     pause() { paused = true; sync(); },
     resume() { paused = false; sync(); },
     mute(on) { muted = on; sync(); },
-    /** `right`, `wrong`, `helmet`, `level`, `combo`, `finish`, `over`, or for the items on the road `warn` (one appears), `bump` (hit), `pickup` (can xăng), `dodge`; nothing while muted or paused. */
+    /** `right`, `wrong`, `level`, `combo`, `finish`, `over`, or for the drive `warn` (a command or situation comes, the horn), `bump` (a fault), `pickup` (done clean), `dodge` (the headlight flash); nothing while muted or paused. */
     effect(kind) { effect(kind); },
     /** The run is over: the loop stops, the last effect (`finish`, `over` or any other) plays, then the context suspends until the next start. */
     finale(kind) {

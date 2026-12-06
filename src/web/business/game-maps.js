@@ -1,7 +1,7 @@
 /** Bản đồ of Chạy Bằng Lái: each map is a place on the road with the questions of one chapter (matched by the chapter's short name), Hành trình has them all, Cao tốc đêm the critical ones. */
 
 export const JOURNEY = 'pho-co';
-export const CLEAR_RIGHT = 20;
+export const CLEAR_RIGHT = 10;
 const CLEAR_SHARE = 0.8;
 export const NIGHT_AFTER = 3;
 
@@ -23,7 +23,7 @@ function questionsOn(map, chapters, questions) {
   return questions.filter((q) => chapters.includes(q.chapter));
 }
 
-/** Câu phải đúng trong một lượt để qua bản đồ: 20, or 80% of a smaller map. */
+/** Câu phải đúng trong một lượt để qua bản đồ: 10, or 80% of a smaller map. */
 export const clearTarget = (count) => Math.min(CLEAR_RIGHT, Math.ceil(count * CLEAR_SHARE));
 
 /** The maps a module can play, in catalogue order, each with its chapter ids, its question count and the right answers that clear it; a map without questions is left out. */

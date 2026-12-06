@@ -24,6 +24,14 @@ Chủ dự án quyết (06/12/2026, giao toàn quyền khi vắng): **Chạy B�
 - **Lõi trước, trang sau**: `business/road-test.js` (xe, kế hoạch lái, chấm, Điểm thi) và `vehicleOf()` xong và phủ 100% trước khi trang đổi; phần nhìn thấy đi qua mockup như mọi thay đổi người học thấy. Cổng Đúng/Sai nối bằng `theoryFault()`: sai trừ 5% thang, sai câu điểm liệt hết lượt.
 - **Xe theo hạng từ dữ liệu**: loại xe là nhóm của hạng trong `classes.json`; Gara có mẫu xe theo loại, trang phục và vệt đường dùng chung.
 
+- **Bước trang** (chủ dự án giao quyết khi vắng, 06/12/2026):
+  - Cổng Đúng/Sai mở sau mỗi lệnh hay tình huống xong, khi không còn gì đang diễn ra; trong lúc cổng mở **xe đứng yên** (quãng đường, lệnh không trôi), nên không lệnh nào chồng lên câu hỏi và **Chờ tôi đọc xong** chỉ còn là bỏ thời gian đọc.
+  - **Vật trên đường** (ổ gà, nón, can xăng) bỏ: né vật phải đổi làn, mà đổi làn không xi nhan là lỗi; chúng đánh nhau với bài lái. Điểm trò chơi thêm +50 cho mỗi lệnh, tình huống xong sạch.
+  - Một lượt tối đa 12 câu (bản đồ về đích ở 10 câu đúng) để lượt lái dài vừa phải (khoảng 2 km); Thử thách hằng ngày giữ 20 câu, lượt lái **luyện tập**: lỗi vẫn trừ nhưng không hết sớm.
+  - Hộp số chọn ở màn hình bắt đầu, chung với **Xe bạn thi** của sa hình; mọi hạng có số đều được chọn số tự động.
+  - Trang phục chỉ có ở xe máy; xe khác có mẫu xe và vệt đường.
+  - Lệnh đọc to bằng giọng tiếng Việt của trình duyệt khi có, không thì tiếng chuông; lần đầu mỗi loại lệnh có một dòng hướng dẫn bằng tên nút.
+
 ## Hệ quả
 
 - Khi thông tư đổi bảng lỗi, chỉ dữ liệu đổi; `npm test` kiểm mọi `road` thật và mỗi lỗi của mỗi bảng có một kịch bản test làm nó xảy ra.

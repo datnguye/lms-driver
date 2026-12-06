@@ -7,6 +7,7 @@ import { after, before, test } from 'node:test';
 import { dailyQuestions } from '../../src/web/business/game-daily.js';
 import { selectableRuleSets } from '../../src/web/business/exam.js';
 import { localDate } from '../../src/web/business/progress.js';
+import { course, obey } from './drive.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const PORT = String(Number(process.env.E2E_PORT ?? 4399) + 2);
@@ -34,14 +35,16 @@ after(async () => {
   server.kill();
 });
 
-async function dailyPage(game, { fakeClock = false } = {}) {
+const LEARNER = course('b', 'tt12-2025');
+
+/** The challenge page on a fake clock set to NOW, with `game` saved. */
+async function dailyPage(game) {
   const context = await browser.newContext();
   await context.route('**/config.json', (route) => route.fulfill({ json: { data: 'lms-data/', site: 'thibanglai.datnguye.me', ads: ADS } }));
   await context.route(/googlesyndication|doubleclick|google\.com/, (route) => route.abort());
-  if (!fakeClock) await context.addInitScript(`{ const T = ${NOW}; const R = Date; globalThis.Date = class extends R { constructor(...a) { super(...(a.length ? a : [T + (R.now() - START)])); } static now() { return T + (R.now() - START); } }; var START = R.now(); }`);
   if (game) await context.addInitScript(([key, value]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, value); }, [KEY, JSON.stringify(game)]);
   const page = await context.newPage();
-  if (fakeClock) await page.clock.install({ time: NOW });
+  await page.clock.install({ time: NOW });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${URL}#/m/b/daily`);
@@ -52,9 +55,9 @@ async function dailyPage(game, { fakeClock = false } = {}) {
 
 const savedDaily = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}').daily, KEY);
 
-/** Wait for the first question's board and judge it Đúng with key 1 pressed twice (steer, then go). */
+/** Drive to the next gate and judge it Đúng with key 1 pressed twice (pick, then go). */
 async function answerOne(page) {
-  await page.waitForSelector('#game-board:not([hidden]) #game-go', { timeout: 20000 });
+  await obey(page, LEARNER, { done: (now) => now.gate });
   await page.keyboard.press('1');
   await page.keyboard.press('1');
   await page.waitForFunction(() => /✓ Đúng|✕ Sai/.test(document.getElementById('live').textContent));
@@ -73,7 +76,8 @@ test('a new day: the challenge page with no ads and no consent bar even with ads
   assert.match(await page.textContent('h1'), /Thử thách hằng ngày/);
   assert.match(await page.textContent('#h-daily'), /Hôm nay chưa chạy/);
   assert.ok(await page.isVisible('#daily-start'));
-  assert.match(await page.textContent('.daily-card'), /Đã trả lời câu đầu là ngày được tính, kể cả khi rời trang giữa chừng\./);
+  assert.match(await page.textContent('.daily-card'), /Thử thách luôn chạy đủ 20 câu và lái tới hết đường: lỗi và câu sai \(cả câu điểm liệt\) vẫn trừ Điểm thi nhưng không bao giờ hết lượt sớm\. Đã trả lời câu đầu là ngày được tính, kể cả khi rời trang giữa chừng\./);
+  assert.match(await page.textContent('.daily-card'), /Thi đường trường theo Thông tư 12\/2025\/TT-BCA/);
   assert.equal(await page.locator('.consent-bar, ins.adsbygoogle').count(), 0);
   assert.deepEqual(page.errors, []);
   await page.context().close();
@@ -87,7 +91,8 @@ test('the start screen: Về trò chơi first, only the Âm thanh switch: the sh
   assert.ok(await page.isVisible('#game-sound-pick'));
   await page.click('#daily-start');
   await page.waitForSelector('.game-play');
-  await page.waitForSelector('#game-read', { state: 'attached', timeout: 15000 });
+  await obey(page, LEARNER, { done: (now) => now.gate });
+  assert.equal(await page.locator('#game-read').count(), 1, 'the gate has a reading time');
   await page.context().close();
 });
 
@@ -133,11 +138,12 @@ test('the scored run ends with its score on the day; a replay after it changes n
   const page = await dailyPage();
   await page.click('#daily-start');
   await page.waitForSelector('.game-play');
-  assert.equal(await page.locator('#game-lives').count(), 0, 'the daily has no helmets: every question is run');
+  assert.equal(await page.textContent('#game-exam-score'), '100', 'the daily drives with a Điểm thi too');
   assert.equal(await page.locator('#game-goal').count(), 0, 'no goal flag');
   assert.equal(await page.textContent('#game-count'), 'Câu 1/20');
   await answerOne(page);
-  await page.waitForFunction(() => document.getElementById('game-count').textContent === 'Câu 2/20', null, { timeout: 10000 });
+  await page.clock.runFor(4000);
+  assert.equal(await page.textContent('#game-count'), 'Câu 2/20');
   await stopRun(page);
   assert.equal(await page.textContent('#game-h'), 'Đã dừng');
   assert.equal(await page.locator('.game-confetti').count(), 0);
@@ -183,49 +189,25 @@ test('played today: the score, a replay that does not count, and the share pictu
 test("the run plays today's questions, the same for everyone", async () => {
   const page = await dailyPage();
   await page.click('#daily-start');
-  await page.waitForFunction((texts) => texts.some((text) => document.body.innerText.includes(text)), TODAY_TEXTS, { timeout: 15000 });
+  await obey(page, LEARNER, { done: (now) => now.gate });
+  assert.equal(await page.textContent('.game-q-text'), TODAY_TEXTS[0]);
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
 
-const BANK = B.questions;
-/** On the fake clock, wait for the board, then judge the shown option right or wrong by key 1 (Đúng) or 2 (Sai) twice. */
-async function answerOnClock(page, right) {
-  const reach = page.waitForSelector('#game-board:not([hidden]) #game-go', { timeout: 60000 });
-  await page.clock.runFor(5000);
-  await reach;
-  const text = await page.textContent('.game-q-text');
-  const option = await page.textContent('.game-shown-text');
-  const image = await page.$eval('.game-q-img', (img) => img.getAttribute('src')).catch(() => '');
-  const q = BANK.find((each) => each.text === text && each.options.includes(option) && (each.image ? image.endsWith(each.image) : !image));
-  const truth = q.options.indexOf(option) + 1 === q.answer ? 1 : 2;
-  const key = String(right ? truth : 3 - truth);
-  await page.keyboard.press(key);
-  await page.keyboard.press(key);
-  await page.waitForSelector('.game-verdict');
-}
-
-/** Run the whole day: the first `right` answers right, the rest wrong; wait for the end screen. */
-async function runDay(page, right) {
+test('the whole day: 20 gates on a drive that never ends early, wrong answers only take theory points; 16 right ends as Xong 20 câu with confetti and the Điểm thi', async () => {
+  const page = await dailyPage();
+  await page.click('#daily-start');
   await page.waitForSelector('.game-play');
-  for (let i = 0; i < 20; i += 1) await answerOnClock(page, i < right);
+  await obey(page, LEARNER, { right: (n) => n <= 16 });
   await page.clock.runFor(3000);
   await page.waitForSelector('#game-again');
-}
-
-test('all 20 answered ends as Xong 20 câu: confetti from 16 right, none under', async () => {
-  const page = await dailyPage(undefined, { fakeClock: true });
-  await page.click('#daily-start');
-  await runDay(page, 15);
-  assert.equal(await page.textContent('#game-h'), 'Xong 20 câu');
-  assert.equal(await page.locator('.game-confetti').count(), 0);
-  assert.match(await page.textContent('.game-facts'), /15\/20câu đúng/);
-  if (process.env.GAME_SHOTS) await page.screenshot({ path: path.join(process.env.GAME_SHOTS, 'daily-end-15.png') });
-  await page.click('#game-again');
-  await runDay(page, 16);
   assert.equal(await page.textContent('#game-h'), 'Xong 20 câu');
   assert.equal(await page.locator('.game-confetti').count(), 1);
-  assert.match(await page.textContent('.game-facts'), /16\/20câu đúng/);
+  assert.match(await page.textContent('.game-facts'), /80\/100Điểm thi[\s\S]*16\/20câu đúng/);
+  assert.equal(await page.textContent('.game-reason'), 'Điểm thi 80/100: đạt (từ 80).');
+  assert.equal(await page.locator('.game-fault').count(), 4);
+  if (process.env.GAME_SHOTS) await page.screenshot({ path: path.join(process.env.GAME_SHOTS, 'daily-end-16.png'), fullPage: true });
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });

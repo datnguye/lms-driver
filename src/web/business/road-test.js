@@ -22,7 +22,7 @@ export const SETTLE_SECONDS = 5;
 export const TWO_LANES_SECONDS = 1.5;
 export const SLOW_KMH = 5;
 export const ROUNDS = 2;
-const GAP = { first: 30, most: 200, least: 110, step: 6, jitter: 30 };
+const GAP = { first: 30, most: 170, least: 110, step: 6, jitter: 30 };
 const THEORY_SHARE = 0.05;
 export const THEORY_TEXT = 'Trả lời sai câu lý thuyết (luật trò chơi)';
 
@@ -102,11 +102,12 @@ export function roadProblems(road) {
   return problems;
 }
 
-/** The middle of the drive: every command but start and finish and every situation, `ROUNDS` times, shuffled a round at a time with no kind twice in a row; the gaps shrink as the drive goes on. */
-function drawPlan(road, random) {
+/** The middle of the drive: every command but start and finish and every situation, `ROUNDS` times or the whole rounds that hold `length` events, shuffled a round at a time with no kind twice in a row; the gaps shrink as the drive goes on. */
+function drawPlan(road, random, length) {
   const kinds = [...road.commands.filter((c) => !['start', 'finish'].includes(c.id)), ...road.situations].map((e) => e.id);
   const order = [];
-  for (let round = 0; round < ROUNDS; round += 1) {
+  const rounds = Math.max(ROUNDS, Math.ceil(length / kinds.length));
+  for (let round = 0; round < rounds; round += 1) {
     const next = shuffle(kinds, random);
     order.push(...(next[0] === order.at(-1) ? [...next.slice(1), next[0]] : next));
   }
@@ -121,12 +122,14 @@ function drawPlan(road, random) {
 
 /**
  * A new drive on `road` (from `roadOf`) with `gearbox` `manual` (N, 1–5), `automatic` (P, then D at five speeds: gear up and down read as faster and slower) or `none` (xe máy: five speeds).
- * Điểm thi (`score`) starts at `road.start`; the car stands at the right edge, gear N or P, handbrake on, belt off. `random` draws the plan, so a seeded one gives the same drive.
+ * Điểm thi (`score`) starts at `road.start`; the car stands at the right edge, gear N or P, handbrake on, belt off. `random` draws the plan, so a seeded one gives the same drive; the plan's middle holds at least `length` events.
+ * `practice` (Thử thách hằng ngày): every fault is still taken off, but nothing ends the drive before the plan is done; `end` then says how it went.
+ * `closed`: the commands and situations already over, in order, `{ id, name, clean }` (`clean`: no fault while it was on).
  */
-export function startDrive({ road, gearbox, random }) {
+export function startDrive({ road, gearbox, random, practice = false, length = 0 }) {
   const state = {
-    road, gearbox, lane: EDGE, speed: 0, gear: 0, parked: true, blinker: null, brake: false, handbrake: true, belt: false, hazard: false, distance: 0, time: 0,
-    score: road.start, faults: [], end: null, plan: drawPlan(road, random), next: 0, active: [], lowGear: 0, lastLane: null,
+    road, gearbox, practice, lane: EDGE, speed: 0, gear: 0, parked: true, blinker: null, brake: false, handbrake: true, belt: false, hazard: false, distance: 0, time: 0,
+    score: road.start, faults: [], end: null, plan: drawPlan(road, random, length), next: 0, active: [], closed: [], lowGear: 0, lastLane: null,
   };
   return openDue(state);
 }
@@ -140,10 +143,14 @@ function fault(state, where, check) {
   return charge(state, { id: found.id, text: found.text, points: found.points });
 }
 
+/** How the drive stands: `stopped` after a đình chỉ fault, `failed` under the pass mark, else `passed`. */
+const verdict = ({ faults, score, road }) => (faults.some((f) => f.points === 'stop') ? 'stopped' : score < road.passMark ? 'failed' : 'passed');
+
 function charge(state, { id, text, points }) {
   const score = points === 'stop' ? state.score : state.score - points;
-  const end = points === 'stop' ? 'stopped' : score < state.road.passMark ? 'failed' : null;
-  return { ...state, score, end, faults: [...state.faults, { id, text, points, at: Math.round(state.distance) }] };
+  const next = { ...state, score, faults: [...state.faults, { id, text, points, at: Math.round(state.distance) }] };
+  const end = verdict(next);
+  return { ...next, end: state.practice || end === 'passed' ? null : end };
 }
 
 const patch = (state, event, fields) => ({ ...state, active: state.active.map((e) => (e === event ? { ...e, ...fields } : e)) });
@@ -173,7 +180,7 @@ function open(state, entry) {
   return {
     id, kind: situation ? 'situation' : 'command', name: spec.name, do: spec.do, spec, dir, from: state.distance, to: state.distance + window, issued: state.time,
     speed: state.speed, gear: state.gear, lowest: state.gear, braked: false, warned: false, done: false, doneAt: null, departed: false, reached: false, signalled: false,
-    stop: null, neutral: false, handbraked: false, triangle: false, waited: 0, passedLine: false,
+    stop: null, neutral: false, handbraked: false, triangle: false, waited: 0, passedLine: false, faultsBefore: state.faults.length,
   };
 }
 
@@ -289,7 +296,8 @@ function runEvents(state) {
     const seen = watch(event, next);
     const [judged, closed] = judge(seen, next);
     next = judged;
-    if (!closed) active.push(seen);
+    if (closed) next = { ...next, closed: [...next.closed, { id: seen.id, name: seen.name, clean: next.faults.length === seen.faultsBefore }] };
+    else active.push(seen);
   }
   return { ...next, active };
 }
@@ -303,8 +311,8 @@ function lowGearFaults(state, seconds) {
   return next;
 }
 
-/** Đạt: the plan is done (on a road test, the finish judged) with the Điểm thi still at the pass mark. */
-const finished = (state) => (state.end || state.active.length || state.next < state.plan.length ? state : { ...state, end: 'passed' });
+/** The plan is done (on a road test, the finish judged): đạt with the Điểm thi still at the pass mark, or, in practice, how it went. */
+const finished = (state) => (state.end || state.active.length || state.next < state.plan.length ? state : { ...state, end: verdict(state) });
 
 /** Thắt dây an toàn, xi nhan trái and phanh tay as the car leaves the start line, judged on the car just before it moved. */
 const departure = (state, before) => checks(state, 'start', [['belt', !before.belt], ['signal', before.blinker !== 'left'], ['handbrake', before.handbrake]]);
@@ -340,7 +348,7 @@ function steer(state, delta) {
 const mark = (state, id, field) => patch(state, state.active.find((e) => e.id === id), { [field]: true });
 
 /**
- * One thing the learner does: `{ type: 'lane', delta }` (±1, not while stopped), `{ type: 'gear', delta }` (±1 within N/P and 5; a gear up moves a stopped car off),
+ * One thing the learner does: `{ type: 'lane', delta }` (±1, not while stopped), `{ type: 'gear', delta }` (±1 within N/P and 5; a gear up moves a stopped car off, even in top gear),
  * `{ type: 'blinker', side }` (left or right, toggles), `{ type: 'brake', on }`, `handbrake`, `belt`, `hazard` (toggles), `horn` and `flash` (còi, nháy đèn pha), `triangle` (đặt biển cảnh báo, only when stopped).
  */
 export function act(state, action) {
@@ -349,7 +357,7 @@ export function act(state, action) {
     case 'lane': return steer(state, action.delta);
     case 'gear': {
       const gear = Math.min(TOP_GEAR, Math.max(0, state.gear + action.delta));
-      return { ...state, gear, parked: state.parked && gear <= state.gear };
+      return { ...state, gear, parked: state.parked && action.delta <= 0 };
     }
     case 'blinker': return { ...state, blinker: state.blinker === action.side ? null : action.side };
     case 'brake': return { ...state, brake: action.on };
@@ -365,10 +373,10 @@ export function act(state, action) {
 
 /**
  * The seam with the Đúng/Sai gates of the run (game rule): a wrong answer takes 5% of the scale off the Điểm thi (5 of 100, 1 of 20), named `THEORY_TEXT`;
- * a wrong điểm liệt question, when the rule set fails on it, ends the drive (`critical`).
+ * a wrong điểm liệt question, when the rule set fails on it, ends the drive (`critical`), and in practice counts as any wrong answer.
  */
 export function theoryFault(state, { critical }) {
   if (state.end) return state;
-  if (critical) return { ...state, end: 'critical' };
+  if (critical && !state.practice) return { ...state, end: 'critical' };
   return charge(state, { id: 'theory', text: THEORY_TEXT, points: Math.max(1, Math.round(state.road.start * THEORY_SHARE)) });
 }

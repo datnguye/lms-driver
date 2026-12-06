@@ -8,7 +8,7 @@ const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const PORT = String(Number(process.env.E2E_PORT ?? 4399) + 4);
 const URL = `http://127.0.0.1:${PORT}/`;
 const DATA = path.resolve(ROOT, process.env.LMS_DATA ?? '../lms-data');
-const KEY = 'lms:b:game';
+const KEY = 'lms:a1:game';
 const SAVED = { best: 12000, right: 60, cleared: [], unlocks: { bike: 'xe-so', outfit: 'mu-do', trail: 'khong', seen: [] } };
 let server;
 let browser;
@@ -24,9 +24,11 @@ after(async () => {
   server.kill();
 });
 
+/** Open `hash` with `saved` as the game of the module in it (a1, the xe máy, unless the hash names another). */
 async function openAt(hash, saved = SAVED) {
   const context = await browser.newContext();
-  await context.addInitScript(([key, value]) => { if (!localStorage.getItem(key)) localStorage.setItem(key, value); }, [KEY, JSON.stringify(saved)]);
+  const key = `lms:${hash.split('/')[2]}:game`;
+  await context.addInitScript(([k, value]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, value); }, [key, JSON.stringify(saved)]);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -39,16 +41,17 @@ const savedGame = (page) => page.evaluate((key) => JSON.parse(localStorage.getIt
 const painted = (page) => page.evaluate(() => [...document.querySelectorAll('canvas[data-sprite]')].every((c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v)));
 
 test('Trò chơi lists every game with its state, and Gara opens from it', async () => {
-  const page = await openAt('#/m/b/play');
+  const page = await openAt('#/m/a1/play');
   for (const [id, n] of [['game', 1], ['daily', 1], ['garage', 1], ['signs', 0], ['ride', 0]]) assert.equal(await page.locator(`#play-${id}`).count(), n, id);
   assert.match(await page.textContent('main'), /Mỗi lần chọn Đúng ở Chạy Bằng Lái và Thử thách hằng ngày được lưu như một lần luyện ở Câu hay sai/);
   assert.match(await page.textContent('#play-game'), /Kỷ lục 12\.000 điểm/);
   assert.match(await page.textContent('#play-daily'), /Hôm nay chưa làm/);
   assert.match(await page.textContent('#play-garage'), /Đã mở 6\/17 món · 3 món mới/);
+  assert.match(await page.textContent('#play-game'), /Lái qua đèn, người đi bộ, xe ngược chiều/);
   assert.equal(await page.locator('.consent-bar').count(), 0);
   await page.click('#play-garage');
   await page.waitForSelector('.garage-hero');
-  assert.ok(page.url().endsWith('#/m/b/garage'));
+  assert.ok(page.url().endsWith('#/m/a1/garage'));
   assert.deepEqual(page.errors, []);
 });
 
@@ -61,7 +64,7 @@ test('an old link to Ghép biển báo or Sa hình mini opens the module page', 
 });
 
 test('Gara: open items have Chọn, locked ones say how to open them; a choice is saved and kept after reload', async () => {
-  const page = await openAt('#/m/b/garage');
+  const page = await openAt('#/m/a1/garage');
   assert.ok(await painted(page));
   assert.equal(await page.locator('[data-garage="mo-to"]').count(), 0);
   const moto = page.locator('.garage-item.locked', { hasText: 'Mô tô phân khối lớn' });
@@ -83,7 +86,7 @@ test('Gara: open items have Chọn, locked ones say how to open them; a choice i
 });
 
 test('Gara: Về trò chơi comes first, and the Trò chơi page no longer counts the items seen there as new', async () => {
-  const page = await openAt('#/m/b/garage');
+  const page = await openAt('#/m/a1/garage');
   assert.ok(await page.evaluate(() => document.querySelector('main .back-row')?.compareDocumentPosition(document.querySelector('main h1')) === Node.DOCUMENT_POSITION_FOLLOWING));
   await page.click('main .back-row a');
   await page.waitForSelector('#play-garage');
@@ -92,6 +95,25 @@ test('Gara: Về trò chơi comes first, and the Trò chơi page no longer count
 });
 
 test('Gara: a saved choice that is still locked falls back to the starting item', async () => {
-  const page = await openAt('#/m/b/garage', { ...SAVED, unlocks: { bike: 'mo-to', outfit: 'mu-ca-ham', trail: 'cau-vong' } });
+  const page = await openAt('#/m/a1/garage', { ...SAVED, unlocks: { bike: 'mo-to', outfit: 'mu-ca-ham', trail: 'cau-vong' } });
   assert.match(await page.textContent('.garage-look'), /Xe số.*Mũ bảo hiểm đỏ.*Không vệt/s);
+  await page.context().close();
+});
+
+test('Gara of hạng B: the ô tô con models and the trails, no outfits; a car model is picked, painted and driven; a xe máy saved there falls back to Sedan', async () => {
+  const page = await openAt('#/m/b/play');
+  assert.match(await page.textContent('#play-garage'), /Đã mở 3\/10 món · 1 món mới/);
+  assert.match(await page.textContent('#play-garage'), /Mẫu xe và vệt đường cho dê/);
+  await page.click('#play-garage');
+  await page.waitForSelector('.garage-hero');
+  assert.match(await page.textContent('main > .muted'), /Chọn mẫu ô tô con và vệt đường cho dê: hạng B lái ô tô con, nên ở đây là mẫu ô tô con; trang phục chỉ dành cho dê lái xe máy\./);
+  assert.deepEqual(await page.$$eval('.section-h', (nodes) => nodes.map((n) => n.textContent)), ['Xe', 'Vệt đường']);
+  assert.deepEqual(await page.$$eval('#garage-bike + .garage-grid h3', (nodes) => nodes.map((n) => n.textContent.replace(' Mới', ''))), ['Sedan', 'Hatchback', 'SUV', 'Xe 7 chỗ', 'Bán tải', 'Xe thể thao']);
+  assert.match(await page.textContent('.garage-look'), /Xe\s*Sedan/);
+  assert.ok(await painted(page));
+  await page.click('[data-garage="hatchback"]');
+  await page.waitForSelector('.garage-item.current:has-text("Hatchback")');
+  assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem('lms:b:game')))).unlocks.bike, 'hatchback');
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
 });
