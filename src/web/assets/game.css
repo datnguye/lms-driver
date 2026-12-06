@@ -163,12 +163,6 @@ a.game-map:hover { border-color: var(--line-strong); }
 .game-start > .back-row, .game-over > .back-row { margin-bottom: 4px; }
 @media (max-width: 520px) {
   body:has(.game-play) .crumbs { display: none; }
-  .game-board { max-height: 75cqh; padding: 8px 10px; gap: 4px; }
-  .game-q-text { margin-bottom: 4px; font-size: .8125rem; }
-  .game-q-img { max-height: 14cqh; margin-bottom: 4px; }
-  .game-shown { font-size: .9375rem; }
-  .game-option { padding: 4px 8px; }
-  .game-option .key { width: 22px; height: 22px; }
   .game-goal-hud .icon { width: 14px; height: 14px; }
   .game-hud .game-exam, .game-hud .game-score { flex-wrap: wrap; row-gap: 0; column-gap: 2px; align-content: center; }
   .game-hud .lbl-sm { flex-basis: 100%; font-size: .6875rem; line-height: 1.1; }
@@ -231,7 +225,6 @@ a.game-map:hover { border-color: var(--line-strong); }
 .game-ctx[aria-pressed="true"] { background: var(--accent-fill); color: var(--on-accent); }
 .game-ctx[aria-pressed="true"]::after, .game-controls button[aria-pressed="true"]:not(#game-brake)::after { content: "✓"; }
 .game-board:not([hidden]) ~ .game-flash { bottom: 1%; }
-@media (max-height: 600px) { .game-board { max-height: 88cqh; } .game-q-img { max-height: 8cqh; } }
 .game-ctx-key { font-size: .75rem; padding: 0 4px; border: 1px solid currentColor; border-radius: 4px; }
 @media not (pointer: fine) { .game-ctx-key { display: none; } }
 .game-dash { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -279,3 +272,22 @@ a.game-map:hover { border-color: var(--line-strong); }
   .game-ctx { padding: 4px 8px; font-size: .875rem; }
 }
 @media (prefers-reduced-motion: reduce) { .game-blink.on, .game-exam.loss b { animation: none; } }
+
+/* Phones and low windows: the car stands still at a gate, so the board covers the whole field and the dashboard and control bar give it their height. */
+@media (max-width: 520px), (max-height: 600px) {
+  .game-play:has(.game-board:not([hidden])) :is(.game-dash, .game-controls) { display: none; }
+  .game-board { inset: 0; max-height: none; border: 0; border-radius: 0; box-shadow: none; padding: 12px 14px; gap: 10px; }
+  .game-board-text { line-height: 1.5; }
+  .game-board-text:has(.game-q-img) { flex-shrink: .25; }
+  .game-q-text { margin-bottom: 8px; font-size: 1rem; color: var(--text); }
+  .game-q-img { max-height: 25cqh; margin-bottom: 8px; }
+  .game-answer { margin-top: auto; max-height: 40cqh; line-height: 1.45; }
+  .game-shown { font-size: 1.0625rem; padding-block: 6px; }
+  .game-shown-lbl { font-size: .8125rem; }
+  .game-option { min-height: 56px; padding: 4px 8px; gap: 6px; font-size: 1.0625rem; }
+  .game-option .key { width: 28px; height: 28px; }
+  .game-read { height: 8px; border-radius: 4px; }
+  .game-board:not([hidden]) ~ .game-flash { top: 33%; bottom: auto; }
+  .game-board:not([hidden]):not(:has(.game-verdict)) ~ .game-flash { display: none; }
+}
+@media (max-width: 520px), (max-height: 500px) { #app:has(.game-play) header.top { display: none; } }

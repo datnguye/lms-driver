@@ -34,6 +34,14 @@ test('dailyQuestions: every chapter without a draw; small chapters run out and t
   assert.equal(dailyQuestions(moduleOf([3, 4]), { draw: [] }, '2026-12-05').length, 7);
 });
 
+test('dailyQuestions: never a question whose answer is đáp án gộp, still 20', () => {
+  const m = moduleOf([30, 30, 30, 30]);
+  const combined = { ...m, questions: m.questions.map((q) => (q.id % 3 ? q : { ...q, options: ['a', 'Cả hai ý trên.'], answer: 2 })) };
+  const picked = dailyQuestions(combined, DRAW, '2026-12-05');
+  assert.equal(picked.length, DAILY_QUESTIONS);
+  assert.ok(picked.every((q) => q.id % 3));
+});
+
 test('addDays crosses months, years and leap days', () => {
   for (const [date, days, want] of [['2026-12-31', 1, '2027-01-01'], ['2026-03-01', -1, '2026-02-28'], ['2028-03-01', -1, '2028-02-29'], ['2026-12-05', 0, '2026-12-05']]) assert.equal(addDays(date, days), want);
 });

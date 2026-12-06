@@ -103,10 +103,8 @@ export function fitCanvas(canvas, buffer) {
   const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
   const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
   const scale = Math.max(1, Math.min(Math.floor(width / TARGET_WIDTH), Math.floor(height / TARGET_HEIGHT)));
-  canvas.width = width;
-  canvas.height = height;
-  buffer.width = Math.ceil(width / scale);
-  buffer.height = Math.ceil(height / scale);
+  if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+  if (buffer.width !== Math.ceil(width / scale) || buffer.height !== Math.ceil(height / scale)) Object.assign(buffer, { width: Math.ceil(width / scale), height: Math.ceil(height / scale) });
   return { scale, ratio, w: buffer.width, h: buffer.height };
 }
 

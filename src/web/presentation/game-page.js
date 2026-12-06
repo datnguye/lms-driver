@@ -120,7 +120,7 @@ function keysHelp(gearbox) {
     ? '<kbd>↑</kbd> <kbd>↓</kbd> số, <kbd>Q</kbd> <kbd>E</kbd> xi nhan trái, phải, <kbd>Space</kbd> phanh (giữ), <kbd>H</kbd> còi, <kbd>F</kbd> pha, <kbd>B</kbd> dây an toàn, <kbd>K</kbd> phanh tay, <kbd>Z</kbd> đèn khẩn cấp, <kbd>T</kbd> đặt biển cảnh báo'
     : '<kbd>↑</kbd> <kbd>↓</kbd> nhanh, chậm, <kbd>Q</kbd> <kbd>E</kbd> xi nhan trái, phải, <kbd>Space</kbd> phanh (giữ), <kbd>H</kbd> còi';
   return `<p class="muted small game-keys"><span class="game-keys-board">Bàn phím: <kbd>←</kbd> <kbd>→</kbd> đổi làn, ${drive}; ở cổng: <kbd>1</kbd> Đúng, <kbd>2</kbd> Sai, bấm lần nữa hoặc <kbd>Space</kbd> để đi ngay; <kbd>Esc</kbd> tạm dừng, <kbd>M</kbd> âm thanh.</span>
-  <span class="game-keys-touch">Điện thoại: thanh nút dưới đường (xi nhan, ${car ? 'số' : 'nhanh, chậm'}, phanh giữ tay), vuốt ngang để đổi làn; nút cần lúc nào hiện lúc đó. Ở cổng: chạm Đúng hay Sai, chạm lần nữa hoặc chạm mặt đường để đi ngay.</span></p>`;
+  <span class="game-keys-touch">Điện thoại: thanh nút dưới đường (xi nhan, ${car ? 'số' : 'nhanh, chậm'}, phanh giữ tay), vuốt ngang để đổi làn; nút cần lúc nào hiện lúc đó. Ở cổng: chạm Đúng hay Sai, rồi chạm nút đó lần nữa hoặc Đi ngay để đi.</span></p>`;
 }
 
 const gearboxRadio = (gearbox) => {
@@ -413,6 +413,7 @@ function scrollToFix(fix) {
   fix.parentElement.scrollTop += Math.max(0, Math.min(box.top - area.top, box.bottom - area.bottom));
 }
 
+/** The board of the gate read now (`verdict` once crossed); the focus moves onto it from the page, the board, or a control the covering board just hid (phones). */
 function showBoard(verdict) {
   const board = $('game-board');
   const held = document.activeElement;
@@ -421,7 +422,7 @@ function showBoard(verdict) {
   board.hidden = false;
   const fix = board.querySelector('.game-fix');
   if (fix) scrollToFix(fix);
-  if (wasHere) $('game-qn').focus({ preventScroll: true });
+  if (wasHere || !held.getClientRects().length) $('game-qn').focus({ preventScroll: true });
   board.querySelector('img')?.decode().then(measureBoard, measureBoard);
   measureBoard();
 }
@@ -699,7 +700,12 @@ function drawPreview() {
   present(view.canvas, view.buffer, view.size.scale, 0);
 }
 
+/** Where the open board covers the whole field (phones, low windows); the field grows under it while the car stands still, and the canvas keeps its size. */
+const COVERED = '(max-width: 520px), (max-height: 600px)';
+
 function fit() {
+  const board = $('game-board');
+  if (board && !board.hidden && matchMedia(COVERED).matches) return;
   view.size = fitCanvas(view.canvas, view.buffer);
   measureBoard();
   if (state.screen === 'start') drawPreview();

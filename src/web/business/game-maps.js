@@ -16,6 +16,22 @@ export const MAPS = [
   { id: 'cao-toc', name: 'Cao tốc đêm', topic: 'Câu điểm liệt', critical: true },
 ];
 
+/** Đáp án gộp: an option that only names other options or the picture's choices together (*Cả hai ý trên.*, *Ý 1 và ý 2.*, *Cả ba biển.*, *Tất cả các loại xe trên.*), so it says nothing shown alone at a Đúng/Sai gate. */
+const COMBINED = /^(?:cả (?:hai|ba|bốn|[234]) |tất cả các (?:loại xe trên|hướng)|ý \d+ và ý \d+)/iu;
+export const isCombined = (option) => COMBINED.test(option);
+
+/** A question can be a Đúng/Sai gate unless its answer is đáp án gộp. */
+export const canGate = (question) => !isCombined(question.options[question.answer - 1]);
+
+const PICTURE_ITEMS = /^(?:biển|vạch|hướng|xe) \d/iu;
+const numbers = (option) => option.match(/\d+/g);
+/** A wrong option that names only picture items the right one also names (*Biển 1.* when the answer is *Biển 1 và biển 2.*): part of the answer, so judging it Sai would mislead. */
+const partOf = (option, answer) => PICTURE_ITEMS.test(option) && PICTURE_ITEMS.test(answer) && numbers(option).every((n) => numbers(answer).includes(n));
+
+/** The wrong options a gate may show: neither đáp án gộp nor part of the answer. */
+export const shownWrong = (question) => question.options.map((_, i) => i + 1)
+  .filter((n) => n !== question.answer && !isCombined(question.options[n - 1]) && !partOf(question.options[n - 1], question.options[question.answer - 1]));
+
 const chaptersOf = (map, chapters) => (map.chapter ? chapters.filter((c) => map.chapter.test(c.short)).map((c) => c.id) : chapters.map((c) => c.id));
 
 function questionsOn(map, chapters, questions) {
@@ -26,11 +42,11 @@ function questionsOn(map, chapters, questions) {
 /** Câu phải đúng trong một lượt để qua bản đồ: 10, or 80% of a smaller map. */
 export const clearTarget = (count) => Math.min(CLEAR_RIGHT, Math.ceil(count * CLEAR_SHARE));
 
-/** The maps a module can play, in catalogue order, each with its chapter ids, its question count and the right answers that clear it; a map without questions is left out. */
+/** The maps a module can play, in catalogue order, each with its chapter ids, the count of its questions that can be gates and the right answers that clear it; a map without such questions is left out. */
 export function mapsOf({ chapters, questions }) {
   return MAPS.map((map) => {
     const ids = chaptersOf(map, chapters);
-    const count = questionsOn(map, ids, questions).length;
+    const count = questionsOn(map, ids, questions).filter(canGate).length;
     return { id: map.id, name: map.name, topic: map.topic, chapters: ids, critical: Boolean(map.critical), count, target: clearTarget(count) };
   }).filter((map) => map.count);
 }

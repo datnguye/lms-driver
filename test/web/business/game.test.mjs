@@ -109,6 +109,25 @@ for (const [name, random, shown] of [['under one half the right option', 0.2, 4]
   });
 }
 
+test('startRun: a question whose answer is đáp án gộp is never a gate', () => {
+  const combined = { ...question(5, 3, { answer: 3 }), options: ['a', 'b', 'Cả hai ý trên.'] };
+  const ids = run({ questions: [...QUESTIONS, combined], report: NO_HISTORY }).order.map((q) => q.id);
+  assert.deepEqual([...ids].sort(), [1, 2, 3, 4]);
+});
+
+for (const [name, options, answer, random, shown] of [
+  ['a wrong đáp án gộp is never shown: the other wrong one', ['a', 'Cả ba biển.', 'c'], 1, 0.99, 3],
+  ['nor here: the two plain wrong ones share the draw', ['Ý 1 và ý 2.', 'b', 'c', 'd'], 2, 0.5, 4],
+  ['with every wrong option đáp án gộp, the right one', ['a', 'Cả hai ý trên.'], 1, 0.99, 1],
+  ['with every wrong option part of the answer, the right one', ['Biển 1.', 'Biển 2.', 'Biển 1 và biển 2.'], 3, 0.99, 3],
+  ['and the right one half the time as ever', ['a', 'Cả ba biển.', 'c'], 1, 0.2, 1],
+]) {
+  test(`startRun: ${name}`, () => {
+    const q = { ...question(1, options.length, { answer }), options };
+    assert.deepEqual(run({ order: [q], random: () => random }).shown, [shown]);
+  });
+}
+
 test('startRun: the shown options come from the seed, each a real option', () => {
   const many = Array.from({ length: GATES }, (_, i) => question(i + 1, 4, { answer: 1 + (i % 4) }));
   const shown = run({ order: many, random: seeded(3) }).shown;

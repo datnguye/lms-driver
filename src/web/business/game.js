@@ -1,7 +1,7 @@
 import { isTable } from './catalog.js';
 import { byNeed } from './exam.js';
 import { cleanDaily } from './game-daily.js';
-import { readMaps } from './game-maps.js';
+import { canGate, readMaps, shownWrong } from './game-maps.js';
 import { itemOf, KINDS } from './game-unlocks.js';
 import { act, lock, startDrive, theoryFault, tick as tickDrive } from './road-test.js';
 
@@ -47,22 +47,22 @@ export const multiplier = (streak) => (streak >= 6 ? 3 : streak >= 3 ? 2 : 1);
 /** The reading time of gate `index`, 0 past the last one. */
 const readOf = (order, shown, index, level, untimed) => (index >= order.length ? 0 : untimed ? Infinity : readSeconds(order[index], shown[index], level));
 
-/** The option shown at the gate of `question`: the right one half the time, else one of the wrong ones, each as likely. */
+/** The option shown at the gate of `question`: the right one half the time, else one of `shownWrong()`, each as likely; the right one when there is none. */
 function shownOf(question, random) {
-  if (random() < 0.5) return question.answer;
-  const wrong = question.options.map((_, i) => i + 1).filter((n) => n !== question.answer);
+  const wrong = shownWrong(question);
+  if (random() < 0.5 || !wrong.length) return question.answer;
   return wrong[Math.floor(random() * wrong.length)];
 }
 
 /**
  * A new run: a drive on `road` (`roadOf` of the rule set being practised) with `gearbox` (`startDrive`), and Đúng/Sai gates between its commands and situations,
- * over the questions, weak ones first, then the least answered, at most `GATES`, or over a fixed `order` (Thử thách hằng ngày, every one); `report` from `weakReport()`, `criticalFails` from the rule set.
+ * over the questions that can be gates (`canGate`), weak ones first, then the least answered, at most `GATES`, or over a fixed `order` (Thử thách hằng ngày, every one); `report` from `weakReport()`, `criticalFails` from the rule set.
  * `shown`: the option each gate quotes, drawn first from `random`, then the drive's plan, so a seeded `random` gives everyone the same run.
  * `practice`: the drive never ends early (`startDrive`). `untimed` (Chờ tôi đọc xong): no reading time. `target`: right answers that reach the map's đích, worth `FINISH_BONUS` once, or null.
  * A gate opens `cruiseSeconds()` after a command or situation ends (sooner when the next is within `GATE_ROOM`), once none is on; the drive stands still while it is open (`read`, `result`), so no command comes while a question is read.
  */
 export function startRun({ questions, order: fixed, report, criticalFails, untimed, random, road, gearbox, practice = false, target = null }) {
-  const order = fixed ?? byNeed(questions, report, random).slice(0, GATES);
+  const order = fixed ?? byNeed(questions.filter(canGate), report, random).slice(0, GATES);
   const shown = order.map((question) => shownOf(question, random));
   const drive = startDrive({ road, gearbox, random, practice, length: order.length + 1 });
   return {

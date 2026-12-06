@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CLEAR_RIGHT, JOURNEY, MAPS, NIGHT_AFTER, clearTarget, findMap, isOpen, mapQuestions, mapsOf, readMaps, recordMapRun } from '../../../src/web/business/game-maps.js';
+import { CLEAR_RIGHT, JOURNEY, MAPS, NIGHT_AFTER, canGate, clearTarget, findMap, isCombined, isOpen, mapQuestions, mapsOf, readMaps, recordMapRun, shownWrong } from '../../../src/web/business/game-maps.js';
+import { dataIds, readData } from '../../helpers.mjs';
 
 const SHORTS = ['Quy tắc giao thông', 'Văn hóa, đạo đức', 'Kỹ thuật lái', 'Cấu tạo, sửa chữa', 'Biển báo', 'Thế sa hình'];
 const chapters = (shorts) => shorts.map((short, i) => ({ id: i + 1, short, name: short }));
-const questions = (perChapter) => perChapter.flatMap((count, i) => Array.from({ length: count }, (_, k) => ({ id: (i + 1) * 100 + k, chapter: i + 1, critical: i === 0 && k < 2 })));
+const questions = (perChapter) => perChapter.flatMap((count, i) => Array.from({ length: count }, (_, k) => ({ id: (i + 1) * 100 + k, chapter: i + 1, critical: i === 0 && k < 2, options: ['a', 'b'], answer: 1 })));
 const B = { chapters: chapters(SHORTS), questions: questions([30, 5, 6, 7, 40, 25]) };
 const A1 = { chapters: chapters(SHORTS.filter((s) => !s.startsWith('Cấu tạo'))), questions: questions([30, 5, 6, 40, 25]) };
 const NO_CRITICAL = { ...B, questions: B.questions.map((q) => ({ ...q, critical: false })) };
@@ -33,6 +34,43 @@ test('mapsOf leaves out a map without questions: a1 has no Gara, no critical que
   assert.ok(!mapsOf(A1).some((m) => m.id === 'gara'));
   assert.deepEqual(mapsOf(A1).find((m) => m.id === 'dai-lo').chapters, [4]);
   assert.ok(!mapsOf(NO_CRITICAL).some((m) => m.id === 'cao-toc'));
+});
+
+const COMBINED = ['Cả ba ý trên.', 'Cả hai ý trên.', 'Ý 1 và ý 2.', 'Ý 1 và ý 3.', 'Ý 2 và ý 3.', 'Cả ba biển.', 'Cả hai biển.', 'Cả ba vạch.', 'Cả ba xe.', 'Cả hai xe.', 'Cả bốn xe.', 'Cả ba hướng.', 'Cả bốn hướng.',
+  'Cả hai xe đều đúng.', 'Cả 2 xe đều đúng.', 'Cả hai hướng đều được.', 'Cả ba vị trí A, B, C.', 'Tất cả các loại xe trên.', 'Tất cả các hướng trừ hướng 3.', 'Tất cả các hướng trừ hướng 4.'];
+const SINGLE = ['Tất cả các xe phải dừng lại trước ngã tư, trừ những xe đã ở trong ngã tư được phép tiếp tục đi.', 'Cải tạo xe ô tô loại khác thành xe ô tô chở người.', 'Cản trở người, phương tiện tham gia giao thông.',
+  'Xe con và xe tải, cả hai xe.', 'Chỉ xe tải.', 'Ý thức chấp hành pháp luật.', ''];
+for (const option of COMBINED) test(`isCombined: «${option}» is đáp án gộp`, () => assert.equal(isCombined(option), true));
+for (const option of SINGLE) test(`isCombined: «${option}» is not`, () => assert.equal(isCombined(option), false));
+
+test('canGate: a question whose answer is đáp án gộp is never a gate; a đáp án gộp among the wrong ones is fine', () => {
+  const q = { options: ['Chỉ xe con.', 'Chỉ xe tải.', 'Cả hai xe.'] };
+  assert.deepEqual([1, 2, 3].map((answer) => canGate({ ...q, answer })), [true, true, false]);
+});
+
+for (const [name, options, answer, wrong] of [
+  ['every plain wrong option', ['a', 'b', 'c'], 2, [1, 3]],
+  ['never đáp án gộp', ['a', 'Cả hai ý trên.', 'c'], 1, [3]],
+  ['never a picture item the answer also names', ['Biển 1.', 'Biển 2.', 'Biển 1 và biển 2.'], 3, []],
+  ['nor part of a longer list', ['Hướng 1.', 'Hướng 1 và 4.', 'Hướng 1, 3 và 4.', 'Hướng 2.'], 3, [4]],
+  ['but one naming another item is fine', ['Biển 1 và biển 3.', 'Biển 1 và biển 2.', 'Biển 2.'], 2, [1]],
+  ['and numbers in plain text are not picture items', ['Đủ 55 tuổi đối với nam và nữ.', 'Đủ 57 tuổi đối với nam và đủ 55 tuổi đối với nữ.'], 2, [1]],
+]) {
+  test(`shownWrong: ${name}`, () => assert.deepEqual(shownWrong({ options, answer }), wrong));
+}
+
+test('mapsOf counts only the questions that can be gates, so the target is always reachable; a map with none is left out', () => {
+  const combined = (q) => (q.chapter === 2 ? { ...q, options: ['a', 'Cả hai ý trên.'], answer: 2 } : q.chapter === 3 && q.id % 2 ? { ...q, options: ['Ý 1 và ý 2.', 'b'], answer: 1 } : q);
+  const maps = mapsOf({ ...B, questions: B.questions.map(combined) });
+  assert.equal(maps.find((m) => m.id === 'lang-que'), undefined);
+  assert.deepEqual([maps.find((m) => m.id === 'deo-nui')].map(({ count, target }) => [count, target]), [[3, 3]]);
+  assert.equal(maps[0].count, 113 - 5 - 3);
+});
+
+test('đáp án gộp in lms-data: exactly the options known to name others, in every bank a module reads', { skip: !dataIds.length }, () => {
+  const banks = [...new Set(dataIds.map((id) => readData(id, 'module.json').bank ?? id))];
+  const found = new Set(banks.flatMap((bank) => readData(bank, 'questions.json').flatMap((q) => q.options.filter(isCombined))));
+  assert.deepEqual([...found].sort(), [...COMBINED].sort());
 });
 
 for (const [count, target] of [[1, 1], [5, 4], [10, 8], [12, 10], [600, CLEAR_RIGHT]]) {

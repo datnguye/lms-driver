@@ -5,7 +5,8 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { course, freeze, judgeGate, obey } from './drive.mjs';
+import { canGate, shownWrong } from '../../src/web/business/game-maps.js';
+import { boardTruth, course, freeze, judgeGate, obey } from './drive.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const PORT = String(Number(process.env.E2E_PORT ?? 4399) + 1);
@@ -57,23 +58,19 @@ async function axeViolations(page) {
   return violations.map((v) => v.id);
 }
 
-/** The question on the board, found in the bank by its verbatim text, its image and the verbatim option it shows; `shown` is that option's number. */
+/** The question on the board once it shows (see `boardTruth`), with `shown`, the number of the option it shows. */
 async function boardQuestion(page, bank = QUESTIONS) {
   await page.waitForSelector(BOARD, { timeout: 5000 });
-  const text = await page.textContent('.game-q-text');
-  const option = await page.textContent('.game-shown-text');
-  const image = await page.$eval('.game-q-img', (img) => img.getAttribute('src')).catch(() => '');
-  const question = bank.find((q) => q.text === text && q.options.includes(option) && (q.image ? image.endsWith(q.image) : !image));
-  assert.ok(question, 'the board shows a bank question and one of its options verbatim');
-  return { ...question, shown: question.options.indexOf(option) + 1 };
+  const { question, shown } = await boardTruth(page, bank);
+  return { ...question, shown };
 }
 
 const wrongOf = (q) => (q.answer % q.options.length) + 1;
 /** The gate of the right judgement: Đúng (1) when the shown option is the answer, else Sai (2). */
 const rightGate = (q) => (q.shown === q.answer ? 1 : 2);
 const wrongGate = (q) => 3 - rightGate(q);
-/** The option `Math.random` always giving 0.99 shows at the gate: the last wrong one. */
-const lastWrong = (q) => q.options.map((_, i) => i + 1).filter((n) => n !== q.answer).at(-1);
+/** The option `Math.random` always giving 0.99 shows at the gate: the last of `shownWrong()` (none: the answer). */
+const lastWrong = (q) => shownWrong(q).at(-1) ?? q.answer;
 const storageOf = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
 const live = (page) => page.textContent('#live');
 const audioState = (page) => page.evaluate(() => window.__audio[0]?.state ?? 'none');
@@ -492,8 +489,10 @@ test('reduced motion still plays, and nothing scrolls sideways at 320 px', async
   assert.equal(await sideways(), 0, 'run');
   await page.evaluate(() => { document.getElementById('game-score').textContent = '99.999'; document.getElementById('game-mult').textContent = '×3'; });
   assert.equal(await sideways(), 0, 'a 5-digit score fits at 320 px');
-  const buttons = await tall(page, '.game-option, #game-pause, #game-sound, .game-controls button');
-  assert.ok(buttons.every((h) => h >= 44), `every control is at least 44 px tall (${buttons})`);
+  const gate = await tall(page, '.game-option, #game-pause, #game-sound');
+  await page.clock.runFor(4000);
+  const buttons = [...gate, ...(await tall(page, '.game-controls button'))];
+  assert.ok(buttons.length === 9 && buttons.every((h) => h >= 44), `every control is at least 44 px tall (${buttons})`);
   await stopRun(page);
   assert.equal(await sideways(), 0, 'end screen');
   assert.deepEqual(page.errors, []);
@@ -501,40 +500,56 @@ test('reduced motion still plays, and nothing scrolls sideways at 320 px', async
 });
 
 const lengthOf = (q) => q.text.length + q.options[lastWrong(q) - 1].length;
-const LONGEST = [...QUESTIONS].sort((x, y) => lengthOf(y) - lengthOf(x))[0];
-const LONGEST_IMAGE = QUESTIONS.filter((q) => q.image).sort((x, y) => lengthOf(y) - lengthOf(x))[0];
+const GATE_QUESTIONS = QUESTIONS.filter(canGate);
+const LONGEST = [...GATE_QUESTIONS].sort((x, y) => lengthOf(y) - lengthOf(x))[0];
+const LONGEST_IMAGE = GATE_QUESTIONS.filter((q) => q.image).sort((x, y) => lengthOf(y) - lengthOf(x))[0];
+const rect = (page, selector) => page.$eval(selector, (n) => n.getBoundingClientRect().toJSON());
 const inView = (page, selector) => page.$$eval(selector, (nodes) => nodes.map((n) => { const box = n.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth && box.height >= 44; }));
 
-for (const [width, height] of [[390, 844], [320, 568]]) {
-  test(`at ${width}×${height} the control bar and the context buttons are whole on screen, and with the longest question the Đúng and Sai buttons too; the keys help is the touch line only`, async () => {
+for (const [width, height] of [[390, 844], [390, 667], [320, 568], [844, 390]]) {
+  test(`at ${width}×${height} the control bar and the context buttons are whole on screen; at a gate, even with the longest question, the board covers the field, the dashboard and control bar give way, and Đúng and Sai are whole thumb targets`, async () => {
     for (const long of [LONGEST, LONGEST_IMAGE]) {
       const page = await gamePage({ storage: { 'lms:b:drill': weakDrill(long.id, wrongOf(long)) }, viewport: { width, height }, hasTouch: true, isMobile: true });
       assert.equal(await page.isVisible('.game-keys-board'), false, 'no keyboard help on a touch screen');
-      assert.match(await page.textContent('.game-keys'), /thanh nút dưới đường \(xi nhan, số, phanh giữ tay\), vuốt ngang để đổi làn/);
-      if (long === LONGEST) {
+      assert.match(await page.textContent('.game-keys'), /thanh nút dưới đường \(xi nhan, số, phanh giữ tay\), vuốt ngang để đổi làn; nút cần lúc nào hiện lúc đó\. Ở cổng: chạm Đúng hay Sai, rồi chạm nút đó lần nữa hoặc Đi ngay để đi\./);
+      if (long === LONGEST && width < 640) {
         assert.ok(await page.isVisible('#game-to-maps'));
         assert.ok(await firstIs(page, '.game-start'), 'Về trò chơi comes first on the start screen');
       }
       await start(page);
       await page.clock.runFor(300);
       assert.deepEqual(await inView(page, '.game-controls button, #game-context button'), Array(7).fill(true), 'five controls and Thắt dây, Phanh tay: whole, 44 px or more');
-      if (SHOTS && long === LONGEST) await page.screenshot({ path: path.join(SHOTS, `game-drive-${width}.png`) });
+      const hud = await rect(page, '.game-hud');
+      assert.equal(await page.isVisible('header.top'), width > 520 && height > 500, 'a phone, or a window 500 px tall or less, runs without the page header');
+      if (long === LONGEST) await page.focus('.game-controls button:last-child');
+      const canvas = await page.$eval('#game-canvas', (c) => [c.width, c.height]);
+      if (SHOTS && long === LONGEST) await page.screenshot({ path: path.join(SHOTS, `game-drive-${width}x${height}.png`) });
       await toGate(page);
       const q = await boardQuestion(page);
       assert.equal(q.id, long.id);
       if (q.image) await page.locator('.game-q-img').evaluate((img) => img.decode());
       await page.clock.runFor(100);
-      const whole = () => page.$$eval('.game-option', (nodes) => nodes.map((n) => { const box = n.getBoundingClientRect(); const board = document.getElementById('game-board').getBoundingClientRect(); return box.top >= Math.max(0, board.top) && box.bottom <= Math.min(innerHeight, board.bottom) && box.left >= 0 && box.right <= innerWidth; }));
-      assert.deepEqual(await whole(), [true, true], `${q.id}: Đúng and Sai whole on screen and in the board`);
-      assert.deepEqual(await inView(page, '.game-controls button'), Array(5).fill(true), 'the control bar stays whole under the board');
+      if (long === LONGEST) assert.equal(await page.evaluate(() => document.activeElement.id), 'game-qn', 'the focus leaves the hidden control bar for the board');
+      const [field, board] = [await rect(page, '#game-field'), await rect(page, '#game-board')];
+      assert.ok(Math.abs(board.top - field.top) <= 1 && Math.abs(board.bottom - field.bottom) <= 1 && Math.abs(board.left - field.left) <= 1 && Math.abs(board.right - field.right) <= 1, `the board covers the field (${JSON.stringify([board, field])})`);
+      assert.deepEqual([await page.isVisible('#game-dash'), await page.isVisible('.game-controls')], [false, false], 'the dashboard and the control bar give the board their height');
+      assert.deepEqual(await rect(page, '.game-hud'), hud, 'the top row does not move or change height');
+      assert.deepEqual(await page.$eval('#game-canvas', (c) => [c.width, c.height]), canvas, 'the canvas keeps its size under the board');
+      const whole = () => page.$$eval('.game-option', (nodes) => nodes.map((n) => { const box = n.getBoundingClientRect(); const board = document.getElementById('game-board').getBoundingClientRect(); return box.top >= Math.max(0, board.top) && box.bottom <= Math.min(innerHeight, board.bottom) && box.left >= 0 && box.right <= innerWidth && box.height >= 56; }));
+      assert.deepEqual(await whole(), [true, true], `${q.id}: Đúng and Sai whole on screen, in the board, 56 px or more`);
+      const [shown, options] = [await rect(page, '.game-answer'), await rect(page, '.game-options')];
+      assert.ok(options.top - shown.bottom <= 12, 'the shown option sits right above the buttons');
       assert.equal(await page.evaluate(() => document.scrollingElement.scrollTop), 0, 'the page does not scroll');
-      const board = await page.$eval('#game-board', (node) => node.getBoundingClientRect().height / document.getElementById('game-field').getBoundingClientRect().height);
-      assert.ok(board <= (height <= 600 ? 0.88 : 0.75) + 0.01, `the board stays in its share of the field (${board})`);
-      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `game-board-${width}-${q.image ? 'image' : 'long'}.png`) });
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `game-board-${width}x${height}-${q.image ? 'image' : 'long'}.png`) });
       await page.keyboard.press(String(wrongGate(q)));
       await page.keyboard.press(String(wrongGate(q)));
       await page.waitForSelector('.game-verdict');
       assert.deepEqual(await whole(), [true, true], 'and with the verdict');
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `game-verdict-${width}x${height}-${q.image ? 'image' : 'long'}.png`) });
+      await page.clock.runFor(4000);
+      assert.equal(await page.isVisible('#game-board'), false);
+      assert.deepEqual(await inView(page, '.game-controls button'), Array(5).fill(true), 'the control bar is back once the car drives on');
+      assert.deepEqual(await rect(page, '.game-hud'), hud, 'still the same top row');
       assert.deepEqual(page.errors, []);
       await page.context().close();
     }
@@ -587,8 +602,8 @@ test('a clean run that clears a map: chuỗi and Mức flashes, Về đích! +20
   await page.context().close();
 });
 
-test('controls: Phanh held by the pointer stops the car, a 40 px drag changes lane (at a gate: the gate), and on a phone a tap on the road goes once a gate is picked', async () => {
-  const page = await gamePage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+test('controls: Phanh held by the pointer stops the car, a 40 px drag changes lane (at a gate: the gate), and on a touch tablet a tap on the road goes once a gate is picked', async () => {
+  const page = await gamePage({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });
   await start(page);
   for (const key of ['b', 'q', 'k', 'ArrowUp', 'ArrowUp', 'ArrowUp']) await page.keyboard.press(key);
   await page.clock.runFor(2500);

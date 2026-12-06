@@ -1,5 +1,7 @@
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { canGate, shownWrong } from '../../src/web/business/game-maps.js';
 
 /** A careful learner for the Chạy Bằng Lái e2e journeys: on the page's fake clock it reads the command bubble and the dashboard, does what each command or situation asks, and judges each Đúng/Sai gate. */
 
@@ -23,13 +25,16 @@ export async function freeze(page) {
   await page.clock.pauseAt(now + 5000);
 }
 
-/** The question on the board and the gate of the right judgement: 1 (Đúng) when the shown option is the answer, else 2 (Sai). */
+/** The question on the board (never one whose answer is đáp án gộp, the option shown the answer or one of `shownWrong()`) and the gate of the right judgement: 1 (Đúng) when the shown option is the answer, else 2 (Sai). */
 export async function boardTruth(page, bank) {
   const text = await page.textContent('.game-q-text');
   const option = await page.textContent('.game-shown-text');
   const image = await page.$eval('.game-q-img', (img) => img.getAttribute('src')).catch(() => '');
   const question = bank.find((q) => q.text === text && q.options.includes(option) && (q.image ? image.endsWith(q.image) : !image));
-  return { question, shown: question.options.indexOf(option) + 1, truth: question.options.indexOf(option) + 1 === question.answer ? 1 : 2 };
+  assert.ok(question, 'the board shows a bank question and one of its options verbatim');
+  const shown = question.options.indexOf(option) + 1;
+  assert.ok(canGate(question) && (shown === question.answer || shownWrong(question).includes(shown)), `${question.id}: no đáp án gộp at a gate and no part of the answer shown as wrong`);
+  return { question, shown, truth: shown === question.answer ? 1 : 2 };
 }
 
 /** Judge the gate on the board right or wrong by key, twice (pick, go). */

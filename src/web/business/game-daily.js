@@ -1,4 +1,5 @@
 import { isTable } from './catalog.js';
+import { canGate } from './game-maps.js';
 import { seeded, shuffle } from './random.js';
 
 /** Thử thách hằng ngày as pure functions: the day's questions (the same for everyone on a module and local date), one scored attempt a day, the streak of days in a row. Dates are `YYYY-MM-DD` from `progress.today()`. */
@@ -16,10 +17,10 @@ function chaptersOf(module, rule) {
   return drawn.length ? [...new Set(drawn)] : module.chapters.map((c) => c.id);
 }
 
-/** Today's questions: a seeded shuffle of each chapter, taken in turn across the chapters until there are 20, then shuffled together. */
+/** Today's questions, among those that can be gates (`canGate`): a seeded shuffle of each chapter, taken in turn across the chapters until there are 20, then shuffled together. */
 export function dailyQuestions(module, rule, date) {
   const random = seeded(`${module.id}:${date}`);
-  const piles = chaptersOf(module, rule).map((id) => shuffle(module.questions.filter((q) => q.chapter === id), random));
+  const piles = chaptersOf(module, rule).map((id) => shuffle(module.questions.filter((q) => q.chapter === id && canGate(q)), random));
   const picked = [];
   for (let round = 0; picked.length < DAILY_QUESTIONS && piles.some((pile) => pile.length > round); round += 1) {
     for (const pile of piles) if (round < pile.length && picked.length < DAILY_QUESTIONS) picked.push(pile[round]);
