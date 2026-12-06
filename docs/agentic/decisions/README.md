@@ -29,3 +29,4 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0023](0023-it-game-ma-chat.md) | Ít trò chơi mà chất: bỏ Ghép biển báo và Sa hình mini (thay một phần 0021) | Chấp nhận |
 | [0024](0024-duong-truong-trong-tro-choi.md) | Đường trường trong trò chơi chấm bằng bảng lỗi nguyên văn của bộ luật, luật trò chơi ghi rõ | Chấp nhận |
 | [0025](0025-dap-an-gop-va-bang-phu.md) | Cổng Đúng/Sai bỏ đáp án gộp, bảng câu hỏi phủ vùng chơi trên điện thoại (thay một phần 0022) | Chấp nhận |
+| [0026](0026-link-mang-trang-thai.md) | Học chung, chơi chung bằng link mang trạng thái, không máy chủ | Chấp nhận |

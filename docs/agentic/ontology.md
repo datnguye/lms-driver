@@ -16,6 +16,16 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Chương | `Chapter` | Một nhóm câu hỏi trong bộ, theo cách bộ chính thức chia. |
 | Bộ câu hỏi | `questions.json` | Mọi câu hỏi của module; với `b` là bộ 600 câu chính thức. |
 | Rủ bạn ôn cùng | `share-link`, `classLink()` | Gửi link trang hạng cho bạn qua bảng chia sẻ của máy (có Zalo), hay chép link. |
+| Học chung, chơi chung | `business/challenge.js`, `presentation/friend-page.js`, [0026](decisions/0026-link-mang-trang-thai.md) | Hỏi bạn câu này, Thi cùng đề, Đua cùng lượt và thách bạn ở Thử thách hằng ngày: mọi việc làm cùng bạn bè đi qua một link người học tự gửi, mang trạng thái cần để làm cùng; không máy chủ. |
+| Hỏi bạn câu này | `[data-ask-friend]`, `askFriendButton()`, `pageLink()` | Nút (icon, chữ *Hỏi bạn*) ở một câu: gửi link **Câu bạn gửi** của câu đó qua bảng chia sẻ của máy, hay chép link. |
+| Câu bạn gửi | `askView()`, `#/m/<id>/q/<câu>` | Trang bạn bè mở từ **Hỏi bạn câu này**: chọn đáp án trước rồi mới thấy đúng sai, giải thích và lời mời ôn tiếp. |
+| Thách bạn | `[data-challenge]`, `challengeDialog()` | Nút (icon cờ, chữ *Thách bạn*) ở **Kết quả**, màn hình hết lượt và **Thử thách hằng ngày**: mở hộp thoại gõ **tên**, rồi gửi link Thi cùng đề, Đua cùng lượt hay điểm thử thách hôm nay. |
+| Tên | `lms:nick`, `cleanNick()` | Tên người học tự gõ để bạn bè biết ai thách; không bắt buộc, tối đa 20 ký tự, chỉ lưu trong trình duyệt này, không vào bản sao lưu. |
+| Thi cùng đề | `duelQuery()`, `readDuel()`, `#/m/<id>/duel?…`, `Exam.rival` | Thi đúng đề (bộ luật, câu, thứ tự) của người thách; kết quả so điểm hai người. |
+| Nhận lời thách | `#challenge-start`, `#game-start` | Nút bắt đầu đề Thi cùng đề hay lượt Đua cùng lượt từ link thách. |
+| So điểm | `versus()`, `.duel-compare` | Khung ở kết quả (Thi cùng đề) và dòng ở màn hình hết lượt (Đua cùng lượt, Thử thách hằng ngày): điểm hai người và ai hơn. |
+| Đua cùng lượt | `raceQuery()`, `readRace()`, `#/m/<id>/race?…` | Chạy đúng lượt Chạy Bằng Lái của người thách: cùng câu, cùng đáp án trên bảng, cùng đường. |
+| Hạt giống | `Run.seed`, `startRun({ seed })` | Số quyết định đáp án trên bảng và kế hoạch lái của một lượt chạy; cùng hạt giống và cùng câu là cùng lượt. |
 | Cài lên màn hình chính | `manifest.webmanifest`, `sw.js` | Trang cài như app và dùng được khi mất mạng sau lần mở đầu. |
 | Từ lúc học tới ngày thi | `journey.timeline`, `timelineHtml()` | Dòng thời gian ở đầu **Lộ trình lấy bằng**: các mốc từ khai giảng tới ngày thi, mỗi mốc kèm thời hạn luật cho. |
 | Trang cho Google | `src/site/`, `sitePages()` | HTML tĩnh dựng lúc build cho từng câu, chương và hạng, để Google tìm thấy; dẫn vào trang học. |

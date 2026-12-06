@@ -1087,6 +1087,22 @@ a.game-map:hover { border-color: var(--line-strong); }
 }
 /* The mockup hides .lbl-sm for the exam bar (line 77); the run shows its labels as the page does. */
 .game-play .lbl-sm { display: inline; }
+/* Học chung, chơi chung */
+.q-tags { margin-bottom: 6px; gap: 6px 10px; }
+.ask-friend { margin-left: auto; }
+.toast { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50; width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 12px 16px; border-radius: 10px; background: var(--text); color: var(--bg); font-weight: 600; box-shadow: 0 6px 24px rgb(0 0 0 / .35); }
+.toast[hidden] { display: none; }
+.duel-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 12px; }
+.duel-facts .fact b { font-size: 1.6rem; }
+.duel-card, .duel-compare, .ask-next { margin-top: 16px; }
+.duel-line { margin: 0 0 12px; }
+.stack-form { display: grid; gap: 6px; margin-top: 12px; }
+.stack-form label { font-weight: 700; }
+.stack-form input { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; min-height: 44px; }
+.stack-form .row { margin-top: 8px; }
+.daily-rival .icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
+@media (max-width: 480px) { .ask-next .row > *, .duel-compare .row > * { flex: 1 1 100%; justify-content: center; } }
+@media (max-width: 360px) { .ask-friend .ask-lbl { display: none; } .ask-friend { width: 44px; padding: 0; justify-content: center; } }
 </style>
 </head>
 <body>
@@ -1094,6 +1110,7 @@ a.game-map:hover { border-color: var(--line-strong); }
 <div id="app"></div>
 <dialog id="dlg" aria-labelledby="dlg-title"></dialog>
 <div id="live" class="sr-only" aria-live="polite"></div>
+<p id="toast" class="toast" aria-hidden="true" hidden></p>
 <script src="data/modules.js"></script>
 <script>
 function sampleRoute(d, step = 0.5) {
@@ -3946,7 +3963,7 @@ return { gearText, gearWords, tipOf, metresLeft, bubbleKey, bubbleHtml, FINISH_P
 </script>
 <script>
 /** Trò chơi in the mockup: fake game state per scenario, the views of src/web/presentation/{play-hub,game-page,game-map-pick,game-daily,game-garage}.js, and one still frame for every canvas, drawn like game-page.js `frame()`. */
-const GAME_NAMES = { game: 'Chạy Bằng Lái', daily: 'Thử thách hằng ngày', garage: 'Gara' };
+const GAME_NAMES = { game: 'Chạy Bằng Lái', daily: 'Thử thách hằng ngày', garage: 'Gara', race: 'Đua cùng lượt' };
 const GAME_MAPS = [
   { id: 'pho-co', name: 'Phố cổ', topic: 'Hành trình: mọi chương' },
   { id: 'nga-tu', name: 'Ngã tư thành phố', topic: 'Quy tắc giao thông', chapter: /quy tắc/i },
@@ -4316,14 +4333,15 @@ function gameOverHtml(m, map) {
     const chosen = said === 1 ? shown : null;
     const crit = selectedRule(m).criticalFails && q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : '';
     const judged = `<p class="game-judged">Bảng hiện đáp án ${shown}, ${said ? `bạn chọn <b>${GATES[said - 1].join(' ')}</b>` : 'bạn chưa chọn'}.</p>`;
-    return `<li class="panel game-miss"><div class="row"><span class="tag">Câu ${q.id}</span>${crit}</div>${questionHtml(m, q, '')}${judged}${optionsHtml(m, q, chosen, 'review')}${explainHtml(q)}<div class="row"><a class="btn" href="${esc(askGoogleUrl(m, q, chosen, chosen ? null : shown))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai câu ${q.id} (mở tab mới)">${ICON.spark}Hỏi Google</a></div></li>`;
+    return `<li class="panel game-miss"><div class="row q-tags"><span class="tag">Câu ${q.id}</span>${crit}${askBtn(q.id)}</div>${questionHtml(m, q, '')}${judged}${optionsHtml(m, q, chosen, 'review')}${explainHtml(q)}<div class="row"><a class="btn" href="${esc(askGoogleUrl(m, q, chosen, chosen ? null : shown))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai câu ${q.id} (mở tab mới)">${ICON.spark}Hỏi Google</a></div></li>`;
   }).join('');
   const before = best ? `<span>trước: ${num(best)}</span>` : '';
-  const record = daily || !(best || isNew) ? '' : `<div class="fact"><b class="${isNew ? 'game-record' : ''}">${isNew ? (cleared || !['failed', 'stopped', 'critical'].includes(r.end) ? '✓ Kỷ lục mới' : '✓ Điểm cao nhất') : num(best)}</b>${isNew ? before : '<span>Kỷ lục</span>'}</div>`;
+  const record = daily || r.race || !(best || isNew) ? '' : `<div class="fact"><b class="${isNew ? 'game-record' : ''}">${isNew ? (cleared || !['failed', 'stopped', 'critical'].includes(r.end) ? '✓ Kỷ lục mới' : '✓ Điểm cao nhất') : num(best)}</b>${isNew ? before : '<span>Kỷ lục</span>'}</div>`;
   const confetti = cheers ? `<div class="game-confetti" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 6) * 0.15}s"></i>`).join('')}</div>` : '';
   const opened = r.opened.length ? `<div class="game-unlocked"><ul class="game-notes">${r.opened.map((name) => `<li>${ICON.spark}<span>Mở khóa: <b>${esc(name)}</b></span></li>`).join('')}</ul><a href="#/m/${m.id}/garage">Gara${ICON.chev}</a></div>` : '';
   const share = daily && r.share;
-  const again = daily && S.game.daily.date === S.today ? 'Chạy lại (không tính điểm)' : 'Chạy lại';
+  const again = r.race ? 'Chạy lại lượt này' : daily && S.game.daily.date === S.today ? 'Chạy lại (không tính điểm)' : 'Chạy lại';
+  const challenge = (daily ? share : r.answered) ? challengeBtn(daily ? 'daily' : 'race') : '';
   const weak = r.missed.some((x) => x.said === 1) ? `<a class="btn" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a>` : '';
   const examClass = ['passed', 'quit', 'failed'].includes(r.end) ? (r.drive.score >= r.drive.road.passMark ? 'ok' : 'bad') : '';
   const tone = cleared || r.end === 'passed' ? ' ok' : ['failed', 'stopped', 'critical'].includes(r.end) ? ' bad' : '';
@@ -4344,7 +4362,7 @@ function gameOverHtml(m, map) {
     </div>
     ${notes.length ? `<ul class="game-notes">${notes.map((note) => `<li>${esc(note)}</li>`).join('')}</ul>` : ''}
     ${opened}${nextGara}
-    <div class="row">${nextMap}${share ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}<button class="${share || nextMap ? '' : 'primary'}" id="game-again">${ICON.refresh}${again}</button>${weak}${daily ? `<button id="game-home">${ICON.back}Về thử thách</button>` : ''}</div>
+    <div class="row">${nextMap}${share ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}<button class="${share || nextMap ? '' : 'primary'}" id="game-again">${ICON.refresh}${again}</button>${challenge}${weak}${daily ? `<button id="game-home">${ICON.back}Về thử thách</button>` : ''}</div>
     ${r.drive.faults.length ? faultsHtml(r.drive) : ''}
     ${r.missed.length ? `<section id="game-missed" aria-labelledby="h-missed"><h2 id="h-missed">Vì sao sai?</h2><ol class="game-missed">${missed}</ol></section>` : ''}
   </section>`;
@@ -4360,12 +4378,13 @@ function dailyView(m) {
   const body = done
     ? `<p class="daily-score"><b>${num(d.score)}</b> điểm · đúng ${d.right}/${DAILY_QUESTIONS}</p>${streak}
       <p class="muted">Hôm nay đã tính điểm rồi. Chạy lại thì cứ chạy, dê không chấm nữa; mai quay lại để giữ lửa.</p>${switches}
-      <div class="row"><button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button><button id="daily-replay">${ICON.refresh}Chạy lại (không tính điểm)</button></div>`
+      <div class="row"><button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>${challengeBtn('daily')}<button id="daily-replay">${ICON.refresh}Chạy lại (không tính điểm)</button></div>`
     : `${streak}${switches}
       <div class="row game-go-row"><button class="primary" id="daily-start">${ICON.play}Chạy thử thách hôm nay</button></div>
       <p class="muted small">Lượt chạy đầu tiên trong ngày được tính điểm và giữ chuỗi, kể từ câu trả lời đầu tiên. Thử thách luôn chạy đủ ${DAILY_QUESTIONS} câu và lái tới hết đường: lỗi và câu sai (cả câu điểm liệt) vẫn trừ Điểm thi nhưng không bao giờ hết lượt sớm. Đã trả lời câu đầu là ngày được tính, kể cả khi rời trang giữa chừng.</p>`;
   return `<section class="game game-start" aria-labelledby="game-h">${backRow(m)}<h1 id="game-h" tabindex="-1">Thử thách hằng ngày · ${esc(m.short)}</h1>
     <p class="muted">${fmtDate(S.today)} · ${DAILY_QUESTIONS} câu, ai ôn ${esc(m.short.replace(/^Hạng/, 'hạng'))} hôm nay cũng chạy đúng ${DAILY_QUESTIONS} câu này. Không ai được chép bài.</p>
+    ${dailyRivalHtml()}
     <section class="panel daily-card" aria-labelledby="h-daily"><h2 id="h-daily">${done ? 'Kết quả hôm nay' : 'Hôm nay chưa chạy'}</h2>${body}</section>${rulesHtml(m, true)}</section>`;
 }
 
@@ -4402,7 +4421,7 @@ function garageView(m) {
 }
 
 function gameRoute(m, page, arg) {
-  return { play: playHubView, game: (mm) => gameView(mm, arg), daily: dailyView, garage: garageView }[page](m);
+  return { play: playHubView, game: (mm) => gameView(mm, arg), daily: dailyView, garage: garageView, race: raceView }[page](m);
 }
 /** The run fills the window: no footer while a run is on screen. */
 const gameFitted = () => Boolean(S.run && !S.run.over);
@@ -4668,6 +4687,24 @@ const SCENARIOS = [
   ['garage-d', 'Gara: hạng D (xe khách)'],
   ['garage-ce', 'Gara: hạng CE (xe kéo rơ moóc)'],
   ['garage-a1', 'Gara: hạng A1 (xe máy, trang phục)'],
+  ['ask-question', 'Câu bạn gửi: chưa chọn đáp án'],
+  ['ask-right', 'Câu bạn gửi: chọn đúng, Ôn tiếp'],
+  ['ask-wrong', 'Câu bạn gửi: chọn sai, giải thích'],
+  ['ask-missing', 'Câu bạn gửi: link hỏng'],
+  ['ask-copied', 'Hỏi bạn câu này: đã chép link (ôn tập)'],
+  ['result-challenge', 'Kết quả: Thách bạn (bấm để mở hộp thoại)'],
+  ['duel-invite', 'Thi cùng đề: lời thách của Lan'],
+  ['duel-invite-anon', 'Thi cùng đề: lời thách không tên, đang có đề chưa nộp'],
+  ['duel-broken', 'Thi cùng đề: link hỏng'],
+  ['result-duel-win', 'Thi cùng đề: kết quả, bạn hơn'],
+  ['result-duel-lose', 'Thi cùng đề: kết quả, bạn kém, trượt'],
+  ['race-start', 'Đua cùng lượt: lời thách của Minh'],
+  ['race-over', 'Đua cùng lượt: hết lượt, So điểm'],
+  ['race-broken', 'Đua cùng lượt: link hỏng'],
+  ['daily-friend', 'Thử thách hằng ngày: điểm hôm nay của Hà'],
+  ['daily-friend-old', 'Thử thách hằng ngày: điểm ngày khác của bạn bè'],
+  ['daily-friend-broken', 'Thử thách hằng ngày: link thách hỏng'],
+  ['daily-friend-over', 'Thử thách hằng ngày: hết lượt, So điểm với Hà'],
 ];
 const ICON = {
   book: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/><path d="M8 7h8"/></svg>',
@@ -4714,7 +4751,13 @@ const ICON = {
   chart: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 3 3 5-6"/></svg>',
   upload: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>',
   share: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9 15.8 7.1M8.2 13.1l7.6 3.8"/></svg>',
+  ask: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h16v11.5h-8.5L6.5 20v-4H4z"/><path d="M9.8 8.6a2.3 2.3 0 1 1 3.1 2.1c-.6.3-.9.7-.9 1.3M12 13.9v.2"/></svg>',
+  flag: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 21V3.5M6.5 4H19l-2.5 4.25L19 12.5H6.5"/></svg>',
 };
+/** Hỏi bạn câu này and Thách bạn (format.js `askFriendButton`, `challengeButton`). */
+const askBtn = (id) => `<button class="btn-sm ask-friend" data-ask-friend="${id}" aria-label="Hỏi bạn câu ${id}">${ICON.ask}<span class="ask-lbl">Hỏi bạn</span></button>`;
+const CHALLENGE_NAMES = { duel: 'thi cùng đề', race: 'đua cùng lượt', daily: 'so điểm thử thách hôm nay' };
+const challengeBtn = (kind, primary = false) => `<button class="${primary ? 'primary ' : ''}challenge" data-challenge="${kind}" aria-label="Thách bạn ${CHALLENGE_NAMES[kind]}">${ICON.flag}Thách bạn</button>`;
 const S = { pins: new Set(), query: '', gearbox: {}, simFocus: null, seen: {}, checks: {}, reviewAt: 0, today: '2026-12-01', pick: {}, theme: 'dark', scenario: 'catalog', route: '#/', exam: null, history: [], study: { reveal: new Set(), onlyWrong: false } };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -4814,6 +4857,7 @@ function scenario(name) {
   Object.assign(routes, GAME_ROUTES);
   simScenario(name);
   gameScenario(name);
+  Object.assign(routes, FRIEND_ROUTES(m));
   S.route = routes[name];
   if (!['module-empty', 'catalog', 'ads-consent', 'privacy', 'weak-empty', 'stats-empty', 'stats-learned', 'me-empty', 'me-game-only', 'hub-new', 'learn', 'learn-stage', 'learn-right', 'learn-wrong', 'learn-done', 'learn-plain'].includes(name)) S.history = fakeHistory(m);
   S.weak = fakeWeak(m);
@@ -4836,6 +4880,7 @@ function scenario(name) {
     if (name === 'exam-time-low') exam.secondsLeft = 45;
   }
   S.reviewAt = 0;
+  friendScenario(m, name);
   if (name.startsWith('result') || name.startsWith('review')) {
     S.exam = exam;
     fillAnswers(m, exam, name === 'result-fail-score' ? 5 : 2, name === 'result-fail-critical');
@@ -4845,6 +4890,7 @@ function scenario(name) {
       const q = qById(m, exam.ids[S.reviewAt]);
       exam.answers[q.id] = (q.answer % q.options.length) + 1;
     }
+    if (name === 'result-duel-lose') fillAnswers(m, exam, 6, false);
     exam.submitted = true;
     if (name.startsWith('review')) { const first = score(m, exam).rows.findIndex((x) => !x.right); S.study.onlyWrong = first >= 0; if (name === 'review') S.reviewAt = Math.max(first, 0); }
   }
@@ -4886,9 +4932,10 @@ function crumbs(parts, m) {
   if (parts[3] === 'day') return `${top}<span aria-current="page">Ngày thi</span>`;
   if (parts[3] === 'journey') return `${top}<span aria-current="page">Lộ trình lấy bằng</span>`;
   if (parts[3] === 'play') return `${top}<span aria-current="page">Trò chơi</span>`;
+  if (parts[3] === 'q') return `${top}<span aria-current="page">Câu ${esc(parts[4] ?? '')}</span>`;
   if (GAME_NAMES[parts[3]]) { const map = parts[3] === 'game' && parts[4] !== 'pho-co' && mapsOf(m).find((x) => x.id === parts[4] && mapOpen(x)); return `${top}<a href="#/m/${m.id}/play">Trò chơi</a> › <span aria-current="page">${map ? esc(map.name) : GAME_NAMES[parts[3]]}</span>`; }
   const sim = parts[3] === 'sim';
-  const sub = sim ? (parts[4] ? (/^\d+$/.test(parts[4]) ? `Bài ${parts[4]}` : 'Diễn tập') : '') : ({ exam: 'Thi thử', result: 'Kết quả', review: 'Xem lại bài', study: 'Ôn tập', weak: 'Câu hay sai', stats: 'Phân tích', learn: parts[4] ? `Chặng ${parts[4]}` : 'Học từ đầu' }[parts[3]] ?? '');
+  const sub = sim ? (parts[4] ? (/^\d+$/.test(parts[4]) ? `Bài ${parts[4]}` : 'Diễn tập') : '') : ({ exam: 'Thi thử', result: 'Kết quả', review: 'Xem lại bài', study: 'Ôn tập', weak: 'Câu hay sai', stats: 'Phân tích', learn: parts[4] ? `Chặng ${parts[4]}` : 'Học từ đầu', duel: 'Thi cùng đề' }[parts[3]] ?? '');
   const name = sim ? 'Sa hình' : 'Lý thuyết';
   if (parts[3] === 'learn' && parts[4]) return `${top}<a href="#/m/${m.id}/learn">Học từ đầu</a> › <span aria-current="page">${sub}</span>`;
   return top + (sub ? `<a href="#/m/${m.id}/${sim ? 'sim' : 'theory'}">${name}</a> › <span aria-current="page">${sub}</span>` : `<span aria-current="page">${name}</span>`);
@@ -4959,6 +5006,7 @@ function privacyView() {
   return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
     <p><b>Tiến độ, đáp án, lịch sử thi và điểm sa hình</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Code của trang không gửi chúng đi đâu, trừ câu bạn bấm <b>Hỏi Google</b>.</p>
     <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
+    <p><b>Hỏi bạn câu này</b> và <b>Thách bạn</b>: link chỉ rời máy khi bạn tự gửi, và chỉ mang số câu, đề hay lượt chạy, điểm và tên bạn tự gõ (tên chỉ lưu trong trình duyệt này); không có tiến độ hay đáp án bạn đã chọn. Mở link bạn bè gửi thì trang không gửi gì đi.</p>
     <p><b>Bản sao lưu</b> cũng vậy: tạo và đọc trong trình duyệt, chỉ rời máy khi bạn tự gửi tệp.</p>
     <p><b>Tin tức</b>: trang lấy tin qua máy chủ tin của trang; ảnh nhỏ tải thẳng từ báo gốc nên báo thấy địa chỉ IP của bạn, như khi bạn mở báo.</p>
     <p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
@@ -5248,11 +5296,11 @@ function resultView(m) {
       <p class="muted">Làm trong <b>${mmss(taken(m, e))}</b></p>
       <p>${esc(reason)}</p>
       <div class="mascot ${r.passed ? 'happy' : 'sad'}">${r.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(pickFor(r.passed ? CHEERS : r.criticalMissed.length ? CRITICAL_COMFORTS : COMFORTS, e.ids[0]))}</p></div>
-      <div class="row verdict-actions">${r.passed ? '' : `<a class="btn primary" href="#/m/${m.id}/weak">${ICON.target}Ôn lại các câu sai</a>`}<a class="btn${r.passed ? ' primary' : ''}" href="#/m/${m.id}/review">${ICON.eye}Xem lại bài</a><button id="start-exam">${ICON.play}Thi đề mới</button><a class="btn" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button></div>
+      <div class="row verdict-actions">${r.passed ? '' : `<a class="btn primary" href="#/m/${m.id}/weak">${ICON.target}Ôn lại các câu sai</a>`}<a class="btn${r.passed ? ' primary' : ''}" href="#/m/${m.id}/review">${ICON.eye}Xem lại bài</a><button id="start-exam">${ICON.play}Thi đề mới</button><a class="btn" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button>${S.rival ? '' : challengeBtn('duel')}</div>
       ${r.passed ? `<div class="donate-ask"><span class="muted">Trang giúp được bạn?</span><details class="donate"><summary class="btn" id="donate-open">${ICON.coffee}Mời mình ly cà phê</summary><div class="donate-qr"><img src="${DONATE}" loading="lazy" alt="Mã VietQR chuyển tiền cho chủ trang, quét bằng MoMo hoặc app ngân hàng">
       <p class="muted small">Quét mã bằng MoMo hoặc app ngân hàng. Trên điện thoại: tải ảnh mã về, rồi mở app › <b>Quét mã</b> › chọn ảnh vừa tải. Cảm ơn bạn!</p>
       <a class="btn" id="donate-download" href="${DONATE}" download="moi-ca-phe.png">${ICON.download}Tải ảnh mã</a></div></details></div>` : ''}
-    </section>
+    </section>${duelCompareHtml(m, e, r)}
     <section class="panel" aria-labelledby="h-wrong"><h2 id="h-wrong">Câu sai (${wrong.length})</h2>
       ${wrong.length ? `<div class="table-wrap"><table class="wrong-table"><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((x) => `
         <tr><td class="num"><a class="wrong-link" href="#/m/${m.id}/review" data-review="${e.ids.indexOf(x.q.id)}">${e.ids.indexOf(x.q.id) + 1}</a></td><td>${e.criticalIds.includes(x.q.id) ? '<span class="tag crit">⚠ Điểm liệt</span> ' : ''}${esc(x.q.text)}</td><td class="num" data-label="Bạn chọn">${x.chosen ?? '—'}</td><td class="num" data-label="Đáp án">${x.q.answer}</td></tr>`).join('')}</tbody></table></div>`
@@ -5273,7 +5321,7 @@ function reviewView(m) {
       <div class="chips"><span class="tag">${r.correct}/${e.ids.length} đúng</span><button id="only-wrong" aria-pressed="${S.study.onlyWrong}" ${r.correct === r.rows.length ? 'disabled' : ''}>${ICON.close}Chỉ câu sai (${r.rows.length - r.correct})</button><a class="btn" href="#/m/${m.id}/result">${ICON.back}Về kết quả</a></div></div>
     <div class="exam">
       <section class="panel" aria-labelledby="qt-${x.q.id}">
-        <div class="q-body" tabindex="0"><div class="row" style="margin-bottom:6px">${x.chosen ? '' : '<span class="tag">Bỏ trống</span>'}${x.right ? '<span class="tag ok">✓ Đúng</span>' : '<span class="tag bad">✕ Sai</span>'}${e.criticalIds.includes(x.q.id) ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="tag">Câu ${x.q.id} trong bộ ${m.questions.length}</span><a id="report-question" class="small" href="${esc(feedbackUrl(m.id, x.q.id))}" target="_blank" rel="noopener noreferrer">Báo lỗi câu hỏi<span class="sr-only"> (mở tab mới)</span></a></div>
+        <div class="q-body" tabindex="0"><div class="row q-tags">${x.chosen ? '' : '<span class="tag">Bỏ trống</span>'}${x.right ? '<span class="tag ok">✓ Đúng</span>' : '<span class="tag bad">✕ Sai</span>'}${e.criticalIds.includes(x.q.id) ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="tag">Câu ${x.q.id} trong bộ ${m.questions.length}</span><a id="report-question" class="small" href="${esc(feedbackUrl(m.id, x.q.id))}" target="_blank" rel="noopener noreferrer">Báo lỗi câu hỏi<span class="sr-only"> (mở tab mới)</span></a>${askBtn(x.q.id)}</div>
         ${questionHtml(m, x.q, `Câu ${at + 1}/${e.ids.length}`)}${optionsHtml(m, x.q, x.chosen, 'review')}${explainHtml(x.q)}<button class="more-below" id="more-below" hidden></button></div>
         <div class="q-actions"><button id="rv-prev" ${pos <= 0 ? 'disabled' : ''}>← <span class="lbl">${S.study.onlyWrong ? 'Câu sai trước' : 'Câu trước'}</span></button><span class="grow"></span>${x.right ? '' : `<a class="btn" id="ask-google" href="${esc(askGoogleUrl(m, x.q, x.chosen))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai (mở tab mới)">${ICON.spark}Hỏi Google</a><span class="grow"></span>`}<button id="rv-next" class="primary" ${pos >= shown.length - 1 ? 'disabled' : ''}><span class="lbl">${S.study.onlyWrong ? 'Câu sai sau' : 'Câu sau'}</span> →</button></div>
       </section>
@@ -5370,7 +5418,7 @@ function stageView(m, no) {
   const q = qById(m, now?.id ?? left.find((id) => !S.later.includes(id)) ?? S.later.find((id) => left.includes(id)));
   const right = now?.n === q.answer;
   return `${bar}<section class="panel" style="margin-top:16px" aria-label="Câu ${q.id}">
-      <div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span>${q.critical && selectedRule(m).criticalFails ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
+      <div class="row q-tags"><span class="tag">Câu ${q.id}</span>${q.critical && selectedRule(m).criticalFails ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}${askBtn(q.id)}</div>
       ${questionHtml(m, q, '')}${now ? optionsHtml(m, q, now.n, 'review') : `<fieldset class="options"><legend class="sr-only">Chọn đáp án câu ${q.id}</legend>${q.options.map((o, i) => `<button class="option drill" data-learn="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(o)}</span></button>`).join('')}</fieldset>`}
       ${now ? `<div class="reh-verdict ${right ? '' : 'bad'}"><p><b>${right ? '✓ Đúng' : `✕ Sai, đáp án đúng là ${q.answer}`}</b>${right ? '' : ' · câu này quay lại ở cuối chặng'}</p>${explainHtml(q)}${right || q.explain ? '' : `<p><a class="btn" href="${esc(askGoogleUrl(m, q, now.n))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai (mở tab mới)">${ICON.spark}Hỏi Google</a></p>`}<button class="primary" id="learn-next">${left.length ? 'Câu tiếp theo' : 'Xong chặng'}${ICON.chev}</button></div>` : ''}</section>`;
 }
@@ -5388,7 +5436,7 @@ function weakView(m) {
     const right = done?.chosen === q.answer;
     const tag = !done ? '' : right ? (done.streak >= 2 ? '<span class="tag ok">✓ Đã thuộc</span>' : '<span class="tag ok">✓ Đúng</span>') : `<span class="tag bad">✕ Sai, đáp án đúng là ${q.answer}</span>`;
     const end = at === rows.length - 1;
-    return `<div class="weak-list"><p class="q-num" id="drill-pos" tabindex="-1">Câu ${at + 1}/${rows.length}</p><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span><span class="tag bad">Sai ${wrong}/${seen} lần</span>${q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="muted">${last ? `Lần trước bạn chọn ${last}` : 'Lần trước bạn bỏ trống'}</span></div>
+    return `<div class="weak-list"><p class="q-num" id="drill-pos" tabindex="-1">Câu ${at + 1}/${rows.length}</p><div class="row q-tags"><span class="tag">Câu ${q.id}</span><span class="tag bad">Sai ${wrong}/${seen} lần</span>${q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="muted">${last ? `Lần trước bạn chọn ${last}` : 'Lần trước bạn bỏ trống'}</span>${askBtn(q.id)}</div>
       ${questionHtml(m, q, '')}${done ? optionsHtml(m, q, done.chosen, 'review') : `<fieldset class="options"><legend class="sr-only">Luyện lại câu ${q.id}</legend>${q.options.map((o, i) => `<button class="option drill" data-drill="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(o)}</span></button>`).join('')}</fieldset>`}
       ${done ? `<div class="reh-verdict ${right ? '' : 'bad'}"><p>${tag}</p>${explainHtml(q)}${end ? `<p><b>✓ Xong lượt luyện</b></p><button class="primary" id="drill-again">${ICON.refresh}Làm lại từ đầu</button>` : `<button class="primary" id="drill-next">Câu tiếp theo${ICON.chev}</button>`}</div>` : ''}</div>`;
   };
@@ -5416,7 +5464,7 @@ function studyView(m, key, groupId) {
     ${critical ? '' : `<p class="muted">${esc(chapter.name)}${group ? ` · ${esc(group.name ?? group.short)}` : ''}</p>`}
     <ol class="study-list panel">${qs.map((q, i) => {
       const shown = S.study.reveal.has(q.id);
-      return `<li data-q="${q.id}">${q.id === resume ? `<p class="notice resume" role="status">Đang đọc tiếp từ câu ${resume} <button class="btn-sm" id="study-top">${ICON.up}Về đầu chương</button></p>` : ''}<div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
+      return `<li data-q="${q.id}">${q.id === resume ? `<p class="notice resume" role="status">Đang đọc tiếp từ câu ${resume} <button class="btn-sm" id="study-top">${ICON.up}Về đầu chương</button></p>` : ''}<div class="row q-tags"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}${askBtn(q.id)}</div>
         ${questionHtml(m, q, '')}${optionsHtml(m, q, null, shown ? 'review' : 'study')}${shown ? explainHtml(q) : ''}
         <button data-reveal="${q.id}" aria-expanded="${shown}" style="margin-top:10px">${shown ? `${ICON.eyeOff}Ẩn đáp án` : `${ICON.eye}Hiện đáp án`}</button></li>`;
     }).join('')}</ol>${adSlot()}`;
@@ -5502,6 +5550,161 @@ function timeHtml(rule) {
   return `<section class="panel" aria-labelledby="h-time"><h2 id="h-time">Thời gian làm bài</h2>${body}</section>`;
 }
 
+/** Học chung, chơi chung (friend-page.js): Câu bạn gửi, Thi cùng đề, Đua cùng lượt, the Thách bạn dialog, the copied-link toast. */
+const who = (nick) => nick || 'người thách';
+const Who = (nick) => nick || 'Người thách';
+const askQuestionOf = (m) => m.questions.find((q) => q.chapter === 1 && q.explain && !q.image && q.options.length === 3 && !q.critical);
+const FRIEND_ROUTES = (m) => {
+  const q = askQuestionOf(m);
+  return {
+    'ask-question': `#/m/${m.id}/q/${q.id}`, 'ask-right': `#/m/${m.id}/q/${q.id}`, 'ask-wrong': `#/m/${m.id}/q/${q.id}`, 'ask-missing': `#/m/${m.id}/q/9999`, 'ask-copied': `#/m/${m.id}/study/${m.chapters[0].id}`,
+    'result-challenge': `#/m/${m.id}/result`, 'result-duel-win': `#/m/${m.id}/result`, 'result-duel-lose': `#/m/${m.id}/result`,
+    'duel-invite': `#/m/${m.id}/duel`, 'duel-invite-anon': `#/m/${m.id}/duel`, 'duel-broken': `#/m/${m.id}/duel`,
+    'race-start': `#/m/${m.id}/race`, 'race-over': `#/m/${m.id}/race`, 'race-broken': `#/m/${m.id}/race`,
+    'daily-friend': `#/m/${m.id}/daily`, 'daily-friend-old': `#/m/${m.id}/daily`, 'daily-friend-broken': `#/m/${m.id}/daily`, 'daily-friend-over': `#/m/${m.id}/daily`,
+  };
+};
+
+/** The friend states of a scenario: the question picked, the challenger in the link, the copied-link toast. */
+function friendScenario(m, name) {
+  const q = askQuestionOf(m);
+  S.asked = { 'ask-right': { id: q.id, chosen: q.answer }, 'ask-wrong': { id: q.id, chosen: (q.answer % q.options.length) + 1 } }[name] ?? null;
+  S.toast = name === 'ask-copied' ? 'Đã chép link, dán vào Zalo hay nhóm lớp để gửi.' : null;
+  S.rival = { 'result-duel-win': { score: 25, seconds: 902, nick: 'Lan' }, 'result-duel-lose': { score: 28, seconds: 655, nick: 'Lan' } }[name] ?? null;
+  S.duel = { 'duel-invite': { score: 26, seconds: 812, nick: 'Lan' }, 'duel-invite-anon': { score: 24, seconds: 1015, nick: '' } }[name] ?? null;
+  if (name === 'duel-invite-anon') S.exam = { ...drawExam(m, m.rules[0], seeded(3)), submitted: false };
+  S.race = name.startsWith('race') && name !== 'race-broken' ? { score: 2450, exam: 85, nick: 'Minh', count: 12 } : null;
+  if (name === 'race-over') {
+    gameScenario('game-over-pass', m.id);
+    S.run.race = true;
+    S.run.notes = ['Minh: 2.450 điểm, Điểm thi 85/100.', `✓ Bạn hơn Minh ${num(S.run.score - 2450)} điểm.`];
+  }
+  S.dailyRival = { 'daily-friend': { date: S.today, score: 2400, right: 17, nick: 'Hà' }, 'daily-friend-over': { date: S.today, score: 2400, right: 17, nick: 'Hà' }, 'daily-friend-old': { date: '2026-11-28', score: 1900, right: 15, nick: '' }, 'daily-friend-broken': 'broken' }[name] ?? null;
+  if (name === 'daily-friend-over') {
+    gameScenario('daily-over', m.id);
+    S.run.notes = [...S.run.notes, 'Hà: 2.400 điểm, đúng 17/20.', `✕ Hà hơn bạn ${num(2400 - S.run.score)} điểm.`];
+  }
+}
+
+/** Câu bạn gửi `#/m/<id>/q/<question>` (friend-page.js `askView`). */
+function friendAskView(m, arg) {
+  const q = /^\d+$/.test(arg ?? '') ? qById(m, Number(arg)) : null;
+  if (!q) return `<div class="empty">✕ Không tìm thấy câu này trong bộ câu ${esc(m.short)}. Link có thể bị cắt khi chép. <a href="#/m/${m.id}">Về ${esc(m.short)}</a></div>`;
+  const rule = selectedRule(m);
+  const chosen = S.asked?.id === q.id ? S.asked.chosen : null;
+  const right = chosen === q.answer;
+  const options = chosen
+    ? `${optionsHtml(m, q, chosen, 'review')}<div class="reh-verdict ${right ? '' : 'bad'}"><p><b>${right ? '✓ Đúng' : `✕ Sai, đáp án đúng là ${q.answer}`}</b></p>${explainHtml(q)}</div>`
+    : `<fieldset class="options"><legend class="sr-only">Chọn đáp án câu ${q.id}</legend>${q.options.map((o, i) => `<button class="option drill" data-asked="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(o)}</span></button>`).join('')}</fieldset>`;
+  const next = chosen ? `<section class="panel ask-next" aria-labelledby="h-ask-next"><h2 id="h-ask-next" tabindex="-1">Ôn tiếp ${esc(m.short)}</h2>
+      <p>${rule.draw ? `Đề thi thử rút đúng cấu trúc đề thật: ${rule.questions} câu, ${rule.minutes} phút. ` : ''}Miễn phí, không cần tài khoản, tiến độ chỉ ở trong trình duyệt của bạn.</p>
+      <div class="row">${rule.draw ? `<button class="primary" id="start-exam">${ICON.play}Thi thử một đề</button>` : ''}<a class="btn" href="#/m/${m.id}/game">${ICON.motorbike}Chạy Bằng Lái</a><a class="btn" href="#/m/${m.id}/learn">${ICON.book}Học từ đầu</a></div></section>` : '';
+  return `<h1 id="h-ask" tabindex="-1">Bạn chọn đáp án nào?</h1>
+    <p class="muted">Một người bạn gửi bạn câu ${q.id} trong bộ câu lý thuyết ${esc(m.short)}. Chọn trước, rồi xem đáp án.</p>
+    <section class="panel" aria-labelledby="qt-${q.id}"><div class="row q-tags"><span class="tag">Câu ${q.id}</span>${chosen && q.critical && rule.criticalFails ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}${askBtn(q.id)}</div>
+      ${questionHtml(m, q, '')}${options}</section>${next}`;
+}
+
+/** Thi cùng đề `#/m/<id>/duel?…` (friend-page.js `duelView`). */
+function duelView(m) {
+  if (!S.duel) return `<div class="empty">✕ Link thách thi này không đọc được: có thể bị cắt khi chép, hoặc đề không còn khớp bộ câu. <a href="#/m/${m.id}/theory">Về lý thuyết</a></div>`;
+  const rule = m.rules[0];
+  const { score, seconds, nick } = S.duel;
+  return `<h1 id="h-duel" tabindex="-1">${nick ? `${esc(nick)} thách bạn thi cùng đề` : 'Bạn được thách thi cùng đề'}</h1>
+    <section class="panel duel-card" aria-labelledby="h-duel">
+      <div class="duel-facts"><div class="fact"><b>${score}/${rule.questions}</b><span>câu đúng của ${esc(who(nick))}</span></div><div class="fact"><b>${mmss(seconds)}</b><span>thời gian làm</span></div></div>
+      <p>Đề ${rule.questions} câu, ${rule.minutes} phút, đạt từ ${rule.passMark} câu đúng, theo ${esc(rule.name)}. Bạn làm đúng các câu đó, cùng thứ tự; nộp xong thì so điểm.</p>
+      ${S.exam && !S.exam.submitted ? '<p class="notice">Bạn đang có đề chưa nộp; nhận lời thách thì bỏ đề đó.</p>' : ''}
+      <div class="row"><button class="primary" id="challenge-start">${ICON.play}Nhận lời thách</button></div>
+    </section>`;
+}
+
+/** So điểm at the result of a Thi cùng đề attempt (views.js `duelCompare`). */
+function duelCompareHtml(m, e, r) {
+  if (!S.rival) return '';
+  const total = e.ids.length;
+  const mine = taken(m, e);
+  const { score, seconds, nick } = S.rival;
+  const gap = r.correct - score;
+  const line = gap > 0 ? `✓ Bạn hơn ${who(nick)} ${gap} câu.` : gap < 0 ? `✕ ${Who(nick)} hơn bạn ${-gap} câu.` : mine < seconds ? `✓ Bằng điểm, bạn nhanh hơn ${mmss(seconds - mine)}.` : mine > seconds ? `✕ Bằng điểm, ${who(nick)} nhanh hơn ${mmss(mine - seconds)}.` : 'Hòa: cùng điểm, cùng thời gian.';
+  return `<section class="panel duel-compare" aria-labelledby="h-compare"><h2 id="h-compare">So điểm với ${esc(who(nick))}</h2>
+    <div class="duel-facts"><div class="fact"><b>${r.correct}/${total}</b><span>Bạn · ${mmss(mine)}</span></div><div class="fact"><b>${score}/${total}</b><span>${esc(Who(nick))} · ${mmss(seconds)}</span></div></div>
+    <p class="duel-line"><b>${esc(line)}</b></p>
+    <div class="row">${challengeBtn('duel')}</div></section>`;
+}
+
+/** Đua cùng lượt `#/m/<id>/race?…` (friend-page.js `raceSetup`): the start screen with the challenge, or the end screen. */
+function raceView(m) {
+  if (!S.race) return `<div class="empty">✕ Link đua này không đọc được: có thể bị cắt khi chép, hoặc câu không còn trong bộ. <a href="#/m/${m.id}/game">Chạy Bằng Lái</a></div>`;
+  const map = mapsOf(m).find((x) => x.id === 'pho-co');
+  if (S.run?.over) return gameOverHtml(m, map);
+  if (S.run) return gamePlayHtml(m, 'Đua cùng lượt', map.target);
+  const { score, exam, nick, count } = S.race;
+  return `<section class="game game-start" aria-labelledby="game-h">${backRow(m)}<h1 id="game-h" tabindex="-1">${nick ? `${esc(nick)} thách bạn đua cùng lượt` : 'Bạn được thách đua cùng lượt'}</h1>
+    <p class="race-rival">${esc(Who(nick))}: <b>${num(score)} điểm</b>, Điểm thi ${exam}/${roadOf(selectedRule(m)).start}.</p>
+    <p class="muted">Cùng ${count} câu, cùng đáp án trên bảng, cùng đường ${esc(map.name)}. Chạy xong thì so điểm.</p>
+    ${driveWhat(m)}${vehicleHtml(m)}${gameSwitches(false)}
+    <div class="row"><button class="primary" id="game-start">${ICON.play}Nhận lời thách</button></div>${rulesHtml(m)}</section>`;
+}
+
+/** The friend's day on Thử thách hằng ngày (friend-page.js `dailyRivalHtml`). */
+function dailyRivalHtml() {
+  const rival = S.dailyRival;
+  if (!rival) return '';
+  if (rival === 'broken') return '<p class="notice daily-rival">✕ Link thách này không đọc được, nhưng thử thách hôm nay vẫn chạy được.</p>';
+  const name = esc(rival.nick || 'Bạn của bạn');
+  if (rival.date !== S.today) return `<p class="notice daily-rival">${ICON.flag}${name} gửi điểm thử thách ngày ${fmtDate(rival.date)}: ${num(rival.score)} điểm. Hôm nay là ${DAILY_QUESTIONS} câu khác.</p>`;
+  return `<p class="notice daily-rival">${ICON.flag}${name} được <b>${num(rival.score)} điểm</b>, đúng ${rival.right}/${DAILY_QUESTIONS} hôm nay. Chạy để so điểm.</p>`;
+}
+
+/** The Thách bạn dialog (friend-page.js `challengeDialog`). */
+function openChallenge(m, kind) {
+  const r = S.run;
+  const about = {
+    duel: () => { const e = S.exam; return `Bạn bè mở link là thi đúng đề này, cùng thứ tự câu, rồi so điểm với bạn: ${score(m, e).correct}/${e.ids.length} câu đúng, làm trong ${mmss(taken(m, e))}.`; },
+    race: () => `Bạn bè mở link là chạy đúng lượt này: cùng câu, cùng đáp án trên bảng, cùng đường. Điểm của bạn: ${num(r.score)} điểm, Điểm thi ${r.drive.score}/${r.drive.road.start}.`,
+    daily: () => `Bạn bè mở link thấy điểm hôm nay của bạn (${num(S.game.daily.score)} điểm, đúng ${S.game.daily.right}/${DAILY_QUESTIONS}) trên trang thử thách của họ.`,
+  }[kind]();
+  const dlg = document.getElementById('dlg');
+  dlg.className = 'challenge';
+  dlg.innerHTML = `<h2 id="dlg-title">Thách bạn</h2><p>${esc(about)}</p>
+    <form id="challenge-form" class="stack-form"><label for="nick">Tên hiện cho bạn bè <span class="muted">(không bắt buộc)</span></label>
+      <input id="nick" type="text" maxlength="20" autocomplete="nickname" value="${esc(S.nick ?? '')}" aria-describedby="nick-note">
+      <p class="muted small" id="nick-note">Link chỉ mang ${{ duel: 'đề', race: 'lượt chạy', daily: 'điểm hôm nay' }[kind]} và tên này. Tên chỉ lưu trong trình duyệt này.</p>
+      <div class="row" style="justify-content:flex-end"><button type="button" id="dlg-cancel">${ICON.close}Đóng</button><button type="submit" class="primary" id="challenge-send">${ICON.share}Gửi link</button></div></form>`;
+  dlg.showModal();
+  document.getElementById('nick').focus();
+}
+
+let toastTimer = 0;
+/** The copied-link line at the bottom of the screen, 4 seconds (app.js `toast`). */
+function showToast(text) {
+  S.toast = text;
+  announce(text);
+  Object.assign(document.getElementById('toast'), { textContent: text, hidden: false });
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { S.toast = null; document.getElementById('toast').hidden = true; }, 4000);
+}
+const COPIED = 'Đã chép link, dán vào Zalo hay nhóm lớp để gửi.';
+
+/** Clicks of Học chung, chơi chung: the mockup has no share sheet, so every link is "copied". */
+function friendClick(t) {
+  const m = mod(S.route.split('/')[2]) ?? MODULES[0];
+  if (t.dataset.askFriend) showToast(COPIED);
+  else if (t.dataset.challenge) openChallenge(m, t.dataset.challenge);
+  else if (t.dataset.asked) { S.asked = { id: Number(t.dataset.asked), chosen: Number(t.dataset.n) }; custom(); render(); document.getElementById('h-ask-next').focus(); const q = qById(m, S.asked.id); announce(S.asked.chosen === q.answer ? 'Đúng' : `Sai, đáp án đúng là ${q.answer}`); }
+  else if (t.id === 'challenge-start') startExam(m);
+  else return false;
+  return true;
+}
+document.addEventListener('submit', (ev) => {
+  if (ev.target.id !== 'challenge-form') return;
+  ev.preventDefault();
+  S.nick = document.getElementById('nick').value.trim();
+  document.getElementById('dlg').close();
+  showToast(COPIED);
+});
+
 function render() {
   document.documentElement.dataset.theme = S.theme;
   const parts = S.route.replace(/^#\/?/, '').split('/');
@@ -5515,7 +5718,7 @@ function render() {
   else {
     const m = mod(parts[1]);
     if (!m) body = `<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>`;
-    else body = { undefined: hubView, theory: moduleView, day: dayView, journey: journeyView, exam: examView, result: resultView, review: reviewView, weak: weakView, stats: statsView, learn: (mm) => (parts[3] ? stageView(mm, Number(parts[3])) : learnView(mm)), study: (mm) => studyView(mm, parts[3], parts[4]) }[parts[2]]?.(m) ?? hubView(m);
+    else body = { undefined: hubView, theory: moduleView, day: dayView, journey: journeyView, exam: examView, result: resultView, review: reviewView, weak: weakView, stats: statsView, q: (mm) => friendAskView(mm, parts[3]), duel: duelView, learn: (mm) => (parts[3] ? stageView(mm, Number(parts[3])) : learnView(mm)), study: (mm) => studyView(mm, parts[3], parts[4]) }[parts[2]]?.(m) ?? hubView(m);
   }
   document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) ? 'exam-page' : parts[2] === 'review' && S.exam?.submitted ? (PHONE.matches ? 'review-page' : 'exam-page') : ''}">${consentBar()}${body}${['exam', 'review'].includes(parts[2]) || gameFitted() ? '' : siteFooter()}</main>`;
   paintGame();
@@ -5524,6 +5727,7 @@ function render() {
   if (fix) { const [box, area] = [fix.getBoundingClientRect(), fix.parentElement.getBoundingClientRect()]; fix.parentElement.scrollTop += Math.max(0, Math.min(box.top - area.top, box.bottom - area.bottom)); }
   if (document.getElementById('class-q')) filterClasses();
   if (S.scenario === 'share' && !document.getElementById('dlg').open) openShare(MODULES[0]);
+  Object.assign(document.getElementById('toast'), { textContent: S.toast ?? '', hidden: !S.toast });
   if (S.scenario === 'exam-confirm' && S.exam && !S.exam.submitted && !document.getElementById('dlg').open) openConfirm();
   document.querySelector('.nav-wrap [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const resumeAt = S.studyResume?.route === S.route && !S.studyResume.scrolled && document.querySelector(`.study-list > li[data-q="${S.studyResume.id}"]`);
@@ -5641,6 +5845,7 @@ document.addEventListener('click', (ev) => {
     dlg.className = ""; dlg.innerHTML = `<h2 id="dlg-title">Rời bài đang thi?</h2><p>Bài vẫn tính giờ khi bạn rời đi; quay lại bằng <b>Làm tiếp đề đang thi</b> ở trang lý thuyết. Hết giờ thì bài tự nộp.</p><div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.back}Ở lại làm bài</button><button class="primary" id="dlg-leave" data-href="${esc(t.getAttribute('href'))}">${ICON.close}Rời trang</button></div>`;
     dlg.showModal(); document.getElementById('dlg-cancel').focus(); return;
   }
+  if (friendClick(t)) return;
   if (simClick(t)) return;
   if (gameClick(t)) return;
   if (t.id === 'share-result') { openShare(mod(S.route.split('/')[2]) ?? MODULES[0]); return; }
