@@ -336,3 +336,26 @@ test('Nên làm tiếp: weak questions while under 4 of the last 5 attempts pass
   progress.submit(MODULE);
   assert.deepEqual(progress.nextStep(SIM_MODULE), { kind: 'weak', passes: 0, total: 1, misses: 3 });
 });
+
+test('Thi cùng đề: start the exam of a challenge as given, under its rule set, and keep the rival with the attempt', () => {
+  const { progress, backend } = setup({ 'lms:m:pick': JSON.stringify('new') });
+  const duel = { rule: 'old', ids: [3, 1, 2], criticalIds: [1], rival: { score: 2, seconds: 40, nick: 'Lan' } };
+  const exam = progress.start(MODULE, duel);
+  assert.deepEqual([exam.rule, exam.ids, exam.criticalIds, exam.rival], ['old', [3, 1, 2], [1], duel.rival]);
+  progress.submit(MODULE);
+  assert.deepEqual(stored(backend, 'history')[0].exam.rival, duel.rival);
+  assert.deepEqual(progress.attempt(MODULE, NOW).rival, duel.rival);
+  progress.start(MODULE);
+  progress.submit(MODULE);
+  assert.equal('rival' in stored(backend, 'history')[0].exam, false, 'Thi đề mới has no rival');
+});
+
+test('Tên: kept cleaned, forgotten when blank, never in a broken shape', () => {
+  const { progress, backend } = setup({});
+  assert.equal(progress.nick(), '');
+  assert.equal(progress.nick('  Lan  '), 'Lan');
+  assert.equal(backend.getItem('lms:nick'), '"Lan"');
+  assert.equal(progress.nick(' '), '');
+  assert.equal(backend.getItem('lms:nick'), null);
+  assert.equal(setup({ 'lms:nick': '{"x":1}' }).progress.nick(), '');
+});

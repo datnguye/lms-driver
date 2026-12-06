@@ -14,6 +14,7 @@ import { answerRehearsal, nextQuestion, rehearsalPassed } from '../business/rehe
 import { poseTransform } from './course-map.js';
 import { TONES, clipLabel, dayView, exerciseView, heardText, pointsText, rehearsalView, simView } from './sim-page.js';
 import { createSound } from './sound.js';
+import { readDailyRival, readDuel, readRace, withNick } from '../business/challenge.js';
 import { cleanDaily } from '../business/game-daily.js';
 import { JOURNEY, findMap, isOpen } from '../business/game-maps.js';
 import { gameStats, itemOf, newlyUnlocked, pick } from '../business/game-unlocks.js';
@@ -22,6 +23,7 @@ import { garageView } from './game-garage.js';
 import { mapMissingHtml, startMapPreviews } from './game-map-pick.js';
 import { gameLive, gamePage, gameRunning, holdGame, mountGame, retheme, rewallGame, runnerSetup, unmountGame } from './game-page.js';
 import { dailyPicture, dailySummary } from './game-share.js';
+import { askView, challengeDialog, duelView, pageLink, raceMissing, raceSetup, shareText } from './friend-page.js';
 import { paintSprites } from './game-sprites.js';
 import { playHubView } from './play-hub.js';
 import { HISTORY_MORE, HISTORY_PAGE, clearDialog, consentBar, examView, flagLabel, header, hubView, leaveDialog, navGrid, privacyView, resultView, reviewIndexes, reviewView, rulePick, siteFooter, studyPage, studyQuestions, studyView, submitDialog, theoryView, weakView, zoomDialog } from './views.js';
@@ -29,12 +31,14 @@ import { HISTORY_MORE, HISTORY_PAGE, clearDialog, consentBar, examView, flagLabe
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const { progress, consent, sim } = services;
 const sound = createSound();
-const ui = { install: null, installed: false, platform: 'desktop', card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, weakAt: 0, drill: {}, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false, restored: null, garageFresh: null };
+const ui = { asked: null, install: null, installed: false, platform: 'desktop', card: null, cardPlay: false, rehearsals: new Map(), followed: null, shareFile: null, adSettings: false, adKey: '', theme: 'dark', reviewAt: 0, onlyWrong: false, reveal: new Set(), warned: false, weakIds: null, weakAt: 0, drill: {}, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false, restored: null, garageFresh: null };
 const ctx = { ui, progress, sim, backup: services.backup, imageUrl: services.imageUrl, catalog: { base: '', modules: [], classes: NO_CLASSES, refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 
 const $ = (id) => document.getElementById(id);
 const announce = (text) => { $('live').textContent = text; };
-const route = () => (location.hash || '#/').replace(/^#\/?/, '').split('/');
+const route = () => (location.hash || '#/').replace(/^#\/?/, '').split('?')[0].split('/');
+/** The part of the route after `?`: the state a Học chung, chơi chung link carries. */
+const linkQuery = () => location.hash.split('?')[1] ?? '';
 const mod = (id) => ctx.catalog.modules.find((m) => m.id === id);
 const currentModule = () => mod(route()[1]);
 const onReview = () => route()[2] === 'h' && route()[4] === 'review';
@@ -45,7 +49,8 @@ const STEP_EVERY = 2600;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let playTimer = 0;
 let carFrame = 0;
-const GAME_PAGES = ['play', 'game', 'daily', 'garage'];
+const GAME_PAGES = ['play', 'game', 'daily', 'garage', 'race'];
+const RUN_PAGES = ['game', 'daily', 'race'];
 
 /** The page kind of the current route, as the business layer names it. */
 function pageOf() {
@@ -56,7 +61,7 @@ function pageOf() {
   if (top !== 'm') return 'catalog';
   if (page === 'sim') return arg === 'rehearse' ? 'rehearse' : arg ? 'lesson' : 'sim';
   if (page === 'h') return sub === 'review' ? 'review' : 'result';
-  return ['exam', 'study', 'weak', 'theory', 'day', 'learn', 'journey', 'stats', ...GAME_PAGES].includes(page) ? page : 'module';
+  return ['exam', 'study', 'weak', 'theory', 'day', 'learn', 'journey', 'stats', 'q', 'duel', ...GAME_PAGES].includes(page) ? page : 'module';
 }
 
 function loadAdsScript(choice) {
@@ -180,7 +185,7 @@ function render() {
   const parts = route();
   const [top, id, page, arg, sub] = parts;
   const m = top === 'm' ? mod(id) : null;
-  if (['game', 'daily'].includes(page) && gameRunning() && document.querySelector('.game-play')) {
+  if (RUN_PAGES.includes(page) && gameRunning() && document.querySelector('.game-play')) {
     document.querySelector('header.top').outerHTML = header(ctx, m, parts);
     rewallGame();
     return;
@@ -203,7 +208,10 @@ function render() {
   else if (page === 'day') body = dayView(ctx, m);
   else if (page === 'play') body = playHubView(ctx, m);
   else if (page === 'game') body = gameRoute(m, arg);
-  else if (page === 'daily') body = gamePage(ctx, m, dailySetup(ctx, m));
+  else if (page === 'daily') body = gamePage(ctx, m, dailySetup(ctx, m, readDailyRival(linkQuery())));
+  else if (page === 'race') { const race = readRace(m, linkQuery()); body = race ? gamePage(ctx, m, raceSetup(ctx, m, race)) : raceMissing(m); }
+  else if (page === 'q') body = askView(ctx, m, arg);
+  else if (page === 'duel') body = duelView(ctx, m, readDuel(m, linkQuery()));
   else if (page === 'garage') { ui.garageFresh ??= seeGarage(m); body = garageView(ctx, m); }
   else body = hubView(ctx, m);
   const fitted = m && ((page === 'exam' && progress.running(m)) || (onReview() && progress.attempt(m, arg)));
@@ -213,7 +221,7 @@ function render() {
   $('app').innerHTML = `${header(ctx, m, parts)}<main id="main" tabindex="-1" class="${fitted ? 'exam-page' : ''}">${bar}${body}</main>`;
   syncTail(kind);
   onRendered();
-  if (m && (page === 'game' || page === 'daily')) mountGame(ctx, m, render);
+  if (m && RUN_PAGES.includes(page)) mountGame(ctx, m, render);
 }
 
 const MIN_FIT = 0.78;
@@ -297,7 +305,7 @@ function leavePage() {
   sound.stop();
   stopPlay();
   unmountGame();
-  Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, weakAt: 0, drill: {}, card: null, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false, restored: null, garageFresh: null });
+  Object.assign(ui, { asked: null, reveal: new Set(), adSettings: false, weakIds: null, weakAt: 0, drill: {}, card: null, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false, restored: null, garageFresh: null });
 }
 
 /** Drive the car along the sample path from one step's position to another's, forwards or backwards as the path goes; jump when motion is reduced. */
@@ -416,8 +424,9 @@ function openDialog(html, focusId = 'dlg-cancel', kind = '') {
   $(focusId)?.focus();
 }
 
-function startExam(m) {
-  progress.start(m);
+/** Thi đề mới; or Nhận lời thách: the exam of a Thi cùng đề link (`readDuel()`). */
+function startExam(m, duel = null) {
+  progress.start(m, duel);
   Object.assign(ui, { onlyWrong: false, reviewAt: 0, warned: false });
   go(`#/m/${m.id}/exam`);
 }
@@ -603,10 +612,8 @@ async function installApp() {
   render();
 }
 
-/** Rủ bạn ôn cùng: the phone's share sheet (Zalo is on it), else copy the link, else show it to copy by hand. */
-async function shareLink(m) {
-  const link = classLink(m, ctx.catalog.site);
-  const say = (text) => { $('share-status').textContent = text; };
+/** Send a link: the phone's share sheet (Zalo is on it), else copy the link and `say` so, else show it to copy by hand. */
+async function sendLink(link, say) {
   if (navigator.share) {
     try {
       await navigator.share(link);
@@ -631,6 +638,38 @@ function shareFailed(error) {
   if (!['NotAllowedError', 'DataError', 'TypeError'].includes(error.name)) throw error;
   announce('Không mở được bảng chia sẻ; tải ảnh về để chia sẻ.');
   $('share-download')?.focus();
+}
+
+let toastTimer = 0;
+
+/** A line at the bottom of the screen for 4 seconds, read out: it outlives a re-render. */
+function toast(text) {
+  announce(text);
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4000);
+}
+
+/** Câu bạn gửi: the answer is kept as a luyện lại, then the way on gets the focus. */
+function askPick(m, id, choice) {
+  const outcome = progress.practise(m, id, choice);
+  if (!outcome) return;
+  ui.asked = { id, chosen: choice };
+  render();
+  $('h-ask-next').focus();
+  announce(outcome.right ? 'Đúng' : `Sai, đáp án đúng là ${questionOf(m, id).answer}`);
+}
+
+/** Gửi link of the Thách bạn dialog: keep the name, then send the link with it. */
+function sendChallenge(event) {
+  event.preventDefault();
+  const m = currentModule();
+  const nick = progress.nick($('nick').value);
+  const { kind, query } = event.target.dataset;
+  const full = withNick(query, nick);
+  $('dlg').close();
+  sendLink({ title: 'Ôn thi bằng lái', text: shareText(m, kind, full, nick), url: pageLink(`m/${m.id}/${kind}?${full}`) }, toast);
 }
 
 /** The step being shown on thẻ bài `no`: a step remembered for another exercise counts as the first. */
@@ -703,7 +742,11 @@ function onClick(event) {
   else if (t.dataset.reveal) toggleReveal(t);
   else if (t.id === 'reveal-all') revealAll(m);
   else if (t.id === 'share-result') { const exam = progress.attempt(m, route()[3]); if (exam) sharePicture(shareSummary(m, exam, ctx.catalog.site)).then(({ file, html, focusId }) => { if ($('dlg').open || route()[2] !== 'h') return; ui.shareFile = file; openDialog(html, focusId, 'share'); }); }
-  else if (t.id === 'share-link') shareLink(m);
+  else if (t.id === 'share-link') sendLink(classLink(m, ctx.catalog.site), (text) => { $('share-status').textContent = text; });
+  else if (t.dataset.askFriend) sendLink({ title: 'Ôn thi bằng lái', text: shareText(m, 'ask', t.dataset.askFriend), url: pageLink(`m/${m.id}/q/${t.dataset.askFriend}`) }, toast);
+  else if (t.dataset.asked) askPick(m, Number(t.dataset.asked), Number(t.dataset.n));
+  else if (t.dataset.challenge) openDialog(challengeDialog(m, t.dataset.challenge, t.dataset.query, progress.nick()), 'nick', 'challenge');
+  else if (t.id === 'challenge-start') { const duel = readDuel(m, linkQuery()); if (duel) startExam(m, duel); }
   else if (t.dataset.garage) pickGarage(m, t.dataset.garage);
   else if (t.id === 'daily-share') { const daily = cleanDaily(progress.game(m).daily); if (daily) dailyPicture(dailySummary(m, daily, daily.streak, ctx.catalog.site)).then(({ file, html, focusId }) => { if ($('dlg').open || route()[2] !== 'daily') return; ui.shareFile = file; openDialog(html, focusId, 'share'); }); }
   else if (t.id === 'backup-download') downloadBackup();
@@ -755,6 +798,7 @@ function onKey(event) {
   if (!m || $('dlg').open || event.metaKey || event.ctrlKey || event.altKey || event.target.tagName === 'SELECT') return;
   if (onReview() && ['ArrowLeft', 'ArrowRight'].includes(event.key)) { event.preventDefault(); reviewMove(m, event.key === 'ArrowLeft' ? -1 : 1); return; }
   if (route()[2] === 'learn') { document.querySelector(`[data-learn][data-n="${CSS.escape(event.key)}"]`)?.click(); return; }
+  if (route()[2] === 'q') { document.querySelector(`[data-asked][data-n="${CSS.escape(event.key)}"]`)?.click(); return; }
   const exam = route()[2] === 'exam' && progress.running(m);
   if (!exam) return;
   if (/^[1-9]$/.test(event.key)) { event.preventDefault(); answer(m, Number(event.key)); }
@@ -791,6 +835,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
 }
 document.addEventListener('click', onClick);
 document.addEventListener('change', onChange);
+document.addEventListener('submit', (event) => { if (event.target.id === 'challenge-form') sendChallenge(event); });
 document.addEventListener('keydown', onKey);
 document.addEventListener('keydown', onCatalogKey);
 document.addEventListener('input', (event) => { if (event.target.id === 'class-q') { ui.query = event.target.value; announce(`${filterClasses()} hạng`); } });

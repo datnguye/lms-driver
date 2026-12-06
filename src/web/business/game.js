@@ -3,6 +3,7 @@ import { byNeed } from './exam.js';
 import { cleanDaily } from './game-daily.js';
 import { canGate, readMaps, shownWrong } from './game-maps.js';
 import { itemOf, KINDS } from './game-unlocks.js';
+import { mulberry32 } from './random.js';
 import { act, lock, startDrive, theoryFault, tick as tickDrive } from './road-test.js';
 
 /** Chạy Bằng Lái rules as pure functions: the drive (`road-test.js`) with its Điểm thi, the Đúng/Sai gates between its commands and situations (question order, the option shown, reading time), level, score, streak, the end of a run. Time comes in as seconds from the page; every call returns a new run. */
@@ -25,6 +26,8 @@ export const GATE_ROOM = 20;
 export const FINISH_BONUS = 200;
 /** Metres of Đường thưởng after Về đích before the run ends (game rule). */
 export const BONUS_METRES = 300;
+/** Hạt giống are 32-bit: below this. */
+export const SEED_LIMIT = 2 ** 32;
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
@@ -57,16 +60,17 @@ function shownOf(question, random) {
 /**
  * A new run: a drive on `road` (`roadOf` of the rule set being practised) with `gearbox` (`startDrive`), and Đúng/Sai gates between its commands and situations,
  * over the questions that can be gates (`canGate`), weak ones first, then the least answered, at most `GATES`, or over a fixed `order` (Thử thách hằng ngày, every one); `report` from `weakReport()`, `criticalFails` from the rule set.
- * `shown`: the option each gate quotes, drawn first from `random`, then the drive's plan, so a seeded `random` gives everyone the same run.
+ * `seed` (Hạt giống, drawn from `random` before anything else when not given): the option each gate quotes, then the drive's plan, come from it, so the same questions and seed give the same run (Đua cùng lượt), whatever `random` the page has.
  * `practice`: the drive never ends early (`startDrive`). `untimed` (Chờ tôi đọc xong): no reading time. `target`: right answers that reach the map's đích, worth `FINISH_BONUS` once, or null.
  * A gate opens `cruiseSeconds()` after a command or situation ends (sooner when the next is within `GATE_ROOM`), once none is on; the drive stands still while it is open (`read`, `result`), so no command comes while a question is read.
  */
-export function startRun({ questions, order: fixed, report, criticalFails, untimed, random, road, gearbox, practice = false, target = null }) {
+export function startRun({ questions, order: fixed, report, criticalFails, untimed, random, seed = Math.floor(random() * SEED_LIMIT), road, gearbox, practice = false, target = null }) {
   const order = fixed ?? byNeed(questions.filter(canGate), report, random).slice(0, GATES);
-  const shown = order.map((question) => shownOf(question, random));
-  const drive = startDrive({ road, gearbox, random, practice, length: order.length + 1 });
+  const seeded = mulberry32(seed);
+  const shown = order.map((question) => shownOf(question, seeded));
+  const drive = startDrive({ road, gearbox, random: seeded, practice, length: order.length + 1 });
   return {
-    order, shown, drive, owed: 0, index: 0, phase: 'cruise', clock: 0, read: readOf(order, shown, 0, 1, untimed), lane: null, picked: null, lanes: GATE_LANES, level: 1,
+    seed, order, shown, drive, owed: 0, index: 0, phase: 'cruise', clock: 0, read: readOf(order, shown, 0, 1, untimed), lane: null, picked: null, lanes: GATE_LANES, level: 1,
     score: 0, streak: 0, bestStreak: 0, answered: 0, right: 0, missed: [], last: null, cleared: null, end: null, untimed, criticalFails, target, bonusAt: null,
   };
 }

@@ -1,3 +1,4 @@
+import { cleanNick } from './challenge.js';
 import { isTable } from './catalog.js';
 import { readGame } from './game.js';
 import { drawExam, failReason, questionOf, score, secondsLeft as left, selectableRuleSets } from './exam.js';
@@ -65,7 +66,7 @@ export function createProgress({ storage, now, random }) {
     if (!saved) return null;
     const rule = ruleById(module, saved.rule);
     const result = score(rule, module.questions, saved);
-    const snapshot = { rule: saved.rule, ids: saved.ids, criticalIds: saved.criticalIds, answers: saved.answers, startedAt: saved.startedAt, timedOut };
+    const snapshot = { rule: saved.rule, ids: saved.ids, criticalIds: saved.criticalIds, answers: saved.answers, startedAt: saved.startedAt, timedOut, ...(saved.rival && { rival: saved.rival }) };
     const entry = { at: now(), startedAt: saved.startedAt, rule: rule.id, correct: result.correct, total: saved.ids.length, passed: result.passed, failReason: failReason(result), passMark: rule.passMark, exam: snapshot };
     storage.set(key(module, 'history'), [entry, ...history(module)]);
     return saved;
@@ -140,10 +141,12 @@ export function createProgress({ storage, now, random }) {
       const entry = history(module).find((h) => String(h.startedAt) === String(startedAt));
       return isValidAttempt(module, entry?.exam) ? { ...entry.exam, at: entry.at } : null;
     },
-    start(module) {
+    /** Thi đề mới; or Thi cùng đề: the exam of a challenge (`readDuel()`), its rule set, questions and order as given, the rival kept with it. */
+    start(module, duel = null) {
       if (guard(module) === 'running') storage.drop(key(module, 'exam'));
-      const rule = selectedRule(module);
-      const started = { rule: rule.id, ...drawExam(rule, module.questions, weak(module), random), answers: {}, flagged: [], current: 0, startedAt: now(), submitted: false };
+      const rule = duel ? ruleById(module, duel.rule) : selectedRule(module);
+      const drawn = duel ? { ids: duel.ids, criticalIds: duel.criticalIds, rival: duel.rival } : drawExam(rule, module.questions, weak(module), random);
+      const started = { rule: rule.id, ...drawn, answers: {}, flagged: [], current: 0, startedAt: now(), submitted: false };
       storage.set(key(module, 'exam'), started);
       return started;
     },
@@ -237,6 +240,14 @@ export function createProgress({ storage, now, random }) {
     /** Đang học: the ids of the modules with any attempt or drill kept in this browser. */
     learning(modules) {
       return modules.filter((module) => history(module).length || drills(module).length).map((module) => module.id);
+    },
+    /** Tên of Thách bạn (`lms:nick`): kept as cleaned; '' forgets it. */
+    nick(value) {
+      if (value !== undefined) {
+        if (cleanNick(value)) storage.set('lms:nick', cleanNick(value));
+        else storage.drop('lms:nick');
+      }
+      return cleanNick(storage.get('lms:nick', ''));
     },
     theme(value) {
       if (value) storage.set('lms:theme', value);

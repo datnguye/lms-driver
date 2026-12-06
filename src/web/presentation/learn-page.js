@@ -1,6 +1,6 @@
 import { questionOf } from '../business/exam.js';
 import { journeySteps } from '../business/journey.js';
-import { ICON, esc, fmtDate } from './format.js';
+import { ICON, askFriendButton, esc, fmtDate } from './format.js';
 import { meter } from './sim-page.js';
 import { askGoogleLink, criticalNote, explainHtml, optionsHtml, questionHtml, rulePick, stageTitle, upcomingNotice } from './views.js';
 
@@ -46,7 +46,7 @@ export function stageView(ctx, m, no) {
   }
   const question = questionOf(m, now?.id ?? stage.left[0]);
   return `${bar}<section class="panel" style="margin-top:16px" aria-labelledby="qt-${question.id}">
-      <div class="row" style="margin-bottom:6px"><span class="tag">Câu ${question.id}</span>${question.critical && rule.criticalFails ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
+      <div class="row q-tags"><span class="tag">Câu ${question.id}</span>${question.critical && rule.criticalFails ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}${askFriendButton(question.id)}</div>
       ${questionHtml(ctx, m, question, '')}${now ? answeredHtml(ctx, m, question, now.chosen, stage.left.length) : `<fieldset class="options"><legend class="sr-only">Chọn đáp án câu ${question.id}</legend>${question.options.map((text, i) => `<button class="option drill" data-learn="${question.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(text)}</span></button>`).join('')}</fieldset>`}</section>`;
 }
 

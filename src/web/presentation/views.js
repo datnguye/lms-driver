@@ -4,7 +4,8 @@ import { currentRuleSet, examsToCover, failReason, questionOf, resultReason, sco
 import { isValidAttempt, ruleById } from '../business/progress.js';
 import { MASTERY_STREAK, coverage } from '../business/weak.js';
 import { JOURNEY, findMap, isOpen } from '../business/game-maps.js';
-import { CREDIT, ICON, esc, fmtDate, fmtDateTime, mmss } from './format.js';
+import { duelQuery, readRival, versus } from '../business/challenge.js';
+import { CREDIT, ICON, askFriendButton, challengeButton, esc, fmtDate, fmtDateTime, mmss } from './format.js';
 import { betaTag, meter } from './sim-page.js';
 
 const critCount = (rule) => rule.draw?.find((d) => d.from === 'critical')?.count ?? 0;
@@ -44,8 +45,8 @@ export const HISTORY_MORE = 10;
 const MORE_BELOW = '<button class="more-below" id="more-below" hidden></button>';
 export const FAIL_TEXT = { critical: () => 'Sai câu điểm liệt', score: (h) => `Dưới ${h.passMark} câu đúng` };
 
-const PAGE_NAMES = { exam: 'Thi thử', h: 'Kết quả', study: 'Ôn tập', weak: 'Câu hay sai', learn: 'Học từ đầu', stats: 'Phân tích' };
-const GAME_NAMES = { game: 'Chạy Bằng Lái', daily: 'Thử thách hằng ngày', garage: 'Gara' };
+const PAGE_NAMES = { exam: 'Thi thử', h: 'Kết quả', study: 'Ôn tập', weak: 'Câu hay sai', learn: 'Học từ đầu', stats: 'Phân tích', duel: 'Thi cùng đề' };
+const GAME_NAMES = { game: 'Chạy Bằng Lái', daily: 'Thử thách hằng ngày', garage: 'Gara', race: 'Đua cùng lượt' };
 
 /** Danh mục › {module} › {Lý thuyết | Học từ đầu | Sa hình | Ngày thi | Lộ trình} › {page}: every item but the page being read is a link. */
 function crumbs(ctx, m, [top0, , page, arg, sub]) {
@@ -57,6 +58,7 @@ function crumbs(ctx, m, [top0, , page, arg, sub]) {
   if (page === 'day') return `${hub}${here('Ngày thi')}`;
   if (page === 'journey') return `${hub}${here('Lộ trình lấy bằng')}`;
   if (page === 'play') return `${hub}${here('Trò chơi')}`;
+  if (page === 'q') return `${hub}${here(`Câu ${esc(arg ?? '')}`)}`;
   if (GAME_NAMES[page]) {
     const map = page === 'game' && arg && arg !== JOURNEY && findMap(m, arg);
     const open = map && isOpen(map, ctx.progress.game(m).maps);
@@ -395,6 +397,7 @@ export function resultView(ctx, m, key) {
   const result = score(rule, m.questions, exam);
   const wrong = result.rows.filter((row) => !row.right);
   const reason = resultReason(rule, exam, result);
+  const compare = duelCompare(exam, rule, result);
   return `<div class="stack">
     <section class="verdict-box ${result.passed ? 'pass' : 'fail'}" aria-labelledby="h-verdict">
       <h1 id="h-verdict" class="big" tabindex="-1">${result.passed ? '✓ ĐẠT' : '✕ KHÔNG ĐẠT'}</h1>
@@ -402,9 +405,9 @@ export function resultView(ctx, m, key) {
       <p class="muted">Làm trong <b>${mmss(timeTaken(rule, exam.startedAt, exam.at))}</b></p>
       <p>${esc(reason)}</p>
       <div class="mascot ${result.passed ? 'happy' : 'sad'}">${result.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(goatLine(result, exam.startedAt))}</p></div>
-      <div class="row verdict-actions">${result.passed ? '' : weakLink(m, 'btn primary')}<a class="btn${result.passed ? ' primary' : ''}" href="${attemptHref(m, exam)}/review" data-review="0" data-only-wrong="${wrong.length > 0}">${ICON.eye}Xem lại bài</a>${ctx.progress.selectedRule(m).draw ? `<button id="start-exam">${ICON.play}Thi đề mới</button>` : ''}<a class="btn" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button></div>
+      <div class="row verdict-actions">${result.passed ? '' : weakLink(m, 'btn primary')}<a class="btn${result.passed ? ' primary' : ''}" href="${attemptHref(m, exam)}/review" data-review="0" data-only-wrong="${wrong.length > 0}">${ICON.eye}Xem lại bài</a>${ctx.progress.selectedRule(m).draw ? `<button id="start-exam">${ICON.play}Thi đề mới</button>` : ''}<a class="btn" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button>${compare ? '' : challengeButton('duel', duelQuery({ rule: rule.id, ids: exam.ids, score: result.correct, seconds: timeTaken(rule, exam.startedAt, exam.at) }, ''))}</div>
       ${result.passed && ctx.catalog.donate ? donateAsk(ctx.catalog.donate, ctx.ui.touch) : ''}
-    </section>
+    </section>${compare}
     <section class="panel" aria-labelledby="h-wrong"><h2 id="h-wrong">Câu sai (${wrong.length})</h2>
       ${wrong.length ? `<div class="table-wrap"><table class="wrong-table"><thead><tr><th class="num">Câu</th><th>Nội dung</th><th class="num">Bạn chọn</th><th class="num">Đáp án</th></tr></thead><tbody>${wrong.map((row) => {
         const n = exam.ids.indexOf(row.question.id);
@@ -413,6 +416,32 @@ export function resultView(ctx, m, key) {
       : '<p class="muted">Không sai câu nào.</p>'}
       ${wrong.length && result.passed ? `<div class="row" style="margin-top:12px">${weakLink(m, 'btn')}</div>` : ''}
     </section></div>`;
+}
+
+/** Who challenged: the name they typed, else người thách (Người thách to start a sentence). */
+export const who = (nick) => nick || 'người thách';
+export const Who = (nick) => nick || 'Người thách';
+
+/** The So điểm sentence for a `versus()` outcome: `unit(gap)` words the first key's gap, `second` the lines when the second key decides and on a tie. */
+export function leadLine(outcome, nick, unit, second) {
+  if (outcome.lead === 'tie') return second.tie;
+  if (outcome.key === 0) return outcome.lead === 'me' ? `✓ Bạn hơn ${who(nick)} ${unit(outcome.gap)}.` : `✕ ${Who(nick)} hơn bạn ${unit(outcome.gap)}.`;
+  return outcome.lead === 'me' ? `✓ ${second.me(outcome.gap)}` : `✕ ${second.them(outcome.gap)}`;
+}
+
+/** So điểm at the result of a Thi cùng đề attempt: both scores side by side, who is ahead, and Thách bạn back; none for any other attempt. */
+function duelCompare(exam, rule, result) {
+  const rival = readRival(exam.rival, rule, exam.ids.length);
+  if (!rival) return '';
+  const total = exam.ids.length;
+  const mine = timeTaken(rule, exam.startedAt, exam.at);
+  const outcome = versus([result.correct, -mine], [rival.score, -rival.seconds]);
+  const line = leadLine(outcome, rival.nick, (gap) => `${gap} câu`, { me: (gap) => `Bằng điểm, bạn nhanh hơn ${mmss(gap)}.`, them: (gap) => `Bằng điểm, ${who(rival.nick)} nhanh hơn ${mmss(gap)}.`, tie: 'Hòa: cùng điểm, cùng thời gian.' });
+  const query = duelQuery({ rule: rule.id, ids: exam.ids, score: result.correct, seconds: mine }, '');
+  return `<section class="panel duel-compare" aria-labelledby="h-compare"><h2 id="h-compare">So điểm với ${esc(who(rival.nick))}</h2>
+    <div class="duel-facts"><div class="fact"><b>${result.correct}/${total}</b><span>Bạn · ${mmss(mine)}</span></div><div class="fact"><b>${rival.score}/${total}</b><span>${esc(Who(rival.nick))} · ${mmss(rival.seconds)}</span></div></div>
+    <p class="duel-line"><b>${esc(line)}</b></p>
+    <div class="row">${challengeButton('duel', query)}</div></section>`;
 }
 
 function weakLink(m, kind) {
@@ -443,7 +472,7 @@ export function reviewView(ctx, m, key) {
       <div class="chips"><span class="tag">${result.correct}/${exam.ids.length} đúng</span><button id="only-wrong" aria-pressed="${ui.onlyWrong}" ${result.correct === result.rows.length ? 'disabled' : ''}>${ICON.close}Chỉ câu sai (${result.rows.length - result.correct})</button><a class="btn" href="${attemptHref(m, exam)}">${ICON.back}Về kết quả</a></div></div>
     <div class="exam">
       <section class="panel" aria-labelledby="qt-${row.question.id}">
-        <div class="q-body" tabindex="0"><div class="row" style="margin-bottom:6px">${row.right ? '<span class="tag ok">✓ Đúng</span>' : '<span class="tag bad">✕ Sai</span>'}${row.chosen ? '' : '<span class="tag">Bỏ trống</span>'}${row.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="tag">Câu ${row.question.id} trong bộ ${m.questions.length}</span>${feedbackLink(ctx, 'report-question', 'Báo lỗi câu hỏi', m.id, row.question.id)}</div>
+        <div class="q-body" tabindex="0"><div class="row q-tags">${row.right ? '<span class="tag ok">✓ Đúng</span>' : '<span class="tag bad">✕ Sai</span>'}${row.chosen ? '' : '<span class="tag">Bỏ trống</span>'}${row.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="tag">Câu ${row.question.id} trong bộ ${m.questions.length}</span>${feedbackLink(ctx, 'report-question', 'Báo lỗi câu hỏi', m.id, row.question.id)}${askFriendButton(row.question.id)}</div>
         ${questionHtml(ctx, m, row.question, `Câu ${at + 1}/${exam.ids.length}`)}${optionsHtml(row.question, row.chosen, 'review')}${explainHtml(row.question)}${MORE_BELOW}</div>
         <div class="q-actions">
           <button id="rv-prev" ${pos <= 0 ? 'disabled' : ''}>← <span class="lbl">${ui.onlyWrong ? 'Câu sai trước' : 'Câu trước'}</span></button>
@@ -485,7 +514,7 @@ export function weakView(ctx, m) {
     const last = at === rows.length - 1;
     const next = last ? `<p><b>✓ Xong lượt luyện</b></p><button class="primary" id="drill-again">${ICON.refresh}Làm lại từ đầu</button>` : `<button class="primary" id="weak-next">Câu tiếp theo${ICON.chev}</button>`;
     return `<p class="muted" style="margin:6px 0 12px">Từng câu một: bấm một đáp án để luyện lại; đáp án đúng hiện ngay.</p>
-      <div class="weak-drill"><p class="q-num">Câu ${at + 1}/${rows.length}</p><div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span><span class="tag bad">Sai ${wrong}/${seen} lần</span>${q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="muted">${lastChosen ? `Lần trước bạn chọn ${lastChosen}` : 'Lần trước bạn bỏ trống'}</span></div>
+      <div class="weak-drill"><p class="q-num">Câu ${at + 1}/${rows.length}</p><div class="row q-tags"><span class="tag">Câu ${q.id}</span><span class="tag bad">Sai ${wrong}/${seen} lần</span>${q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}<span class="muted">${lastChosen ? `Lần trước bạn chọn ${lastChosen}` : 'Lần trước bạn bỏ trống'}</span>${askFriendButton(q.id)}</div>
         ${questionHtml(ctx, m, q, '')}${done ? optionsHtml(q, done.chosen, 'review') : `<fieldset class="options"><legend class="sr-only">Luyện lại câu ${q.id}</legend>${q.options.map((text, i) => `<button class="option drill" data-drill="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(text)}</span></button>`).join('')}</fieldset>`}${done ? `<div class="reh-verdict ${done.chosen === q.answer ? '' : 'bad'}"><p><b>${drillVerdict(q, done)}</b></p>${explainHtml(q)}${next}</div>` : ''}</div>`;
   };
   return `${title}<p class="muted">Từ ${attempts} bài thi đã lưu trên trình duyệt này, các chặng đã học và các lần luyện ở đây. Một câu <b>thuộc</b> khi ${MASTERY_STREAK} lần trả lời gần nhất đều đúng.</p>
@@ -522,7 +551,7 @@ export function studyView(ctx, m, key, groupId) {
     ${critical ? '' : `<p class="muted">${esc(group?.name ?? chapter.name)}</p>`}
     <ol class="study-list panel">${questions.map((q) => {
       const shown = reveal.has(q.id);
-      return `<li id="sq-${q.id}" data-q="${q.id}">${q.id === resume ? `<p class="notice row" id="study-resume" role="note">Đang đọc tiếp từ câu ${resume} <button id="study-top">${ICON.up}Về đầu chương</button></p>` : ''}<div class="row" style="margin-bottom:6px"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}</div>
+      return `<li id="sq-${q.id}" data-q="${q.id}">${q.id === resume ? `<p class="notice row" id="study-resume" role="note">Đang đọc tiếp từ câu ${resume} <button id="study-top">${ICON.up}Về đầu chương</button></p>` : ''}<div class="row q-tags"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}${askFriendButton(q.id)}</div>
         ${questionHtml(ctx, m, q, '')}${optionsHtml(q, null, shown ? 'review' : 'study')}${shown ? explainHtml(q) : ''}
         <button data-reveal="${q.id}" aria-expanded="${shown}" style="margin-top:10px">${shown ? `${ICON.eyeOff}Ẩn đáp án` : `${ICON.eye}Hiện đáp án`}</button></li>`;
     }).join('')}</ol>`;
@@ -553,6 +582,7 @@ export function privacyView(ctx) {
   return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
     <p><b>Tiến độ, đáp án, lịch sử thi và điểm sa hình</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Code của trang không gửi chúng đi đâu, trừ câu bạn bấm <b>Hỏi Google</b>.</p>
     <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
+    <p><b>Hỏi bạn câu này</b> và <b>Thách bạn</b>: link chỉ rời máy khi bạn tự gửi, và chỉ mang số câu, đề hay lượt chạy, điểm và tên bạn tự gõ (tên chỉ lưu trong trình duyệt này); không có tiến độ hay đáp án bạn đã chọn. Mở link bạn bè gửi thì trang không gửi gì đi.</p>
     <p><b>Bản sao lưu</b> cũng vậy: tạo và đọc trong trình duyệt, chỉ rời máy khi bạn tự gửi tệp.</p>
     ${ctx.catalog.news ? '<p><b>Tin tức</b>: trang lấy tin qua máy chủ tin của trang; ảnh nhỏ tải thẳng từ báo gốc nên báo thấy địa chỉ IP của bạn, như khi bạn mở báo.</p>\n    ' : ''}<p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
     ${ctx.catalog.feedback ? '<p><b>Báo lỗi câu hỏi</b>: mở Google Form của chủ trang, hạng và số câu nằm trong link nên Google thấy ngay khi mở (không có đáp án bạn chọn). <b>Góp ý</b> mở form trống. Google nhận thêm những gì bạn tự gõ.</p>' : ''}

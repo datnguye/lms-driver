@@ -1,3 +1,4 @@
+import { raceQuery } from '../business/challenge.js';
 import { vehicleOf } from '../business/classes.js';
 import { BONUS_METRES, EVENT_POINTS, SAID_TRUE, choose, drive as act, go, levelOf, multiplier, startRun, steer, stopRun, tick } from '../business/game.js';
 import { JOURNEY, isOpen, mapQuestions, mapsOf, recordMapRun } from '../business/game-maps.js';
@@ -13,7 +14,7 @@ import { createGameMusic } from './game-music.js';
 import { PX_PER_M, drawCarLights, drawDrive, drawPassing, drawStreaks } from './game-road-art.js';
 import { SIZE, bodyOf, drawGrid, riderGrid } from './game-sprites.js';
 import { newTraffic, stepTraffic } from './game-traffic.js';
-import { ICON, esc, fmtNumber } from './format.js';
+import { ICON, askFriendButton, challengeButton, esc, fmtNumber } from './format.js';
 import { askGoogleLink, explainHtml, optionsHtml, questionHtml } from './views.js';
 
 /** Chạy Bằng Lái `#/m/<id>/game` and `#/m/<id>/game/<map>`: the start screen, the run (the drive on the canvas, the command bubble, the dashboard and controls, the question board, keys, swipes, pause, sound) and the end screen with Vì sao trừ điểm? and Vì sao sai?; Thử thách hằng ngày runs it with its own setup. */
@@ -81,13 +82,15 @@ function recordMap(ctx, m, map, run) {
   ctx.progress.game(m, { best: Math.max(game.best, run.score), maps });
   const best = map.id === JOURNEY ? game.best : was?.best ?? 0;
   const next = run.right >= map.target ? nextMap(m, map, maps) : null;
-  return { best: Math.max(best, run.score), isNew: run.score > best, previous: best, notes: maps[map.id].cleared && !was?.cleared ? [`✓ Về đích ${map.name}`] : [], next: next && { href: `#/m/${m.id}/game/${next.id}`, name: next.name } };
+  const challenge = run.answered ? { kind: 'race', query: raceQuery({ map: map.id, rule: ctx.progress.selectedRule(m).id, ids: run.order.map((q) => q.id), seed: run.seed, score: run.score, exam: run.drive.score }, '') } : null;
+  return { best: Math.max(best, run.score), isNew: run.score > best, previous: best, notes: maps[map.id].cleared && !was?.cleared ? [`✓ Về đích ${map.name}`] : [], next: next && { href: `#/m/${m.id}/game/${next.id}`, name: next.name }, challenge };
 }
 
 /**
  * What a run on `map` (from `findMap`) plays: `key` (a new key starts over), `title`, `topic`, `questions`, `order` (fixed, or null to draw by need),
  * `random` (road items; Math.random when absent), `map` (the scenery), `place` (named in the end reason), `target` (right answers that clear the map, or none), `best` and `goal` for the start screen, `picker` (Chọn bản đồ), `start` (another start screen),
- * `record(ctx, m, run) → { best (null: no Kỷ lục line), isNew, previous (the Kỷ lục before the run), notes, share, next (Bản đồ tiếp `{ href, name }` or null) }`, `back` `{ href, label, here }` (here: a button back to the start screen), `again`,
+ * `record(ctx, m, run) → { best (null: no Kỷ lục line), isNew, previous (the Kỷ lục before the run), notes, share, next (Bản đồ tiếp `{ href, name }` or null), challenge (Thách bạn `{ kind, query }` or null) }`,
+ * `seed` and `rule` (Đua cùng lượt: the challenger's seed and rule set; absent, a new seed and the rule set being practised), `back` `{ href, label, here }` (here: a button back to the start screen), `again`,
  * `doneHeading` (the end heading of a run that cleared the map or answered every question), `cheers(run)` (confetti at the end),
  * `readSwitch` (Chờ tôi đọc xong offered; off, the run is always timed), `practice` (nothing ends the drive early), `started(ctx, m)` (called at Bắt đầu chạy), `answered(ctx, m, run)` (called after each counted answer).
  */
@@ -136,12 +139,15 @@ function vehicleFor(ctx, m) {
   return { ...vehicle, gearbox: vehicle.gears ? ctx.progress.gearbox(m) : 'none' };
 }
 
+/** The rule set of the run: the race's own (Đua cùng lượt), else the one being practised. */
+const ruleOf = (ctx, m) => state.setup.rule ?? ctx.progress.selectedRule(m);
+
 function newRun(ctx, m) {
   const { setup } = state;
   const untimed = setup.readSwitch && ctx.progress.game(m).untimed;
-  const rule = ctx.progress.selectedRule(m);
+  const rule = ruleOf(ctx, m);
   return startRun({
-    questions: setup.questions, order: setup.order ?? undefined, report: ctx.progress.weak(m), criticalFails: Boolean(rule.criticalFails), untimed, random: setup.random ?? Math.random,
+    questions: setup.questions, order: setup.order ?? undefined, report: ctx.progress.weak(m), criticalFails: Boolean(rule.criticalFails), untimed, random: setup.random ?? Math.random, seed: setup.seed,
     road: roadOf(rule), gearbox: vehicleFor(ctx, m).gearbox, practice: setup.practice, target: setup.target ?? null,
   });
 }
@@ -167,7 +173,7 @@ const gearboxRadio = (gearbox) => {
 
 /** The one sentence of what the drive is: the rule set's road test or the game's road. */
 function driveWhat(ctx, m) {
-  const road = roadOf(ctx.progress.selectedRule(m));
+  const road = roadOf(ruleOf(ctx, m));
   const what = road === GAME_ROAD
     ? '<p class="game-what">Hạng này không thi đường trường: bạn lái <b>đường của trò chơi</b>, gặp đèn tín hiệu, người đi bộ, xe ngược chiều; lỗi ghi <i>(luật trò chơi)</i>.</p>'
     : `<p class="game-what">Thi đường trường theo <b>${esc(road.source)}</b>: sát hạch viên ra lệnh, tình huống giao thông hiện trên đường; làm đúng và kịp, trong số mét của lệnh.</p>`;
@@ -183,7 +189,7 @@ function vehicleHtml(ctx, m) {
 
 /** Luật chơi, folded: the Điểm thi, how a run ends, the theory gates, the keys. */
 function rulesHtml(ctx, m) {
-  const rule = ctx.progress.selectedRule(m);
+  const rule = ruleOf(ctx, m);
   const road = roadOf(rule);
   const practice = state.setup.practice;
   const critical = rule.criticalFails && !practice ? ' Sai câu điểm liệt là hết lượt ngay.' : '';
@@ -297,7 +303,7 @@ function missedHtml(ctx, m, run) {
     const critical = run.criticalFails && q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : '';
     const ask = askGoogleLink(ctx, m, { question: q, chosen, doubted: said === 2 ? shown : null }).replace(' id="ask-google"', '');
     const judged = `<p class="game-judged">Bảng hiện đáp án ${shown}, ${said ? `bạn chọn <b>${GATES[said - 1].join(' ')}</b>` : 'bạn chưa chọn'}.</p>`;
-    return `<li class="panel game-miss"><div class="row"><span class="tag">Câu ${q.id}</span>${critical}</div>${questionHtml(ctx, m, q, '')}${judged}${optionsHtml(q, chosen, 'review')}${explainHtml(q)}<div class="row">${ask}</div></li>`;
+    return `<li class="panel game-miss"><div class="row q-tags"><span class="tag">Câu ${q.id}</span>${critical}${askFriendButton(q.id)}</div>${questionHtml(ctx, m, q, '')}${judged}${optionsHtml(q, chosen, 'review')}${explainHtml(q)}<div class="row">${ask}</div></li>`;
   }).join('');
   return `<section id="game-missed" aria-labelledby="h-missed"><h2 id="h-missed">Vì sao sai?</h2><ol class="game-missed">${items}</ol></section>`;
 }
@@ -346,7 +352,7 @@ function overHtml(ctx, m) {
     </div>
     ${result.notes.length ? `<ul class="game-notes">${result.notes.map((note) => `<li>${esc(note)}</li>`).join('')}</ul>` : ''}
     ${opened}${gara}
-    <div class="row">${next}${result.share ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}<button class="${primary}" id="game-again">${ICON.refresh}${esc(setup.again)}</button>${weak}${back}</div>
+    <div class="row">${next}${result.share ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}<button class="${primary}" id="game-again">${ICON.refresh}${esc(setup.again)}</button>${result.challenge ? challengeButton(result.challenge.kind, result.challenge.query) : ''}${weak}${back}</div>
     ${run.drive.faults.length ? faultsHtml(run.drive) : ''}
     ${run.missed.length ? missedHtml(ctx, m, run) : ''}
   </section>`;

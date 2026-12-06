@@ -99,15 +99,19 @@ test(`startRun: at most ${GATES} questions, and a drive with at least as many co
   assert.equal(daily.drive.plan.length, 21);
 });
 
-for (const [name, random, shown] of [['under one half the right option', 0.2, 4], ['else the first wrong one', 0.5, 2], ['or the last wrong one', 0.99, 3]]) {
-  test(`startRun: each gate shows ${name}`, () => {
-    const four = question(1, 4, { answer: 4 });
-    four.options = ['a', 'b', 'c', 'd'];
-    const answer2 = { ...four, id: 2, answer: 2 };
-    const r = run({ order: [four, answer2], random: () => random });
-    assert.deepEqual(r.shown, [shown, random < 0.5 ? 2 : [1, 3, 4][Math.floor(random * 3)]]);
-  });
-}
+const SEEDS = Array.from({ length: 200 }, (_, seed) => seed);
+/** The options shown for `q` over many seeds. */
+const shownOver = (q) => new Set(SEEDS.map((seed) => run({ order: [q], seed }).shown[0]));
+/** The first seed whose run passes `want`. */
+const seedWhere = (want, overrides = {}) => SEEDS.find((seed) => want(run({ ...overrides, seed })));
+
+test('startRun: each gate shows the right option about half the time, else any plain wrong one', () => {
+  const four = { ...question(1, 4, { answer: 4 }), options: ['a', 'b', 'c', 'd'] };
+  const counts = SEEDS.map((seed) => run({ order: [four], seed }).shown[0]);
+  const right = counts.filter((n) => n === 4).length;
+  assert.ok(right > 70 && right < 130, `${right}/200 right`);
+  assert.deepEqual([...shownOver(four)].sort(), [1, 2, 3, 4]);
+});
 
 test('startRun: a question whose answer is đáp án gộp is never a gate', () => {
   const combined = { ...question(5, 3, { answer: 3 }), options: ['a', 'b', 'Cả hai ý trên.'] };
@@ -115,31 +119,32 @@ test('startRun: a question whose answer is đáp án gộp is never a gate', () 
   assert.deepEqual([...ids].sort(), [1, 2, 3, 4]);
 });
 
-for (const [name, options, answer, random, shown] of [
-  ['a wrong đáp án gộp is never shown: the other wrong one', ['a', 'Cả ba biển.', 'c'], 1, 0.99, 3],
-  ['nor here: the two plain wrong ones share the draw', ['Ý 1 và ý 2.', 'b', 'c', 'd'], 2, 0.5, 4],
-  ['with every wrong option đáp án gộp, the right one', ['a', 'Cả hai ý trên.'], 1, 0.99, 1],
-  ['with every wrong option part of the answer, the right one', ['Biển 1.', 'Biển 2.', 'Biển 1 và biển 2.'], 3, 0.99, 3],
-  ['and the right one half the time as ever', ['a', 'Cả ba biển.', 'c'], 1, 0.2, 1],
+for (const [name, options, answer, shown] of [
+  ['a wrong đáp án gộp is never shown', ['a', 'Cả ba biển.', 'c'], 1, [1, 3]],
+  ['nor here: the right one and the two plain wrong ones', ['Ý 1 và ý 2.', 'b', 'c', 'd'], 2, [2, 3, 4]],
+  ['with every wrong option đáp án gộp, the right one', ['a', 'Cả hai ý trên.'], 1, [1]],
+  ['with every wrong option part of the answer, the right one', ['Biển 1.', 'Biển 2.', 'Biển 1 và biển 2.'], 3, [3]],
 ]) {
   test(`startRun: ${name}`, () => {
-    const q = { ...question(1, options.length, { answer }), options };
-    assert.deepEqual(run({ order: [q], random: () => random }).shown, [shown]);
+    assert.deepEqual([...shownOver({ ...question(1, options.length, { answer }), options })].sort(), shown);
   });
 }
 
-test('startRun: the shown options come from the seed, each a real option', () => {
+test('startRun: the shown options and the drive come from the seed alone (Đua cùng lượt), each option a real one', () => {
   const many = Array.from({ length: GATES }, (_, i) => question(i + 1, 4, { answer: 1 + (i % 4) }));
-  const shown = run({ order: many, random: seeded(3) }).shown;
-  assert.deepEqual(shown, run({ order: many, random: seeded(3) }).shown);
+  const sender = run({ order: many, random: seeded(3) });
+  const friend = run({ order: many, random: seeded(99), seed: sender.seed });
+  assert.ok(Number.isInteger(sender.seed) && sender.seed >= 0 && sender.seed < 2 ** 32);
+  assert.deepEqual([friend.shown, friend.drive.plan], [sender.shown, sender.drive.plan], 'another page random, the same run');
+  const shown = sender.shown;
   assert.ok(shown.every((n, i) => n >= 1 && n <= many[i].options.length));
   assert.ok(new Set(shown.map((n, i) => n === many[i].answer)).size === 2, 'some right, some wrong');
 });
 
 test('startRun: driving, no gate yet, the car parked at the right edge, Điểm thi at the road start', () => {
   const r = run();
-  assert.deepEqual({ ...r, order: undefined, shown: undefined, drive: undefined }, {
-    order: undefined, shown: undefined, drive: undefined, owed: 0, index: 0, phase: 'cruise', clock: 0, read: readSeconds(r.order[0], r.shown[0], 1), lane: null, picked: null, lanes: 2, level: 1,
+  assert.deepEqual({ ...r, seed: undefined, order: undefined, shown: undefined, drive: undefined }, {
+    seed: undefined, order: undefined, shown: undefined, drive: undefined, owed: 0, index: 0, phase: 'cruise', clock: 0, read: readSeconds(r.order[0], r.shown[0], 1), lane: null, picked: null, lanes: 2, level: 1,
     score: 0, streak: 0, bestStreak: 0, answered: 0, right: 0, missed: [], last: null, cleared: null, end: null, untimed: false, criticalFails: true, target: null, bonusAt: null,
   });
   assert.deepEqual([r.drive.score, r.drive.parked, r.drive.practice, r.drive.gearbox], [100, true, false, 'none']);
@@ -198,7 +203,7 @@ test('tick moves cruise → read → result → cruise on time, and the clock co
 });
 
 test('when the reading time runs out the gate lane is the judgement, with no early bonus', () => {
-  const reading = toRead(run({ random: () => 0.2 }));
+  const reading = toRead(run({ seed: seedWhere((r) => r.shown[0] === r.order[0].answer) }));
   const timedOut = tick(steer(reading, -1), reading.read + 5);
   assert.deepEqual(timedOut.last, { id: reading.order[0].id, shown: reading.order[0].answer, said: 1, truth: 1, right: true, points: 100, critical: false, finish: 0 });
   const unanswered = tick(reading, reading.read + 5);
@@ -206,15 +211,15 @@ test('when the reading time runs out the gate lane is the judgement, with no ear
   assert.deepEqual([unanswered.missed, unanswered.drive.score], [[{ id: reading.order[0].id, shown: reading.order[0].answer, said: null }], 95]);
 });
 
-for (const [name, random, said, right] of [
-  ['Đúng on the right option is right', 0.2, 1, true], ['Sai on the right option is wrong', 0.2, 2, false],
-  ['Đúng on a wrong option is wrong', 0.5, 1, false], ['Sai on a wrong option is right', 0.5, 2, true],
+for (const [name, shown, said, right] of [
+  ['Đúng on the right option is right', 3, 1, true], ['Sai on the right option is wrong', 3, 2, false],
+  ['Đúng on a wrong option is wrong', 2, 1, false], ['Sai on a wrong option is right', 2, 2, true],
 ]) {
   test(`judging: ${name}`, () => {
-    const reading = toRead(run({ order: [question(7, 3, { answer: 3 })], random: () => random }));
-    const shown = random < 0.5 ? 3 : 2;
+    const order = [question(7, 3, { answer: 3 })];
+    const reading = toRead(run({ order, seed: seedWhere((r) => r.shown[0] === shown, { order }) }));
     const done = pick(reading, said);
-    assert.deepEqual(done.last, { id: 7, shown, said, truth: random < 0.5 ? 1 : 2, right, points: right ? 150 : 0, critical: false, finish: 0 });
+    assert.deepEqual(done.last, { id: 7, shown, said, truth: shown === 3 ? 1 : 2, right, points: right ? 150 : 0, critical: false, finish: 0 });
     assert.deepEqual(done.missed, right ? [] : [{ id: 7, shown, said }]);
   });
 }

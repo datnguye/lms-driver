@@ -6,8 +6,8 @@ const AT = 1_780_000_000_000;
 const attempt = (startedAt, correct = 28) => ({ startedAt, at: startedAt + 600_000, correct });
 const drill = (id, at) => ({ id, chosen: 1, at });
 
-test('a backup keeps every lms: key but the ad choice and the exam in progress', () => {
-  const entries = { 'lms:b:history': [attempt(1)], 'lms:b:exam': { ids: [] }, 'lms:consent': { choice: 'none' }, 'lms:pins': ['b'], other: 1 };
+test('a backup keeps every lms: key but the ad choice, the exam in progress and the Thách bạn name', () => {
+  const entries = { 'lms:b:history': [attempt(1)], 'lms:b:exam': { ids: [] }, 'lms:consent': { choice: 'none' }, 'lms:nick': 'Lan', 'lms:pins': ['b'], other: 1 };
   assert.deepEqual(makeBackup(entries, AT), { kind: BACKUP_KIND, version: 1, at: AT, data: { 'lms:b:history': [attempt(1)], 'lms:pins': ['b'] } });
 });
 
