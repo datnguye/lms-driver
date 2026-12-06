@@ -1,7 +1,7 @@
 /**
  * Đường trường pixel art for Chạy Bằng Lái, drawn in code on the low-resolution canvas over the map's road: the commands' and situations' scenery
  * (traffic lights with their stop line and junction, zebra crossings with people, the main road a side road joins, junctions for turns, the hazard ahead, the finish bay),
- * the other cars (oncoming, the slower one to overtake, cross traffic), the warning triangle and the car's own lights. A metre is `PX_PER_M` pixels along the road.
+ * the other cars (oncoming, the slower one to overtake, cross traffic), xe cùng chiều passing by, speed streaks, the warning triangle and the car's own lights. A metre is `PX_PER_M` pixels along the road.
  */
 
 export const PX_PER_M = 2.5;
@@ -16,6 +16,10 @@ const PEOPLE = ['#2f7fd6', '#e67e22', '#7d4fc4', '#2e9e57'];
 const CARS = ['#e9eef2', '#2f7fd6', '#f2c230', '#2e9e57', '#c0392b'];
 const CONE = '#f07a2a';
 const SIGN = '#f2c230';
+const PASSING = ['#d9d4c7', '#5a7fa8', '#c9a227', '#4f8a5b', '#8a8f96'];
+const HELMETS = ['#f4f4ee', '#f2c230', '#2f7fd6', '#2e9e57'];
+const STREAK = 'rgb(255 255 255 / .35)';
+const STREAK_FROM = 25;
 
 const R = (g, color, x, y, w = 1, h = 1) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), w, h); };
 
@@ -29,6 +33,16 @@ function car(g, x, y, color, down = false) {
   R(g, '#8ecae6', left + 1, down ? top + 3 : top + 14, 8, 1);
   R(g, WHITE, left, down ? top + 17 : top, 2, 1);
   R(g, WHITE, left + 8, down ? top + 17 : top, 2, 1);
+}
+
+/** A motorbike and its rider seen from above, 4 × 9, nose up, its middle on (`x`, `y`). */
+function bike(g, x, y, color, helmet) {
+  const left = Math.round(x - 2);
+  const top = Math.round(y - 4);
+  R(g, POLE, left + 1, top, 2, 9);
+  R(g, color, left, top + 3, 4, 4);
+  R(g, helmet, left + 1, top + 3, 2, 2);
+  R(g, WHITE, left + 1, top, 2, 1);
 }
 
 /** A car crossing sideways, 16 × 8, its middle on (`x`, `y`). */
@@ -163,6 +177,35 @@ export function drawDrive(g, scene, t) {
     sign(g, laneX(scene, scene.lanes - 1), y + 2, 4, WHITE);
   }
   for (const event of shown) drawTraffic(g, scene, event);
+}
+
+/** Xe cùng chiều (from `stepTraffic`): each `{ metre, x (lane, fractional while it moves over), speed, kind, colour }`; a standing one shows its brake lights. */
+export function drawPassing(g, scene, cars) {
+  const width = (scene.right - scene.left) / scene.lanes;
+  for (const each of cars) {
+    const x = scene.left + (each.x + 0.5) * width;
+    const y = yOf(scene, each.metre);
+    if (y < -20 || y > scene.h + 20) continue;
+    const standing = each.speed < 1;
+    if (each.kind === 'bike') {
+      bike(g, x, y, PASSING[each.colour], HELMETS[each.colour % HELMETS.length]);
+      if (standing) R(g, BRAKE, x - 1, y + 4, 2, 1);
+    } else {
+      car(g, x, y, PASSING[each.colour]);
+      if (standing) { R(g, BRAKE, x - 5, y + 8, 2, 1); R(g, BRAKE, x + 3, y + 8, 2, 1); }
+    }
+  }
+}
+
+/** Faint streaks inside both road edges, faster than the road, from `STREAK_FROM` km/h on: the longer the faster. */
+export function drawStreaks(g, scene, kmh) {
+  if (kmh < STREAK_FROM) return;
+  const length = Math.round(kmh / 6);
+  g.fillStyle = STREAK;
+  for (let i = 0; i < 6; i += 1) {
+    const y = Math.round((scene.distance * PX_PER_M * 1.8 + i * 47) % (scene.h + length)) - length;
+    g.fillRect(i % 2 ? scene.left + 3 : scene.right - 4, y, 1, length);
+  }
 }
 
 /** The car's lights around its box (`x` middle, `top` and `bottom` rows, `half` width): blinkers (blinking twice a second, steady when `still`), hazard lights, brake lights. */

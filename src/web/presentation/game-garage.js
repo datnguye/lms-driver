@@ -9,7 +9,7 @@ const VEHICLE_NAME = { motorbike: 'xe máy', car: 'ô tô con', truck: 'xe tải
 const lookWith = (look, item) => ({ ...look, [item.kind]: item.id });
 
 /** How far a locked item is: `{have}/{need}` beside a small bar. */
-function progressHtml(item, stats) {
+export function progressHtml(item, stats) {
   const need = item.rule.at;
   const have = need - remaining(item, stats);
   return `<p class="garage-progress"><progress value="${have}" max="${need}" aria-hidden="true"></progress><span>${fmtNumber(have)}/${fmtNumber(need)}</span></p>`;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { catalogue, cleanStats, DEFAULTS, MODELS, gameStats, itemOf, KINDS, newlyUnlocked, pick, remaining, ruleText, selection, UNLOCKS, unlocked } from '../../../src/web/business/game-unlocks.js';
+import { catalogue, cleanStats, DEFAULTS, MODELS, gameStats, itemOf, KINDS, newlyUnlocked, nextLocked, pick, remaining, ruleText, selection, UNLOCKS, unlocked } from '../../../src/web/business/game-unlocks.js';
 
 const NONE = { totalRight: 0, bestScore: 0, dailyStreak: 0, mapsCleared: 0 };
 const ALL = { totalRight: 1000, bestScore: 99999, dailyStreak: 30, mapsCleared: 6 };
@@ -110,4 +110,14 @@ test('a vehicle type\'s Gara: its own models open, are new, are picked and stay 
   assert.deepEqual(pick({}, 'hatchback', stats, 'car'), { bike: 'hatchback', outfit: 'mu-do', trail: 'khong' });
   assert.deepEqual(pick({}, 'xe-ga', stats, 'car'), { bike: 'sedan', outfit: 'mu-do', trail: 'khong' });
   assert.deepEqual(pick({}, 'suv', stats, 'car'), { bike: 'sedan', outfit: 'mu-do', trail: 'khong' });
+});
+
+test('nextLocked: the locked item with the smallest share of its rule still needed, the first on a tie, never a starting item; null once all are open', () => {
+  for (const [stats, want] of [
+    [{ totalRight: 45 }, 'hatchback'],
+    [{ dailyStreak: 6 }, 'vet-sao'],
+    [{ mapsCleared: ['a', 'b', 'c', 'd'], totalRight: 60 }, 'cau-vong'],
+    [{}, 'hatchback'],
+    [{ totalRight: 1e6, bestScore: 1e6, dailyStreak: 1e6, mapsCleared: ['a', 'b', 'c', 'd', 'e'] }, null],
+  ]) assert.equal(nextLocked(cleanStats(stats), 'car')?.id ?? null, want, JSON.stringify(stats));
 });

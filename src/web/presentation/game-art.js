@@ -2,9 +2,12 @@
 
 /** Width of one lane in low-resolution pixels; the road is `lanes × LANE` wide. */
 export const LANE = 28;
-/** The low-resolution width the scene aims for, and the height it needs at least (about 100 m of road ahead of the car); the page scales it up by a whole number. */
-const TARGET_WIDTH = 150;
-const TARGET_HEIGHT = 240;
+/** The low-resolution width the scene aims for, and the height it needs at least (about 55 m of road ahead of the car at `CAR_Y`); the page scales it up by a whole number. */
+const TARGET_WIDTH = 128;
+const TARGET_HEIGHT = 200;
+/** Where the car stands, as a share of the field's height from the top: low, so most of the field is the road ahead. */
+export const CAR_Y = 0.7;
+const ALARM_EDGE = 3;
 
 const BANNER_OVERHANG = 6;
 const PALETTE_VARS = ['gate', 'gate-ink', 'post', 'ok', 'bad', 'spark', 'bonus'];
@@ -80,7 +83,8 @@ function bonusRoad(g, palette, left, right, h, scroll) {
  * One frame of the run on the low-resolution context `g` (`w` × `h`).
  * `scene`: `{ scroll, roadWidth, lanes, bikeX, bikeY, gate: null | { y, lanes, right, chosen, finish }, sparks: [{ x, y, life }] (around the rider), bonus, palette, theme, drive, rider, lights }`.
  * `theme(g, scroll, w, h, t, road)` paints the map (road and roadsides) for `road` `{ left, right, lanes }`, washed gold with checkered edges when `bonus` (đường thưởng); `drive(g, road, t)` paints the drive's scenery and traffic on it;
- * `rider(g, x, y)` draws the rider or vehicle centred on (`x`, `y`) and `lights(g, x, y, t)` its lights; a gate with `finish` carries the Về đích banner.
+ * `rider(g, x, y)` draws the rider or vehicle centred on (`x`, `y`) and `lights(g, x, y, t)` its lights; a gate with `finish` carries the Về đích banner;
+ * `alarm` (0–1, optional) paints a frame of the `bad` colour round the field that fades with it (a fault).
  */
 export function drawScene(g, w, h, scene, t) {
   const { palette } = scene;
@@ -95,14 +99,28 @@ export function drawScene(g, w, h, scene, t) {
   scene.lights?.(g, scene.bikeX, scene.bikeY, t);
   g.fillStyle = palette.spark;
   for (const spark of scene.sparks) if (spark.life > 0) g.fillRect(Math.round(scene.bikeX + spark.x), Math.round(scene.bikeY + spark.y), 1 + Math.round(spark.life), 1 + Math.round(spark.life));
+  if (scene.alarm > 0) alarm(g, palette.bad, w, h, scene.alarm);
 }
 
-/** Size `canvas` to its box in device pixels and give the low-resolution buffer it is scaled up from by a whole number, small enough for its width and its height. */
-export function fitCanvas(canvas, buffer) {
+function alarm(g, colour, w, h, strength) {
+  g.globalAlpha = Math.min(1, strength);
+  g.fillStyle = colour;
+  g.fillRect(0, 0, w, ALARM_EDGE);
+  g.fillRect(0, h - ALARM_EDGE, w, ALARM_EDGE);
+  g.fillRect(0, 0, ALARM_EDGE, h);
+  g.fillRect(w - ALARM_EDGE, 0, ALARM_EDGE, h);
+  g.globalAlpha = 1;
+}
+
+/** The low-resolution size the start screen's preview aims for: a close-up of the car. */
+export const PREVIEW_TARGET = { width: 128, height: 90 };
+
+/** Size `canvas` to its box in device pixels and give the low-resolution buffer it is scaled up from by a whole number, small enough for its width and its height (`target`, the run's by default). */
+export function fitCanvas(canvas, buffer, target = { width: TARGET_WIDTH, height: TARGET_HEIGHT }) {
   const ratio = devicePixelRatio || 1;
   const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
   const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
-  const scale = Math.max(1, Math.min(Math.floor(width / TARGET_WIDTH), Math.floor(height / TARGET_HEIGHT)));
+  const scale = Math.max(1, Math.min(Math.floor(width / target.width), Math.floor(height / target.height)));
   if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
   if (buffer.width !== Math.ceil(width / scale) || buffer.height !== Math.ceil(height / scale)) Object.assign(buffer, { width: Math.ceil(width / scale), height: Math.ceil(height / scale) });
   return { scale, ratio, w: buffer.width, h: buffer.height };

@@ -1,15 +1,18 @@
 import { vehicleOf } from '../business/classes.js';
 import { BONUS_METRES, EVENT_POINTS, SAID_TRUE, choose, drive as act, go, levelOf, multiplier, startRun, steer, stopRun, tick } from '../business/game.js';
 import { JOURNEY, isOpen, mapQuestions, mapsOf, recordMapRun } from '../business/game-maps.js';
-import { gameStats, itemOf, selection, unlocked } from '../business/game-unlocks.js';
+import { gameStats, itemOf, nextLocked, ruleText, selection, unlocked } from '../business/game-unlocks.js';
+import { mulberry32 } from '../business/random.js';
 import { GAME_ROAD, THEORY_TEXT, roadOf, theoryPoints } from '../business/road-test.js';
-import { LANE, drawScene, fitCanvas, present, readPalette } from './game-art.js';
-import { bubbleHtml, bubbleKey, previewHtml, previewOf, contextHtml, contextOf, controlsHtml, faultFlash, faultWords, gearText, hush, idleHtml, idleWords, leadOf, pastAfter, sceneryOf, speak, startWords, tipOf } from './game-drive.js';
+import { CAR_Y, LANE, PREVIEW_TARGET, drawScene, fitCanvas, present, readPalette } from './game-art.js';
+import { bubbleHtml, bubbleKey, metresLeft, previewHtml, previewOf, contextHtml, contextOf, controlsHtml, faultFlash, faultWords, gearText, hush, idleHtml, idleWords, leadOf, pastAfter, sceneryOf, speak, startWords, tipOf } from './game-drive.js';
+import { progressHtml } from './game-garage.js';
 import { mapPickHtml } from './game-map-pick.js';
 import { drawRoad, drawRoadside } from './game-maps-art.js';
 import { createGameMusic } from './game-music.js';
-import { PX_PER_M, drawCarLights, drawDrive } from './game-road-art.js';
+import { PX_PER_M, drawCarLights, drawDrive, drawPassing, drawStreaks } from './game-road-art.js';
 import { SIZE, bodyOf, drawGrid, riderGrid } from './game-sprites.js';
+import { newTraffic, stepTraffic } from './game-traffic.js';
 import { ICON, esc, fmtNumber } from './format.js';
 import { askGoogleLink, explainHtml, optionsHtml, questionHtml } from './views.js';
 
@@ -18,7 +21,14 @@ import { askGoogleLink, explainHtml, optionsHtml, questionHtml } from './views.j
 const END_DELAY = 1500;
 const FLASH_MS = 1400;
 const FINISH_MS = 2000;
-const SHAKE_MS = 300;
+const SHAKE_MS = 350;
+const SHAKE_PX = 3;
+const ALARM_MS = 450;
+const URGENT_M = 10;
+const BUZZ = { fault: [40, 40, 40, 40, 40], wrong: 90, right: 20, clean: 25 };
+const PREVIEW_KMH = 30;
+const PREVIEW_CAR = 0.42;
+const PREVIEW_MS = 5000;
 const SWIPE = 30;
 const FLAG = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2 4 2 4H5"/></svg>';
 const SCORE_MS = 600;
@@ -39,7 +49,8 @@ const SPARKS = { 1: 10, 2: 20, 3: 30 };
 const CONFETTI = 24;
 
 const music = createGameMusic();
-const fresh = () => ({ key: null, setup: null, screen: 'start', run: null, paused: false, result: null, focus: null, endTimer: 0, frame: 0, last: 0, bikeX: null, gateY: null, readElapsed: 0, flashUntil: 0, shakeUntil: 0, scoreUntil: 0, sparks: [], finish: null, past: [], lanes: new Map(), triangles: [], shown: '', context: '', dash: '', examUntil: 0, tips: new Map() });
+const fresh = () => ({ key: null, setup: null, screen: 'start', run: null, paused: false, result: null, focus: null, endTimer: 0, frame: 0, last: 0, bikeX: null, gateY: null, readElapsed: 0, flashUntil: 0, shakeUntil: 0, scoreUntil: 0, sparks: [], finish: null, past: [], lanes: new Map(), triangles: [], shown: '', context: '', dash: '', examUntil: 0, tips: new Map(), alarmUntil: 0, traffic: null, lead: '', preview: null });
+let runs = 0;
 /** The commands and situations whose tip was shown, once a page load. */
 /** How many times each kind of command or situation has shown its tip since the page opened; it shows `TIP_TIMES` times. */
 const tipped = new Map();
@@ -52,6 +63,8 @@ const $ = (id) => document.getElementById(id);
 const announce = (text) => { $('live').textContent = text; };
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const reduceMotion = () => motion.matches;
+/** A short vibration on phones that have it, never with reduced motion. */
+const buzz = (pattern) => { if (!reduceMotion()) navigator.vibrate?.(pattern); };
 
 /** The map after `map` in Chọn bản đồ when it is open, else null. */
 function nextMap(m, map, maps) {
@@ -287,6 +300,8 @@ function overHtml(ctx, m) {
   const newBest = cleared(run) || !['failed', 'stopped', 'critical'].includes(run.end) ? '✓ Kỷ lục mới' : '✓ Điểm cao nhất';
   const record = !result.best ? '' : `<div class="fact"><b class="${result.isNew ? 'game-record' : ''}">${result.isNew ? newBest : fmtNumber(result.best)}</b>${result.isNew ? before : '<span>Kỷ lục</span>'}</div>`;
   const examClass = ['passed', 'quit', 'failed'].includes(run.end) ? (run.drive.score >= run.drive.road.passMark ? 'ok' : 'bad') : '';
+  const tone = cleared(run) || run.end === 'passed' ? 'ok' : ['failed', 'stopped', 'critical'].includes(run.end) ? 'bad' : '';
+  const gara = result.gara && !result.opened.length ? `<div class="game-next"><p>${ICON.lock}<span>Món tiếp ở Gara: <b>${esc(result.gara.name)}</b> · ${esc(ruleText(result.gara))}</span></p>${progressHtml(result.gara, result.stats)}</div>` : '';
   const opened = result.opened.length ? `<div class="game-unlocked"><ul class="game-notes">${result.opened.map((name) => `<li>${ICON.spark}<span>Mở khóa: <b>${esc(name)}</b></span></li>`).join('')}</ul><a href="#/m/${m.id}/garage">Gara${ICON.chev}</a></div>` : '';
   const back = setup.back.here ? `<button id="game-home">${ICON.back}${esc(setup.back.label)}</button>` : '';
   const primary = result.share || result.next ? '' : 'primary';
@@ -294,8 +309,8 @@ function overHtml(ctx, m) {
   return `<section class="game game-over" aria-labelledby="game-h">
     <p class="back-row"><a href="#/m/${m.id}/play">${ICON.back}Về trò chơi</a></p>
     ${setup.cheers(run) && !reduceMotion() ? confettiHtml() : ''}
-    <h1 id="game-h" tabindex="-1">${headingOf(run)}</h1>
-    <p class="game-reason">${esc(reasonOf(run))}</p>
+    <div class="game-result${tone ? ` ${tone}` : ''}"><h1 id="game-h" tabindex="-1">${headingOf(run)}</h1>
+    <p class="game-reason">${esc(reasonOf(run))}</p></div>
     <p class="muted small">Lượt chơi, không phải bài thi thật: trò chơi chỉ chấm những lỗi mô phỏng được.</p>
     <div class="facts game-facts">
       <div class="fact"><b class="game-exam-end ${examClass}">${run.drive.score}/${run.drive.road.start}</b><span>Điểm thi</span></div>
@@ -305,7 +320,7 @@ function overHtml(ctx, m) {
       <div class="fact"><b>${run.bestStreak}</b><span>Chuỗi dài nhất</span></div>
     </div>
     ${result.notes.length ? `<ul class="game-notes">${result.notes.map((note) => `<li>${esc(note)}</li>`).join('')}</ul>` : ''}
-    ${opened}
+    ${opened}${gara}
     <div class="row">${next}${result.share ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}<button class="${primary}" id="game-again">${ICON.refresh}${esc(setup.again)}</button>${weak}${back}</div>
     ${run.drive.faults.length ? faultsHtml(run.drive) : ''}
     ${run.missed.length ? missedHtml(ctx, m, run) : ''}
@@ -350,7 +365,11 @@ function dash() {
   if (text !== state.dash) {
     state.dash = text;
     $('game-kmh').textContent = kmh;
-    if ($('game-gear')) $('game-gear').textContent = gearText(drive);
+    const gear = $('game-gear');
+    if (gear && gear.textContent !== gearText(drive)) {
+      gear.textContent = gearText(drive);
+      pop($('game-gear-cell'));
+    }
     $('game-metres').textContent = fmtNumber(Math.round(drive.distance));
     for (const side of ['left', 'right']) {
       const on = drive.hazard || drive.blinker === side;
@@ -371,6 +390,14 @@ function dash() {
   }
 }
 
+/** Play the CSS pop of `node` again (gear change). */
+function pop(node) {
+  if (reduceMotion()) return;
+  node.classList.remove('pop');
+  void node.offsetWidth;
+  node.classList.add('pop');
+}
+
 /** The bubble of the command or situation that matters now, with its metres left and, the first time a kind comes, its tip. */
 function bubble() {
   const { drive, phase } = state.run;
@@ -380,6 +407,13 @@ function bubble() {
   const idle = phase === 'cruise' && !lead && !ahead && drive.parked;
   const key = lead ? bubbleKey(lead, drive) : ahead ? `ahead:${Math.round(ahead.at - drive.distance)}` : idle ? `idle:${drive.gear}` : '';
   if (key === state.shown) return;
+  const who = lead ? `${lead.id}:${lead.from}` : ahead ? 'ahead' : '';
+  if (who && who !== state.lead && !reduceMotion()) {
+    node.classList.remove('new');
+    void node.offsetWidth;
+    node.classList.add('new');
+  }
+  state.lead = who;
   if (ahead && !state.shown.startsWith('ahead')) announce(`Sát hạch viên, sắp tới: ${drive.road.commands.find((c) => c.id === 'finish').name}.`);
   state.shown = key;
   node.hidden = !lead && !idle && !ahead;
@@ -391,6 +425,7 @@ function bubble() {
     node.innerHTML = idleHtml(drive);
     announce(idleWords(drive));
   }
+  node.classList.toggle('urgent', Boolean(lead && metresLeft(lead, drive.distance) <= URGENT_M && / m$/.test(node.querySelector('.game-cmd-m')?.textContent ?? '')));
 }
 
 /** The score glows green on a gain or red on a loss from the road for a moment. */
@@ -483,6 +518,7 @@ function answered(prev, run, now) {
     state.finish = run.index;
     flash(`${combo ? `${combo} · ` : ''}Về đích! ✓ +${last.finish}`, 'level finish', now, FINISH_MS);
   } else if (combo || showLevel) flash(combo ? `${combo}${showLevel ? ` · Mức ${run.level}` : ''}` : `Mức ${run.level}`, showLevel ? 'level' : 'combo', now);
+  buzz(last.right ? BUZZ.right : BUZZ.wrong);
   if (last.right) sparkle(home ? 3 : times);
   else if (!reduceMotion()) state.shakeUntil = now + SHAKE_MS;
   showBoard(verdictOf(run));
@@ -497,7 +533,8 @@ function finish(run) {
   const before = unlocked(gameStats(ctx.progress.game(m)), vehicle);
   const result = state.setup.record(ctx, m, run);
   const after = unlocked(gameStats(ctx.progress.game(m, { right: ctx.progress.game(m).right + run.right })), vehicle);
-  state.result = { notes: [], share: false, ...result, opened: after.filter((id) => !before.includes(id)).map((id) => itemOf(id).name) };
+  const stats = gameStats(ctx.progress.game(m));
+  state.result = { notes: [], share: false, ...result, opened: after.filter((id) => !before.includes(id)).map((id) => itemOf(id).name), gara: nextLocked(stats, vehicle), stats };
   announce(`${headingOf(run)}. ${reasonOf(run)} ${fmtNumber(run.score)} điểm.`);
   state.endTimer = setTimeout(showOver, run.end === 'quit' ? 0 : END_DELAY);
 }
@@ -538,8 +575,12 @@ function judged(prev, run, now) {
     flash(faults.map(faultFlash).join(' · '), 'fault', now);
     music.effect('bump');
     pulseExam(now);
+    state.alarmUntil = now + ALARM_MS;
+    buzz(BUZZ.fault);
     if (!reduceMotion()) state.shakeUntil = now + SHAKE_MS;
   } else if (clean.length) {
+    sparkle(1);
+    buzz(BUZZ.clean);
     announce(clean.map((e) => `✓ ${e.name} +${EVENT_POINTS}`).join('. '));
     flash(`✓ ${clean.at(-1).name} +${EVENT_POINTS}`, 'clean', now);
     music.effect('pickup');
@@ -618,8 +659,11 @@ function frame(now) {
   const { run } = state;
   if (!run || !view?.size) return;
   const { h } = view.size;
-  const carY = Math.round(h * 0.64);
+  const carY = Math.round(h * CAR_Y);
   const reduced = reduceMotion();
+  const { drive: before } = run;
+  const scenery = sceneryOf(before, state.past, state.lanes);
+  if (!state.paused && !reduced && run.phase === 'cruise') stepTraffic(state.traffic, before, scenery, dt);
   if (!state.paused) {
     if (run.phase === 'read') state.readElapsed += dt;
     state.gateY = gateY(run, carY, dt);
@@ -652,16 +696,23 @@ function frame(now) {
   }
   const question = ['read', 'result', 'over'].includes(state.run.phase) && state.run.index < state.run.order.length ? state.run.order[state.run.index] : null;
   const gate = state.gateY === null || !question ? null : { y: state.gateY, lanes: 2, right: state.run.last && state.run.phase !== 'read' ? state.run.last.truth : 0, chosen: state.run.phase !== 'read' ? state.run.last?.said : 0, finish: state.finish === state.run.index };
-  const scenery = sceneryOf(drive, state.past, state.lanes);
+  const shown = sceneryOf(drive, state.past, state.lanes);
   state.triangles = state.triangles.filter((metre) => metre > drive.distance - 60);
-  const road = (g, { left, right, lanes }, t) => drawDrive(g, { w: view.size.w, h, left, right, lanes, carY: Math.round(carY - SIZE.top.h / 3 + bodyOf(view.look.bike).top), distance: drive.distance, still: reduced, events: scenery, triangles: state.triangles }, t);
+  const road = (g, { left, right, lanes }, t) => {
+    const scene = { w: view.size.w, h, left, right, lanes, carY: Math.round(carY - SIZE.top.h / 3 + bodyOf(view.look.bike).top), distance: drive.distance, still: reduced, events: shown, triangles: state.triangles };
+    if (reduced) return drawDrive(g, scene, t);
+    drawStreaks(g, scene, drive.speed);
+    drawDrive(g, scene, t);
+    drawPassing(g, scene, state.traffic.cars);
+  };
   const lights = (g, x, y, t) => {
     const body = bodyOf(view.look.bike);
     const top = Math.round(y - SIZE.top.h / 3);
     drawCarLights(g, { x, top: top + body.top, bottom: top + body.bottom, half: body.half }, drive, t, reduced);
   };
-  draw({ scroll: drive.distance * PX_PER_M, roadWidth: 3 * LANE, lanes: 3, bikeX: state.bikeX, bikeY: carY, gate, sparks: state.sparks, bonus: reached(state.run), drive: road, lights }, now / 1000);
-  const shake = !reduced && now < state.shakeUntil ? Math.round(Math.sin(now / 20) * 2) : 0;
+  const alarm = Math.max(0, (state.alarmUntil - now) / ALARM_MS);
+  draw({ scroll: drive.distance * PX_PER_M, roadWidth: 3 * LANE, lanes: 3, bikeX: state.bikeX, bikeY: carY, gate, sparks: state.sparks, bonus: reached(state.run), drive: road, lights, alarm }, now / 1000);
+  const shake = !reduced && now < state.shakeUntil ? Math.round(Math.sin(now / 20) * SHAKE_PX) : 0;
   present(view.canvas, view.buffer, view.size.scale, shake);
 }
 
@@ -694,10 +745,43 @@ function riderOf(look) {
   return (g, x, y) => g.drawImage(sprite, Math.round(x - SIZE.top.w / 2), Math.round(y - SIZE.top.h / 3));
 }
 
-function drawPreview() {
+/** The start screen's road: still, or with motion on, the car cruising and weaving between lanes with xe cùng chiều passing (attract mode). */
+function drawPreview(t = state.preview?.t ?? 0) {
   const { w, h } = view.size;
-  draw({ scroll: 0, roadWidth: 3 * LANE, lanes: 3, bikeX: w / 2 + LANE, bikeY: Math.round(h * 0.6), gate: null, sparks: [], bonus: false }, 0);
+  const car = state.preview;
+  const carY = Math.round(h * PREVIEW_CAR);
+  const bikeX = w / 2 + LANE * (car ? Math.sin(t * 0.6) : 1);
+  const lane = Math.round((bikeX - (w - 3 * LANE) / 2) / LANE - 0.5);
+  const road = car && ((g, { left, right, lanes }) => {
+    const scene = { w, h, left, right, lanes, carY, distance: car.distance };
+    drawStreaks(g, scene, PREVIEW_KMH);
+    drawPassing(g, scene, car.traffic.cars);
+  });
+  if (car) car.lane = Math.max(0, Math.min(2, lane));
+  draw({ scroll: car ? car.distance * PX_PER_M : 0, roadWidth: 3 * LANE, lanes: 3, bikeX, bikeY: carY, gate: null, sparks: [], bonus: false, drive: road }, t);
   present(view.canvas, view.buffer, view.size.scale, 0);
+}
+
+/** One frame of the attract mode; it stops on its last frame after `PREVIEW_MS` (nothing moves on its own for longer). */
+function previewFrame(now) {
+  if (state.screen !== 'start' || !view?.size || !state.preview) return;
+  const car = state.preview;
+  car.started ??= now;
+  state.frame = now - car.started < PREVIEW_MS ? requestAnimationFrame(previewFrame) : 0;
+  const dt = Math.min(0.1, (now - state.last) / 1000);
+  state.last = now;
+  car.distance += (PREVIEW_KMH / 3.6) * dt;
+  stepTraffic(car.traffic, car, [], dt);
+  car.t = now / 1000;
+  drawPreview(car.t);
+}
+
+/** Start the attract mode of the start screen, once a visit of the screen (not with reduced motion). */
+function startPreview() {
+  if (reduceMotion() || !view.canvas || state.frame || state.preview) return;
+  state.preview = { distance: 0, lane: 2, speed: PREVIEW_KMH, traffic: newTraffic(mulberry32(7)) };
+  state.last = performance.now();
+  state.frame = requestAnimationFrame(previewFrame);
 }
 
 /** Where the open board covers the whole field (phones, low windows); the field grows under it while the car stands still, and the canvas keeps its size. */
@@ -706,7 +790,7 @@ const COVERED = '(max-width: 520px), (max-height: 600px)';
 function fit() {
   const board = $('game-board');
   if (board && !board.hidden && matchMedia(COVERED).matches) return;
-  view.size = fitCanvas(view.canvas, view.buffer);
+  view.size = fitCanvas(view.canvas, view.buffer, state.screen === 'start' ? PREVIEW_TARGET : undefined);
   measureBoard();
   if (state.screen === 'start') drawPreview();
 }
@@ -764,7 +848,9 @@ function setMuted(muted) {
 
 function begin() {
   const { ctx, m } = view;
-  Object.assign(state, { ...fresh(), key: state.key, setup: state.setup, screen: 'play', run: newRun(ctx, m), focus: 'game-h' });
+  stopLoop();
+  runs += 1;
+  Object.assign(state, { ...fresh(), key: state.key, setup: state.setup, screen: 'play', run: newRun(ctx, m), focus: 'game-h', traffic: newTraffic(mulberry32(runs)) });
   state.setup.started(ctx, m);
   music.start(ctx.progress.game(m).muted);
   view.render();
@@ -903,6 +989,7 @@ export function mountGame(ctx, m, render) {
     resizer.observe(view.canvas);
     fit();
   }
+  if (state.screen === 'start' && view.canvas) startPreview();
   if (state.screen === 'play') {
     const field = $('game-field');
     field.addEventListener('pointerdown', onPointerDown);

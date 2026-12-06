@@ -78,6 +78,7 @@ test('a new day: the challenge page with no ads and no consent bar even with ads
   assert.match(await page.textContent('h1'), /Thử thách hằng ngày/);
   assert.match(await page.textContent('#h-daily'), /Hôm nay chưa chạy/);
   assert.ok(await page.isVisible('#daily-start'));
+  assert.ok(await page.$eval('#daily-start', (button) => Boolean(button.closest('.row').nextElementSibling?.textContent.startsWith('Lượt chạy đầu tiên'))), 'the start button comes before how the day is scored');
   assert.match(await page.textContent('.daily-card'), /Thử thách luôn chạy đủ 20 câu và lái tới hết đường: lỗi và câu sai \(cả câu điểm liệt\) vẫn trừ Điểm thi nhưng không bao giờ hết lượt sớm\. Đã trả lời câu đầu là ngày được tính, kể cả khi rời trang giữa chừng\./);
   assert.match(await page.textContent('.daily-card'), /Thi đường trường theo Thông tư 12\/2025\/TT-BCA/);
   assert.equal(await page.locator('.consent-bar, ins.adsbygoogle').count(), 0);

@@ -72,6 +72,12 @@ export function remaining(item, stats) {
   return item.rule ? Math.max(0, item.rule.at - stats[item.rule.stat]) : 0;
 }
 
+/** Món tiếp ở Gara: the locked item of the `vehicle` type's catalogue nearest to open (the smallest share of its rule still needed; the first in the catalogue on a tie), or null when every item is open. */
+export function nextLocked(stats, vehicle) {
+  const share = (item) => remaining(item, stats) / item.rule.at;
+  return catalogue(vehicle).filter((item) => remaining(item, stats)).reduce((best, item) => (!best || share(item) < share(best) ? item : best), null);
+}
+
 /** The ids open for these stats, in the order of the `vehicle` type's catalogue. */
 export const unlocked = (stats, vehicle) => catalogue(vehicle).filter((item) => !remaining(item, stats)).map((item) => item.id);
 

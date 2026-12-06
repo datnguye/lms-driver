@@ -32,6 +32,7 @@ const blocks = [
   port('SPRITES', 'presentation/game-sprites.js', 'const { DEFAULTS, itemOf } = GARA;\n'),
   port('RUN_ART', 'presentation/game-art.js'),
   port('ROAD_ART', 'presentation/game-road-art.js'),
+  port('TRAFFIC', 'presentation/game-traffic.js'),
   port('DRIVE', 'presentation/game-drive.js', `${['GAME_WINDOW', 'SCENE_LEAD', 'SURPRISE_LEAD', 'SETTLE_SECONDS', 'MOVE_OFF_GEAR'].map((n) => `const ${n} = ${num(n)};`).join('\n')}\nconst EDGE = 2;\n${situations}\n`, ['isSituation']),
 ];
 

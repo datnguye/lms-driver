@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { canGate, shownWrong } from '../../src/web/business/game-maps.js';
+import { gameStats, nextLocked, remaining, ruleText } from '../../src/web/business/game-unlocks.js';
 import { boardTruth, course, freeze, judgeGate, obey } from './drive.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
@@ -206,6 +207,7 @@ test('the start command: the bubble names it verbatim with the metres left and a
   await start(page);
   const said = await listen(page);
   await page.clock.runFor(300);
+  assert.ok(await page.$eval('#game-cmd', (node) => node.classList.contains('new')), 'a new command pops in');
   assert.match(await page.textContent('#game-cmd'), /Sát hạch viên\s*Xuất phát\s*còn 30 giây\s*Bấm Thắt dây, xi nhan ◁, Phanh tay \(nhả\) rồi Số \+ tới số 3; vào làn rồi tắt xi nhan\./);
   assert.deepEqual(await page.$$eval('#game-context button', (nodes) => nodes.map((n) => n.textContent.replace(/^\w\s?/, '').trim())), ['Thắt dây', 'Nhả phanh tay']);
   await page.click('[data-act="belt"]');
@@ -411,6 +413,11 @@ test('five wrong answers take the Điểm thi under 80: Trượt, Vì sao trừ 
   assert.equal(await page.evaluate(() => document.activeElement.id), 'game-h');
   assert.equal(await page.textContent('#game-h'), 'Trượt');
   assert.equal(await page.textContent('.game-reason'), 'Điểm thi 75/100: trượt, dưới 80.');
+  assert.ok(await page.$eval('.game-result', (node) => node.classList.contains('bad')), 'a failed run: the red result frame');
+  const stats = gameStats(await storageOf(page, 'lms:b:game'));
+  const nearest = nextLocked(stats, 'car');
+  const have = nearest.rule.at - remaining(nearest, stats);
+  assert.equal(await page.textContent('.game-next'), `Món tiếp ở Gara: ${nearest.name} · ${ruleText(nearest)}${have.toLocaleString('vi-VN')}/${nearest.rule.at.toLocaleString('vi-VN')}`, 'the locked item nearest to open, with how far it is');
   assert.match(await page.textContent('.game-facts'), /75\/100Điểm thi[\s\S]*✓ Điểm cao nhất[\s\S]*1\/6câu đúng[\s\S]*Chuỗi dài nhất/);
   assert.ok(await firstIs(page, '.game-over'), 'Về trò chơi comes first on the end screen');
   assert.deepEqual(await page.$$eval('.game-fault-text', (nodes) => nodes.map((n) => n.textContent)), Array(5).fill('Trả lời sai câu lý thuyết (luật trò chơi)'));
@@ -457,6 +464,7 @@ test('Dừng chạy ends the run from the pause screen', async () => {
   await stopRun(page);
   assert.match(await page.textContent('.game-reason'), /Bạn đã dừng chạy\./);
   assert.equal(await page.textContent('#game-h'), 'Đã dừng');
+  assert.equal(await page.getAttribute('.game-result', 'class'), 'game-result', 'a run stopped: a neutral result frame');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'game-h', 'the end heading has the focus');
   assert.equal(await page.locator('.game-facts .fact').count(), 4, 'a first run with 0 points has no Kỷ lục tile');
   assert.equal(await page.locator('#game-faults').count(), 0, 'no fault, no Vì sao trừ điểm?');
@@ -472,6 +480,7 @@ test('a run on a map adds its right answers to the total, keeps the map Kỷ l�
   await answer(page, true, A1, A1_GAME);
   await stopRun(page);
   assert.deepEqual(await page.$$eval('.game-unlocked li', (nodes) => nodes.map((n) => n.textContent.trim())), ['Mở khóa: Xe ga']);
+  assert.equal(await page.locator('.game-next').count(), 0, 'no Món tiếp ở Gara when the run opened one');
   assert.equal(await page.locator('.game-unlocked a[href="#/m/a1/garage"]').count(), 1);
   assert.match(await page.textContent('.game-facts'), /✓ Kỷ lục mới/, 'the map\'s own Kỷ lục, not the module\'s 5.000');
   const saved = await storageOf(page, 'lms:a1:game');
@@ -592,6 +601,7 @@ test('a clean run that clears a map: chuỗi and Mức flashes, Về đích! +20
   assert.match(heard, /Về đích! \+200 điểm\. Điểm thi chốt 100 trên 100/);
   assert.match(heard, /Tình huống: Đèn tín hiệu\. Đèn đỏ: Phanh, dừng trước vạch, chờ đèn xanh\./);
   assert.equal(await page.textContent('#game-h'), 'Về đích!');
+  assert.equal(await page.getAttribute('.game-result', 'class'), 'game-result ok', 'a cleared map: the green result frame');
   assert.equal(await page.textContent('.game-reason'), 'Điểm thi 100/100: đạt (từ 80).');
   assert.equal(await page.locator('.game-confetti[aria-hidden="true"]').count(), 1);
   assert.equal(await page.locator('#game-faults').count(), 0);

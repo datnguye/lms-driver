@@ -10,6 +10,20 @@ const VIEW_AHEAD = 170;
 const VIEW_BEHIND = 90;
 
 const SHV = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M9 13l3 3 3-3"/></svg>';
+/** The game's own line icons for the controls (dashboard symbols, original): blinkers, gears, brake, handbrake, belt, hazard lights, warning triangle, horn, high beam. */
+const GLYPH = {
+  blinkLeft: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5 6 12l10 7z"/></svg>',
+  blinkRight: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l10 7-10 7z"/></svg>',
+  gearDown: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6l5 5 5-5M7 13l5 5 5-5"/></svg>',
+  gearUp: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18l5-5 5 5M7 11l5-5 5 5"/></svg>',
+  brake: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M5 6a9 9 0 0 0 0 12M19 6a9 9 0 0 1 0 12M12 9v3.5M12 15v.5"/></svg>',
+  handbrake: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M5 6a9 9 0 0 0 0 12M19 6a9 9 0 0 1 0 12M10.5 15.5v-7h2a2 2 0 0 1 0 4h-2"/></svg>',
+  belt: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M7 21v-6a5 5 0 0 1 10 0v6M9 10.5l7 9"/></svg>',
+  hazard: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10l-4 7h8z"/></svg>',
+  triangle: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 16h16z"/><path d="M12 16v5M8 21h8"/></svg>',
+  horn: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h4l10-5v14L7 14H3z"/><path d="M7 14l1 5h3l-1-4"/><path d="M20 9v6"/></svg>',
+  flash: '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6a6 6 0 0 0 0 12z"/><path d="M14 8h7M14 12h7M14 16h7"/></svg>',
+};
 const WARN = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>';
 
 /** The gear as the dashboard shows it: N or 1–5 (số sàn), P or D (số tự động), nothing on a xe máy. */
@@ -136,6 +150,9 @@ export function contextOf(drive) {
   ].filter(Boolean);
 }
 
+/** The icon a context button leads with. */
+const glyphOf = (id) => ({ 'lane-left': ICON.left, 'lane-right': ICON.right })[id] ?? GLYPH[id];
+
 const CONTEXT = {
   belt: ['B', 'Thắt dây'], handbrake: ['K', 'Phanh tay'], hazard: ['Z', 'Đèn khẩn cấp'], triangle: ['T', 'Đặt biển cảnh báo'], horn: ['H', 'Còi'], flash: ['F', 'Pha'],
   'lane-left': ['←', 'Sang làn trái'], 'lane-right': ['→', 'Sang làn phải'],
@@ -146,7 +163,7 @@ export function contextHtml(ids, drive) {
   const release = drive.handbrake && drive.active.some((e) => e.id === 'start');
   const on = release ? { hazard: drive.hazard } : { handbrake: drive.handbrake, hazard: drive.hazard };
   const label = (id) => (id === 'handbrake' && release ? 'Nhả phanh tay' : CONTEXT[id][1]);
-  return ids.map((id) => `<button class="game-ctx" data-act="${id}"${id in on ? ` aria-pressed="${on[id]}"` : ''}><span class="game-ctx-key" aria-hidden="true">${CONTEXT[id][0]}</span>${label(id)}</button>`).join('');
+  return ids.map((id) => `<button class="game-ctx" data-act="${id}"${id in on ? ` aria-pressed="${on[id]}"` : ''}><span class="game-ctx-key" aria-hidden="true">${CONTEXT[id][0]}</span>${glyphOf(id)}<span>${label(id)}</span></button>`).join('');
 }
 
 /** The dashboard and the control bar under the road. */
@@ -154,18 +171,18 @@ export function controlsHtml(drive) {
   const { gearbox } = drive;
   const [down, up] = gearWords(gearbox);
   return `<div class="game-dash" id="game-dash">
-      <span class="game-blink" id="game-blink-left" aria-hidden="true">◁</span>
+      <span class="game-blink" id="game-blink-left" aria-hidden="true">${GLYPH.blinkLeft}</span>
       <span class="game-dash-cell"><b id="game-kmh">0</b> km/h</span>
       ${gearbox === 'none' ? '' : `<span class="game-dash-cell game-gear" id="game-gear-cell"><span class="lbl-sm">Số</span> <b id="game-gear">${gearText(drive)}</b></span>`}
       <span class="game-dash-cell"><b id="game-metres">0</b> m</span>
-      <span class="game-blink" id="game-blink-right" aria-hidden="true">▷</span>
+      <span class="game-blink" id="game-blink-right" aria-hidden="true">${GLYPH.blinkRight}</span>
     </div>
     <div class="game-controls" role="group" aria-label="Điều khiển xe">
-      <button data-act="blinker-left" aria-pressed="false" aria-label="Xi nhan trái"><span aria-hidden="true">◁</span><span class="lbl">Xi nhan</span></button>
-      <button data-act="gear-down">${ICON.down}<span>${down}</span></button>
-      <button data-act="brake" id="game-brake" aria-pressed="false"><span>Phanh</span></button>
-      <button data-act="gear-up">${ICON.up}<span>${up}</span></button>
-      <button data-act="blinker-right" aria-pressed="false" aria-label="Xi nhan phải"><span class="lbl">Xi nhan</span><span aria-hidden="true">▷</span></button>
+      <button data-act="blinker-left" aria-pressed="false" aria-label="Xi nhan trái">${GLYPH.blinkLeft}<span class="lbl" aria-hidden="true">Xi nhan</span></button>
+      <button data-act="gear-down">${GLYPH.gearDown}<span class="lbl">${down}</span></button>
+      <button data-act="brake" id="game-brake" aria-pressed="false">${GLYPH.brake}<span class="lbl">Phanh</span></button>
+      <button data-act="gear-up">${GLYPH.gearUp}<span class="lbl">${up}</span></button>
+      <button data-act="blinker-right" aria-pressed="false" aria-label="Xi nhan phải">${GLYPH.blinkRight}<span class="lbl" aria-hidden="true">Xi nhan</span></button>
     </div>`;
 }
 
