@@ -525,7 +525,7 @@ function started(prev, run) {
     if (tip) state.tips.set(`${event.id}:${event.from}`, tip);
     announce(startWords(event, tip));
     const muted = view.ctx.progress.game(view.m).muted;
-    if (muted || !speak(`${event.name}${event.dir ? `, sang ${event.dir < 0 ? 'trái' : 'phải'}` : ''}`)) music.effect('warn');
+    if (muted || !speak(`${event.name}${event.dir ? `, sang ${event.dir < 0 ? 'trái' : 'phải'}` : ''}`, music.wake)) music.effect('warn');
   }
 }
 
@@ -817,6 +817,7 @@ const STEER = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 };
 const KEYS = { arrowup: 'gear-up', arrowdown: 'gear-down', q: 'blinker-left', e: 'blinker-right', h: 'horn', f: 'flash', b: 'belt', k: 'handbrake', z: 'hazard', t: 'triangle' };
 
 function onKey(event) {
+  music.wake();
   if (state.screen !== 'play' || !state.run || state.run.end || event.metaKey || event.ctrlKey || event.altKey || $('dlg')?.open) return;
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   if (key === 'Escape' || key === 'p') {
@@ -890,6 +891,7 @@ export function mountGame(ctx, m, render) {
   root.addEventListener('click', onClick);
   root.addEventListener('change', onChange);
   root.addEventListener('mousedown', keepKeys);
+  root.addEventListener('pointerdown', music.wake);
   if (first) {
     document.addEventListener('keydown', onKey);
     document.addEventListener('keyup', onKeyUp);

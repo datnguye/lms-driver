@@ -43,6 +43,7 @@ const bpmOf = (level) => Math.min(190, 150 + 4 * (level - 1));
 
 /**
  * Music and effects for one page. Nothing is created before `start()`, which must follow a learner's tap or key; it sets the audio session (Safari) to `playback`, so the iPhone silent switch does not mute the game.
+ * When the system suspends or interrupts it while it should play, it resumes it (`wake`).
  * The context runs only while a run is live (from `start()` to `finale()` or `stop()`), not paused and not muted; pausing or muting suspends it, so the loop and its clock stand still.
  */
 export function createGameMusic() {
@@ -64,6 +65,7 @@ export function createGameMusic() {
   const build = () => {
     if (navigator.audioSession) navigator.audioSession.type = 'playback';
     ac = new AudioContext();
+    ac.onstatechange = wake;
     const master = ac.createGain();
     master.gain.value = MASTER;
     master.connect(ac.destination);
@@ -148,6 +150,10 @@ export function createGameMusic() {
     else ac.resume();
   };
 
+  const wake = () => {
+    if (ac && live && !muted && !paused && ac.state !== 'running') ac.resume();
+  };
+
   const silence = () => {
     clearInterval(timer);
     timer = 0;
@@ -182,6 +188,8 @@ export function createGameMusic() {
     pause() { paused = true; sync(); },
     resume() { paused = false; sync(); },
     mute(on) { muted = on; sync(); },
+    /** The system stopped the sound behind the page's back (a voice read aloud, a call, another app): start it again when it should play; called on its own and on each tap or key, since iOS lets a page resume only then. */
+    wake,
     /** `right`, `wrong`, `level`, `combo`, `finish`, `over`, or for the drive `warn` (a command or situation comes, the horn), `bump` (a fault), `pickup` (done clean), `dodge` (the headlight flash); nothing while muted or paused. */
     effect(kind) { effect(kind); },
     /** The run is over: the loop stops, the last effect (`finish`, `over` or any other) plays, then the context suspends until the next start. */

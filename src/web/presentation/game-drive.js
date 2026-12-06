@@ -193,8 +193,8 @@ export function pastAfter(past, before, after, distance) {
   return [...past.filter((e) => e.line > distance - VIEW_BEHIND), ...over];
 }
 
-/** Read `text` aloud in a Vietnamese voice when the browser has one (one on the device first); true when it speaks, so the page plays a chime instead when it cannot. */
-export function speak(text) {
+/** Read `text` aloud in a Vietnamese voice when the browser has one (one on the device first), then `done()`; true when it speaks, so the page plays a chime instead when it cannot. */
+export function speak(text, done) {
   const synth = globalThis.speechSynthesis;
   if (!synth) return false;
   const vietnamese = synth.getVoices().filter((v) => v.lang?.toLowerCase().startsWith('vi'));
@@ -204,6 +204,7 @@ export function speak(text) {
   const said = new SpeechSynthesisUtterance(text);
   said.voice = voice;
   said.lang = voice.lang;
+  said.onend = done;
   synth.speak(said);
   return true;
 }

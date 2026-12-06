@@ -362,6 +362,8 @@ test('music starts on Bắt đầu chạy, past the silent switch, suspends on p
   await start(page);
   await page.waitForFunction(() => window.__audio[0]?.state === 'running');
   assert.equal(await page.evaluate(() => navigator.audioSession.type), 'playback', 'the iPhone silent switch does not mute the game');
+  await page.evaluate(() => window.__audio[0].suspend());
+  await page.waitForFunction(() => window.__audio[0].state === 'running', null, { timeout: 5000 });
   await page.keyboard.press('p');
   await page.waitForFunction(() => window.__audio[0].state === 'suspended');
   await page.click('#game-resume');
