@@ -32,6 +32,17 @@ Chủ dự án quyết (06/12/2026, giao toàn quyền khi vắng): **Chạy B�
   - Trang phục chỉ có ở xe máy; xe khác có mẫu xe và vệt đường.
   - Lệnh đọc to bằng giọng tiếng Việt của trình duyệt khi có, không thì tiếng chuông; lần đầu mỗi loại lệnh có một dòng hướng dẫn bằng tên nút.
 
+- **Bước chơi thử** (chủ dự án giao quyết khi vắng, 06/12/2026, sau một buổi chơi thử độc lập: [20261206-3c21](../proposals/20261206-3c21-choi-thu-duong-truong.md)):
+  - **Về đích chốt Điểm thi**: kết quả bài thi của lượt là cuối cùng ở câu về đích; đường thưởng 300 m không trừ gì, chỉ cộng điểm. Lý do: thắng rồi mà thành trượt vì một lỗi trên đoạn ăn mừng là phạt người chơi giỏi; đoạn đó để vui, có lối ra rõ.
+  - **Nguyên nhân** cạnh chữ nguyên văn: chữ luật (*Vi phạm quy tắc giao thông đường bộ*) giữ nguyên văn, nhưng người học cần biết mình làm sai gì; nguyên nhân là lời của trò chơi theo `check`, không thay chữ của văn bản.
+  - **Sạch cần phản ứng, không thêm lỗi thi**: bảng không có lỗi giảm tốc ở xe ngược chiều (Thông tư 12) thì không trừ, nhưng không phanh nhẹ, không về làn phải thì không có +50. Học được phản xạ mà không bịa luật.
+  - **Thời gian để tắt xi nhan**: lỗi `signalOff` chấm 20 m sau khoảng xuất phát; chấm ngay ở mét 15 là không cho người học kịp làm.
+  - **Cổng chưa chọn**: không chọn thì không phải chọn **Đúng**; hết giờ là câu sai, không lưu lần luyện (lần luyện chỉ ghi điều người học thật sự chọn).
+  - **Nhịp**: khoảng giữa các bài ngắn lại, kế hoạch vừa số cổng, một phần ba tình huống **bất ngờ** (45 m: vẫn đủ 2 giây phản xạ và phanh ở 50 km/h).
+  - **Hướng dẫn hai lần** mỗi loại thay cho một lần: người chơi thử thấy dòng hướng dẫn biến mất mà chưa kịp đọc.
+  - **Lệnh kết thúc báo trước 50 m** (bong bóng *sắp tới*): văn bản cho 5 m để bật xi nhan phải, ở 30 km/h là 0,6 giây, ngắn hơn phản xạ người; xi nhan bật trước khi có lệnh vẫn tính.
+  - **Số sàn chỉ xuất phát ở số 1, 2** (luật trò chơi, vì không mô phỏng chết máy): trước đây xuất phát ở số 5 không bị gì; bong bóng nhắc *Bấm Số − về số 1 rồi Số + để chạy.*
+
 ## Hệ quả
 
 - Khi thông tư đổi bảng lỗi, chỉ dữ liệu đổi; `npm test` kiểm mọi `road` thật và mỗi lỗi của mỗi bảng có một kịch bản test làm nó xảy ra.

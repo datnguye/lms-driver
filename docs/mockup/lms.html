@@ -657,7 +657,6 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 
 .game-start .game-hero { display: grid; grid-template-columns: minmax(120px, 220px) 1fr; gap: 24px; align-items: center; }
 .game-preview { width: 100%; aspect-ratio: 3 / 4; border-radius: 12px; border: 1px solid var(--line); }
-.game-best { font-size: 1.1rem; }
 .game-switches { display: grid; gap: 4px; margin: 12px 0 16px; }
 .game-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
 .game-switch input { width: 22px; height: 22px; accent-color: var(--accent-fill); }
@@ -685,6 +684,7 @@ body:has(.game-play) .page-tail { display: none; }
 .game-board-head h2 { margin: 0; font-size: 1rem; }
 .game-board-head .grow { flex: 1; }
 #game-go { min-height: 44px; }
+#game-go[aria-disabled="true"] { color: var(--muted); border-style: dashed; cursor: default; }
 .game-board-text, .game-answer { overflow-y: auto; overscroll-behavior: contain; line-height: 1.4; background: linear-gradient(var(--panel), var(--panel)) bottom / 100% 16px no-repeat local, linear-gradient(to top, color-mix(in srgb, var(--text) 25%, transparent), transparent) bottom / 100% 12px no-repeat scroll; }
 .game-board-text { flex: 0 1 auto; min-height: 2.8em; }
 .game-answer { flex: 0 1 auto; min-height: 3.2em; max-height: 30cqh; }
@@ -787,7 +787,17 @@ a.game-map:hover { border-color: var(--line-strong); }
 .game-unlocked .game-notes { margin-bottom: 4px; }
 .game-unlocked > a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .game-keys > span { display: block; }
-@media (pointer: coarse) { .game-keys .game-keys-board { display: none; } }
+@media not (pointer: fine) { .game-keys .game-keys-board { display: none; } }
+@media (pointer: fine) { .game-keys .game-keys-touch { display: none; } }
+.game-rules { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+.game-rules > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; font-weight: 700; cursor: pointer; }
+.game-rules > summary::before { content: "▸"; }
+.game-rules[open] > summary::before { content: "▾"; }
+.game-scale { margin-top: -4px; }
+.game-rules .game-keys { margin-top: 8px; }
+.game-go-row { margin-bottom: 12px; }
+.game-go-row .primary { min-height: 52px; padding-inline: 24px; font-size: 1.1rem; }
+@media (max-width: 640px) { .game-go-row .primary { flex: 1; } }
 .game-to-maps { display: none; }
 @media (max-width: 640px) { .game-to-maps { display: inline-flex; } }
 .game-over { position: relative; }
@@ -858,12 +868,13 @@ a.game-map:hover { border-color: var(--line-strong); }
 .game-cmd.idle::after { border-color: var(--line-strong); }
 .game-cmd-ico { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); }
 .game-cmd-ico .icon { width: 20px; height: 20px; }
-.game-cmd-text { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; line-height: 1.3; }
+.game-cmd-text { flex: 1; margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; line-height: 1.3; }
 .game-cmd-who { flex-basis: 100%; font-size: .75rem; font-weight: 700; color: var(--muted); }
 .game-cmd-text b { font-size: 1rem; }
 .game-cmd-dir { font-weight: 800; color: var(--accent); white-space: nowrap; }
 .game-cmd-m { margin-left: auto; font-size: .875rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .game-cmd-m b { font-size: 1.05rem; color: var(--accent); }
+.game-cmd-blink { flex-basis: 100%; font-size: .8125rem; font-weight: 700; color: var(--accent); }
 .game-cmd-tip { flex-basis: 100%; font-size: .875rem; color: var(--text); }
 .game-context { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .game-ctx { min-height: 44px; padding: 4px 12px; gap: 6px; font-weight: 700; background: var(--panel); border: 2px solid var(--accent); box-shadow: 0 2px 8px rgb(0 0 0 / .3); }
@@ -872,9 +883,11 @@ a.game-map:hover { border-color: var(--line-strong); }
 .game-board:not([hidden]) ~ .game-flash { bottom: 1%; }
 @media (max-height: 600px) { .game-board { max-height: 88cqh; } .game-q-img { max-height: 8cqh; } }
 .game-ctx-key { font-size: .75rem; padding: 0 4px; border: 1px solid currentColor; border-radius: 4px; }
-@media (pointer: coarse) { .game-ctx-key { display: none; } }
+@media not (pointer: fine) { .game-ctx-key { display: none; } }
 .game-dash { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .game-dash-cell b { font-size: 1.1rem; }
+.game-dash.frozen { color: var(--muted); }
+.game-dash.frozen b { font-weight: 600; }
 .game-blink { font-size: 1.2rem; color: var(--line-strong); }
 .game-blink.on { color: #ffb52e; animation: game-blink .5s steps(1) infinite; }
 @keyframes game-blink { 50% { opacity: .25; } }
@@ -897,7 +910,9 @@ a.game-map:hover { border-color: var(--line-strong); }
 .game-faults { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 8px; }
 .game-fault { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .game-fault .muted { grid-column: 2; }
-.game-fault-pts { grid-row: 1 / 3; font-weight: 800; color: var(--bad); font-variant-numeric: tabular-nums; }
+.game-fault-cause { grid-column: 2; }
+.game-fault-text { grid-column: 2; }
+.game-fault-pts { grid-row: 1 / 4; font-weight: 800; color: var(--bad); font-variant-numeric: tabular-nums; }
 .game-fault.stop { border-color: var(--bad); }
 @media (max-width: 520px) {
   .game-exam b { font-size: 1.1rem; }
@@ -1712,9 +1727,20 @@ function simClick(t) {
 
 </script>
 <script>
-/** Ported from src/web/business/road-test.js (keep in step; generated, do not edit by hand): GAME_ROAD, THEORY_TEXT. */
+/** Ported from src/web/business/road-test.js (keep in step; generated, do not edit by hand): GAME_ROAD, THEORY_TEXT, THEORY_CAUSE, causeOf. */
 const ROAD = (() => {
 const THEORY_TEXT = 'Trả lời sai câu lý thuyết (luật trò chơi)';
+const CAUSES = {
+  'start.signal': 'Xuất phát không xi nhan trái', 'start.handbrake': 'Xuất phát chưa nhả phanh tay', 'overtake.signal': 'Vượt xe không xi nhan trái', 'turnLeft.signal': 'Rẽ trái không xi nhan',
+  'turnRight.signal': 'Rẽ phải không xi nhan', 'gearUp.change': 'Không tăng số kịp', 'gearDown.change': 'Không giảm số kịp', 'pedestrian.yield': 'Không dừng cho người đi bộ',
+  'minorRoad.yield': 'Không nhường xe trên đường chính', 'hazard.ignored': 'Không dừng xe khi có nguy hiểm',
+  belt: 'Chưa thắt dây an toàn', signal: 'Dừng xe không xi nhan phải', handbrake: 'Dừng xe không kéo phanh tay', gears: 'Không lên số kịp', late: 'Xuất phát quá chậm',
+  signalOff: 'Quên tắt xi nhan trái', warn: 'Vượt xe không còi hay nháy pha', twoLanes: 'Chuyển hai làn một lúc', slow: 'Không giảm tốc', lane: 'Không vào làn rẽ',
+  neutral: 'Dừng xe không về số N hay P', triangle: 'Không đặt biển cảnh báo', edge: 'Dừng xe không sát lề phải', gearDown: 'Không giảm số trước khi dừng', pastLine: 'Dừng quá vạch dừng',
+  red: 'Vượt đèn đỏ', accident: 'Ở làn trái khi gặp xe ngược chiều', laneSignal: 'Đổi làn không xi nhan', lowGear: 'Số cao mà chạy chậm', ignored: 'Không làm theo lệnh',
+};
+const THEORY_CAUSE = 'Trả lời sai câu Đúng/Sai';
+const causeOf = (where, check) => CAUSES[`${where}.${check}`] ?? CAUSES[check];
 const BREACH = 'Vi phạm quy tắc giao thông (luật trò chơi)';
 /** Hạng A1, A and B1 have no road test: the game's own traffic situations, faults and pass mark, all game rules. */
 const GAME_ROAD = {
@@ -1731,7 +1757,7 @@ const GAME_ROAD = {
     { id: 'accident', in: 'any', check: 'accident', text: 'Va chạm với xe ngược chiều (luật trò chơi)', points: 'stop' },
   ],
 };
-return { GAME_ROAD, THEORY_TEXT };
+return { GAME_ROAD, THEORY_TEXT, THEORY_CAUSE, causeOf };
 })();
 /** Ported from src/web/business/game-unlocks.js (keep in step; generated, do not edit by hand): KINDS, UNLOCKS, MODELS, itemOf, catalogue, DEFAULTS, cleanStats, gameStats, remaining, unlocked, newlyUnlocked, selection, pick, ruleText. */
 const GARA = (() => {
@@ -2704,7 +2730,7 @@ const { DEFAULTS, itemOf } = GARA;
  * A sprite is a grid of colours (null is see-through); each part gets a dark 1-pixel outline, then the grid is painted one canvas pixel per cell and scaled up by CSS.
  */
 
-const SIZE = { side: { w: 36, h: 38 }, top: { w: 20, h: 44 } };
+const SIZE = { side: { w: 36, h: 38 }, top: { w: 20, h: 60 } };
 const HEADROOM = { side: 10, top: 0 };
 
 const INK = '#1e1715';
@@ -2877,16 +2903,17 @@ function topGoat(g, o) {
   part(g, (l) => { line(l, 7, 16, 6, 19, C.horn); line(l, 12, 16, 13, 19, C.horn); });
 }
 
-function smoke(g) {
-  [[10, 32, 2], [8, 36, 2.5], [12, 39, 2.5], [9, 42, 2]].forEach(([x, y, r]) => disc(g, x, y, r, '#b9b2a8'));
+/** A plume widening behind the tail row `t`, darker near the exhaust. */
+function smoke(g, t) {
+  [[10, t + 13, 3.6, '#d9d3ca'], [10, t + 9, 3, '#c9c2b8'], [10, t + 5, 2.2, '#b9b2a8'], [10, t + 2, 1.4, '#9c958b']].forEach(([x, y, r, c]) => disc(g, x, y, r, c));
 }
 
-function stars(g) {
-  [[9, 32], [13, 35], [6, 37], [11, 40], [15, 42], [4, 42]].forEach(([x, y]) => { rect(g, x - 1, y, 3, 1, '#f2c230'); rect(g, x, y - 1, 1, 3, '#f2c230'); });
+function stars(g, t) {
+  [[9, 2], [13, 5], [6, 7], [11, 10], [15, 12], [4, 12]].forEach(([x, y]) => { rect(g, x - 1, t + y, 3, 1, '#f2c230'); rect(g, x, t + y - 1, 1, 3, '#f2c230'); });
 }
 
-function rainbow(g) {
-  ['#d63a2f', '#e67e22', '#f2c230', '#2e9e57', '#2f7fd6', '#7d4fc4'].forEach((c, i) => rect(g, 7 + i, 30, 1, 14, c));
+function rainbow(g, t) {
+  ['#d63a2f', '#e67e22', '#f2c230', '#2e9e57', '#2f7fd6', '#7d4fc4'].forEach((c, i) => rect(g, 7 + i, t, 1, 14, c));
 }
 
 const GLASS = '#8ecae6';
@@ -2939,7 +2966,7 @@ function topCargo(l, kind, m, x, y, w, h) {
   if (kind === 'cars') for (let r = y + 1; r < y + h - 6; r += 9) rect(l, x + 2, r, w - 4, 7, ['#c0392b', '#2f7fd6', '#2e9e57'][(r - y) % 3]);
 }
 
-/** A model from above, nose up, on the 20 × 44 grid. */
+/** A model from above, nose up, on the 20 × 60 grid (its trail behind it). */
 function topVehicle(g, id) {
   const m = MODELS[id];
   const type = itemOf(id).vehicle;
@@ -3062,7 +3089,7 @@ function riderGrid(view, look) {
     sideGoat(g, bike, outfit);
     sideFront(g, bike, outfit);
   } else {
-    (TRAILS[look.trail] ?? TRAILS[DEFAULTS.trail])(g);
+    (TRAILS[look.trail] ?? TRAILS[DEFAULTS.trail])(g, bodyOf(bike).bottom);
     topBike(g, bike);
     topGoat(g, outfit);
   }
@@ -3073,7 +3100,7 @@ function vehicleGrid(view, look) {
   const g = grid(SIZE[view].w, SIZE[view].h, HEADROOM[view]);
   if (view === 'side') sideVehicle(g, look.bike);
   else {
-    (TRAILS[look.trail] ?? TRAILS[DEFAULTS.trail])(g);
+    (TRAILS[look.trail] ?? TRAILS[DEFAULTS.trail])(g, bodyOf(look.bike).bottom);
     topVehicle(g, look.bike);
   }
   return g;
@@ -3409,21 +3436,29 @@ function drawCarLights(g, { x, top, bottom, half }, { blinker, hazard, brake }, 
 }
 return { PX_PER_M, drawDrive, drawCarLights };
 })();
-/** Ported from src/web/presentation/game-drive.js (keep in step; generated, do not edit by hand): isSituation, gearText, gearWords, tipOf, metresLeft, bubbleHtml, idleWords, idleHtml, leadOf, startWords, faultWords, contextOf, contextHtml, controlsHtml, sceneryOf, pastAfter, speak, hush. */
+/** Ported from src/web/presentation/game-drive.js (keep in step; generated, do not edit by hand): gearText, gearWords, tipOf, metresLeft, bubbleKey, bubbleHtml, FINISH_PREVIEW, previewOf, previewHtml, idleWords, idleHtml, leadOf, startWords, faultWords, faultFlash, contextOf, contextHtml, controlsHtml, sceneryOf, pastAfter, speak, hush, isSituation. */
 const DRIVE = (() => {
 const GAME_WINDOW = 80;
 const SCENE_LEAD = 60;
+const SURPRISE_LEAD = 45;
 const SETTLE_SECONDS = 10;
+const MOVE_OFF_GEAR = 2;
 const EDGE = 2;
+const SITUATIONS = ['light', 'pedestrian', 'minorRoad', 'oncoming'];
+const isSituation = (id) => SITUATIONS.includes(id);
+
+/** The metres a plan entry stays on before its line or end: the rule set's `window`, else the game's (a surprise situation shows up later). */
+function windowOf(road, entry) {
+  if (entry.surprise) return SURPRISE_LEAD;
+  return [...road.commands, ...road.situations].find((e) => e.id === entry.id)?.window ?? (isSituation(entry.id) ? SCENE_LEAD : GAME_WINDOW);
+}
 /**
  * The drive of Chạy Bằng Lái on the page: the dashboard (speed, gear, blinkers, distance), the control bar and the context buttons, the bubble of the sát hạch viên's command or the situation ahead
  * with its first-time tip, the words read out, the voice, and the scenery list the canvas draws. Pure text and HTML builders but `speak`.
  */
 
-const SITUATIONS = ['light', 'pedestrian', 'minorRoad', 'oncoming'];
 const VIEW_AHEAD = 170;
 const VIEW_BEHIND = 90;
-const isSituation = (id) => SITUATIONS.includes(id);
 
 const SHV = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M9 13l3 3 3-3"/></svg>';
 const WARN = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>';
@@ -3445,7 +3480,7 @@ function tipOf(event, gearbox, spec) {
   const [down, up] = gearWords(gearbox);
   const manual = gearbox === 'manual';
   const tips = {
-    start: () => `Bấm Thắt dây, xi nhan ◁, Phanh tay (nhả) rồi ${up}${manual ? ` tới số ${spec.gear}` : ''}.`,
+    start: () => `Bấm Thắt dây, xi nhan ◁, Phanh tay (nhả) rồi ${up}${manual ? ` tới số ${spec.gear}` : ''}; vào làn rồi tắt xi nhan.`,
     gearUp: () => `Bấm ${up}${manual ? ` trong ${spec.window} m` : ''}: xe nhanh thêm.`,
     gearDown: () => `Bấm ${down}${manual ? ` trong ${spec.window} m` : ''}: xe chậm lại.`,
     overtake: () => 'Bấm Còi hoặc Pha, xi nhan ◁ rồi sang làn trái.',
@@ -3465,19 +3500,59 @@ function tipOf(event, gearbox, spec) {
 /** The metres left to the end of an event's window (commands) or its line (situations), never below 0. */
 const metresLeft = (event, distance) => Math.max(0, Math.round(event.to - distance));
 
-/** The bubble of the event that matters now (a command before a situation): icon, the verbatim name, the metres left (stopped for a stop command: the seconds left to finish it), the tip when it is the first time. */
+/** The seconds left to drive off before the start's `late` fault, while the car has not left the line; null when the road has no such fault or the car has left. */
+function startSeconds(event, drive) {
+  const late = event.id === 'start' && !event.departed && drive.road.faults.find((f) => f.in === 'start' && f.check === 'late');
+  return late ? Math.max(0, Math.ceil(late.seconds - (drive.time - event.issued))) : null;
+}
+
+/** The count of the bubble: seconds to finish a stop or to drive off, else the metres left to the end of the window or the line. */
+function countOf(event, drive) {
+  const settle = event.stop && drive.parked ? Math.max(0, Math.ceil(SETTLE_SECONDS - (drive.time - event.stop.at))) : null;
+  if (settle !== null) return `làm xong trong <b>${settle}</b> giây`;
+  const seconds = startSeconds(event, drive);
+  if (seconds !== null) return `còn <b>${seconds}</b> giây`;
+  const left = metresLeft(event, drive.distance);
+  return left ? `${event.id === 'oncoming' ? 'gặp xe sau' : isSituation(event.id) ? 'vạch sau' : 'còn'} <b>${left}</b> m` : '';
+}
+
+/** What the bubble keys its redraw on: the event, its count, the blinker. */
+const bubbleKey = (event, drive) => `${event.id}:${event.from}:${countOf(event, drive)}:${drive.blinker}`;
+
+/** The bubble of the event that matters now (a command before a situation): icon, the verbatim name, the count, the blinker that is on, the tip the first times. */
 function bubbleHtml(event, drive, tip) {
   const situation = isSituation(event.id);
-  const left = metresLeft(event, drive.distance);
-  const settle = event.stop && drive.parked ? Math.max(0, Math.ceil(SETTLE_SECONDS - (drive.time - event.stop.at))) : null;
-  const count = settle !== null ? `<span class="game-cmd-m">làm xong trong <b>${settle}</b> giây</span>` : left ? `<span class="game-cmd-m">${event.id === 'oncoming' ? 'gặp xe sau' : situation ? 'vạch sau' : 'còn'} <b>${left}</b> m</span>` : '';
+  const count = countOf(event, drive);
+  const blinker = drive.blinker ? `<span class="game-cmd-blink">Xi nhan ${drive.blinker === 'left' ? '◁' : '▷'} đang bật</span>` : '';
   return `<span class="game-cmd-ico" aria-hidden="true">${situation ? WARN : SHV}</span>
-    <p class="game-cmd-text"><span class="game-cmd-who">${situation ? 'Tình huống' : 'Sát hạch viên'}</span> <b>${esc(event.name)}</b>${event.dir ? `<span class="game-cmd-dir">${event.dir < 0 ? '◁ sang trái' : 'sang phải ▷'}</span>` : ''}${count}${tip ? `<span class="game-cmd-tip">${esc(tip)}</span>` : ''}</p>`;
+    <p class="game-cmd-text"><span class="game-cmd-who">${situation ? 'Tình huống' : 'Sát hạch viên'}</span> <b>${esc(event.name)}</b>${event.dir ? `<span class="game-cmd-dir">${event.dir < 0 ? '◁ sang trái' : 'sang phải ▷'}</span>` : ''}${count ? `<span class="game-cmd-m">${count}</span>` : ''}${blinker}${tip ? `<span class="game-cmd-tip">${esc(tip)}</span>` : ''}</p>`;
+}
+
+/** The finish command is announced this many metres ahead (game rule): its 5 m to signal are shorter than a reaction. */
+const FINISH_PREVIEW = 50;
+
+/** The plan's finish when it is within `FINISH_PREVIEW` metres and nothing else is on, else null. */
+function previewOf(drive) {
+  const next = drive.plan[drive.next];
+  return next?.id === 'finish' && !drive.active.length && next.at - drive.distance <= FINISH_PREVIEW ? next : null;
+}
+
+/** The bubble that announces the finish command ahead: its name, the metres to it, what to get ready. */
+function previewHtml(entry, drive) {
+  const name = drive.road.commands.find((c) => c.id === 'finish').name;
+  return `<span class="game-cmd-ico" aria-hidden="true">${SHV}</span>
+    <p class="game-cmd-text"><span class="game-cmd-who">Sát hạch viên · sắp tới</span> <b>${esc(name)}</b><span class="game-cmd-m">sau <b>${metresLeft({ to: entry.at }, drive.distance)}</b> m</span><span class="game-cmd-tip">Chuẩn bị bật xi nhan ▷ ngay khi có lệnh.</span></p>`;
+}
+
+/** How to drive off a standing car: a gear up, or on a manual standing in gear 2 or above, back to gear 1 first (it does not move off in a high gear). */
+function idleTip({ gearbox, gear }) {
+  const [down, up] = gearWords(gearbox);
+  return gearbox === 'manual' && gear >= MOVE_OFF_GEAR ? `Bấm ${down} về số 1 rồi ${up} để chạy.` : `Bấm ${up} (↑) để chạy.`;
 }
 
 /** The bubble while the car stands with nothing to do: how to drive off. */
-const idleWords = (gearbox) => `Xe đang đứng. Bấm ${gearWords(gearbox)[1]} (↑) để chạy.`;
-const idleHtml = (gearbox) => `<p class="game-cmd-text"><b>Xe đang đứng</b><span class="game-cmd-tip">Bấm ${gearWords(gearbox)[1]} (↑) để chạy.</span></p>`;
+const idleWords = (drive) => `Xe đang đứng. ${idleTip(drive)}`;
+const idleHtml = (drive) => `<p class="game-cmd-text"><b>Xe đang đứng</b><span class="game-cmd-tip">${idleTip(drive)}</span></p>`;
 
 /** The event the bubble shows: the newest command, else the newest situation, else none. */
 const leadOf = (active) => [...active].reverse().find((e) => !isSituation(e.id)) ?? active.at(-1) ?? null;
@@ -3485,8 +3560,11 @@ const leadOf = (active) => [...active].reverse().find((e) => !isSituation(e.id))
 /** What the live region reads when an event starts. */
 const startWords = (event, tip) => `${isSituation(event.id) ? 'Tình huống' : 'Sát hạch viên'}: ${event.name}${event.dir ? `, sang ${side(event.dir)}` : ''}.${tip ? ` ${tip}` : ''}`;
 
-/** A fault as read out and in the flash: `−10 · text` or `Đình chỉ · text`. */
-const faultWords = (fault) => (fault.points === 'stop' ? `Đình chỉ: ${fault.text}` : `Lỗi: ${fault.text}, trừ ${fault.points} điểm`);
+/** A fault as read out: its cause, then its verbatim text and the points or Đình chỉ. */
+const faultWords = (fault) => (fault.points === 'stop' ? `Đình chỉ: ${fault.cause}. ${fault.text}` : `Lỗi: ${fault.cause}. ${fault.text}, trừ ${fault.points} điểm`);
+
+/** A fault in the flash: `−10 Vượt đèn đỏ` or `Đình chỉ: cause`. */
+const faultFlash = (fault) => (fault.points === 'stop' ? `Đình chỉ: ${fault.cause}` : `−${fault.points} ${fault.cause}`);
 
 /**
  * The context buttons the drive needs now, by id: Thắt dây and Phanh tay before the start, Phanh tay at a stop, Đèn khẩn cấp and Đặt biển cảnh báo at a hazard stop,
@@ -3542,20 +3620,15 @@ function controlsHtml(drive) {
     </div>`;
 }
 
-const windowOf = (road, id) => {
-  const spec = [...road.commands, ...road.situations].find((e) => e.id === id);
-  return spec?.window ?? (isSituation(id) ? SCENE_LEAD : GAME_WINDOW);
-};
-
 /**
- * The scenery the canvas draws for the drive now: the plan entries a little ahead (their line where they will be), the events on, and `past` (events over, kept until well behind).
+ * The scenery the canvas draws for the drive now: the plan entries a little ahead (their line where they will be; a surprise is not seen before it comes), the events on, and `past` (events over, kept until well behind).
  * `lanes` remembers the lane of the car each overtake met first, by its start metre.
  */
 function sceneryOf(drive, past, lanes) {
   const ahead = [];
   for (let i = drive.next; i < drive.plan.length && drive.plan[i].at <= drive.distance + VIEW_AHEAD; i += 1) {
-    const { id, at } = drive.plan[i];
-    ahead.push({ id, from: at, line: at + windowOf(drive.road, id), done: false, seed: i });
+    const entry = drive.plan[i];
+    if (!entry.surprise) ahead.push({ id: entry.id, from: entry.at, line: entry.at + windowOf(drive.road, entry), done: false, seed: i });
   }
   const on = drive.active.map((e) => {
     if (e.id === 'overtake' && !lanes.has(e.from)) lanes.set(e.from, drive.lane);
@@ -3588,7 +3661,7 @@ function speak(text) {
 
 /** Stop reading aloud (pause, the end). */
 const hush = () => globalThis.speechSynthesis?.cancel();
-return { isSituation, gearText, gearWords, tipOf, metresLeft, bubbleHtml, idleWords, idleHtml, leadOf, startWords, faultWords, contextOf, contextHtml, controlsHtml, sceneryOf, pastAfter, speak, hush };
+return { gearText, gearWords, tipOf, metresLeft, bubbleKey, bubbleHtml, FINISH_PREVIEW, previewOf, previewHtml, idleWords, idleHtml, leadOf, startWords, faultWords, faultFlash, contextOf, contextHtml, controlsHtml, sceneryOf, pastAfter, speak, hush, isSituation };
 })();
 </script>
 <script>
@@ -3612,7 +3685,7 @@ const FLAG = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="
 const PICK_HINT = '<span class="game-pick-hint" aria-hidden="true"><span class="touch">Chạm lần nữa để đi</span><span class="keys">Chọn lại hoặc Space để đi</span></span>';
 const FLAME = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2.5 1 4 2.5 4.5C11 9 10.5 5.5 12 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
 const KEYS_HELP = `<p class="muted small game-keys"><span class="game-keys-board">Bàn phím: <kbd>←</kbd> <kbd>→</kbd> đổi làn, <kbd>↑</kbd> <kbd>↓</kbd> số, <kbd>Q</kbd> <kbd>E</kbd> xi nhan trái, phải, <kbd>Space</kbd> phanh (giữ), <kbd>H</kbd> còi, <kbd>F</kbd> pha, <kbd>B</kbd> dây an toàn, <kbd>K</kbd> phanh tay, <kbd>Z</kbd> đèn khẩn cấp, <kbd>T</kbd> đặt biển cảnh báo; ở cổng: <kbd>1</kbd> Đúng, <kbd>2</kbd> Sai, bấm lần nữa hoặc <kbd>Space</kbd> để đi ngay; <kbd>Esc</kbd> tạm dừng, <kbd>M</kbd> âm thanh.</span>
-  <span>Điện thoại: thanh nút dưới đường (xi nhan, số, phanh giữ tay), vuốt ngang để đổi làn; nút cần lúc nào hiện lúc đó. Ở cổng: chạm Đúng hay Sai, chạm lần nữa hoặc chạm mặt đường để đi ngay.</span></p>`;
+  <span class="game-keys-touch">Điện thoại: thanh nút dưới đường (xi nhan, số, phanh giữ tay), vuốt ngang để đổi làn; nút cần lúc nào hiện lúc đó. Ở cổng: chạm Đúng hay Sai, chạm lần nữa hoặc chạm mặt đường để đi ngay.</span></p>`;
 const GATES = [['✓', 'Đúng'], ['✕', 'Sai']];
 const DAILY_QUESTIONS = 20;
 const backRow = (m) => `<p class="back-row"><a href="#/m/${m.id}/play">${ICON.back}Về trò chơi</a></p>`;
@@ -3639,16 +3712,16 @@ const TT108 = ['game-minor', 'game-overtake', 'game-hazard', 'game-hazard-placed
 function eventOf(road, id, from, extra = {}) {
   const spec = [...road.commands, ...road.situations].find((e) => e.id === id);
   const window = spec.window ?? (DRIVE.isSituation(id) ? 60 : 80);
-  return { id, kind: DRIVE.isSituation(id) ? 'situation' : 'command', name: spec.name, do: spec.do, spec, from, to: from + window, triangle: false, ...extra };
+  return { id, kind: DRIVE.isSituation(id) ? 'situation' : 'command', name: spec.name, do: spec.do, spec, from, to: from + window, issued: 0, triangle: false, ...extra };
 }
 /** A fault of the rule set's table as the drive keeps it: `{ id, text, points, at }`. */
-const faultOf = (road, id, at) => { const f = road.faults.find((x) => x.id === id); return { id, text: f.text, points: f.points, at }; };
-const theoryFault = (at) => ({ id: 'theory', text: ROAD.THEORY_TEXT, points: 5, at });
+const faultOf = (road, id, at) => { const f = road.faults.find((x) => x.id === id); return { id, text: f.text, cause: ROAD.causeOf(f.in, f.check), points: f.points, at }; };
+const theoryFault = (at) => ({ id: 'theory', text: ROAD.THEORY_TEXT, cause: ROAD.THEORY_CAUSE, points: 5, at });
 
 /** A drive under way on the module's road: the car in the right lane at `distance`, fields overridden by `extra`. */
 function fakeDrive(m, extra) {
   const road = roadOf(selectedRule(m));
-  const drive = { road, gearbox: gearboxOf(m), lane: 2, speed: 30, gear: 3, parked: false, blinker: null, brake: false, handbrake: false, belt: true, hazard: false, distance: 400, score: road.start, faults: [], plan: [], next: 0, active: [], end: null, ...extra };
+  const drive = { time: 3, road, gearbox: gearboxOf(m), lane: 2, speed: 30, gear: 3, parked: false, blinker: null, brake: false, handbrake: false, belt: true, hazard: false, distance: 400, score: road.start, faults: [], plan: [], next: 0, active: [], end: null, ...extra };
   if (drive.gearbox === 'automatic' && drive.gear) drive.gear = Math.min(drive.gear, 5);
   return drive;
 }
@@ -3673,7 +3746,7 @@ function gameScenario(name, mid = (GAME_ROUTES[name] ?? '#/m/b').split('/')[2]) 
   const fixQ = m.questions.find((q) => q.chapter === 1 && !q.image && !q.critical && q.options.length === 3);
   const road = roadOf(selectedRule(m));
   const run = (extra) => ({ phase: 'cruise', q: null, index: 7, score: 1250, streak: 4, level: 2, lane: 0, read: 0.62, answered: 7, right: 6, bestStreak: 4, missed: [], paused: false, picked: null, verdict: null, flash: null, tip: false, past: [], triangles: [], ...extra });
-  const atGate = (q, extra) => run({ phase: 'read', q, lane: 1, drive: fakeDrive(m, { speed: 0, gear: 1, distance: 640, score: 95, faults: [faultOf(road, road.faults.find((f) => f.in === 'start').id, 4)] }), ...extra });
+  const atGate = (q, extra) => run({ phase: 'read', q, lane: null, drive: fakeDrive(m, { speed: 0, gear: 1, distance: 640, score: 95, faults: [faultOf(road, road.faults.find((f) => f.in === 'start').id, 4)] }), ...extra });
   const drives = {
     'game-idle-a1': () => run({ index: 0, score: 0, streak: 0, level: 1, answered: 0, right: 0, bestStreak: 0, drive: fakeDrive(m, { distance: 0, speed: 0, gear: 0, parked: true, handbrake: true, belt: false }) }),
     'game-drive-start': () => run({ index: 0, score: 0, streak: 0, level: 1, answered: 0, right: 0, bestStreak: 0, tip: true, drive: fakeDrive(m, { distance: 0, speed: 0, gear: 0, parked: true, handbrake: true, belt: false, active: [eventOf(road, 'start', 0)] }) }),
@@ -3685,15 +3758,19 @@ function gameScenario(name, mid = (GAME_ROUTES[name] ?? '#/m/b').split('/')[2]) 
     'game-overtake': () => run({ tip: true, drive: fakeDrive(m, { distance: 912, speed: 34, gear: 3, blinker: 'left', active: [eventOf(road, 'overtake', 900, { lane: 2 })] }) }),
     'game-hazard': () => run({ tip: true, drive: fakeDrive(m, { distance: 1196, speed: 0, gear: 0, parked: true, handbrake: true, hazard: true, active: [eventOf(road, 'hazard', 1150)] }) }),
     'game-hazard-placed': () => run({ triangles: [1180], drive: fakeDrive(m, { distance: 1196, speed: 0, gear: 0, parked: true, handbrake: true, hazard: true, active: [eventOf(road, 'hazard', 1150, { triangle: true })] }) }),
+    'game-finish-ahead': () => run({ index: 11, score: 3820, answered: 11, right: 9, drive: fakeDrive(m, { distance: 2300, speed: 30, gear: 3, score: 90, plan: [{ id: 'finish', at: 2340 }], faults: [faultOf(road, road.faults.find((f) => f.in === 'start').id, 3)] }) }),
     'game-end-cmd': () => run({ index: 11, score: 3820, answered: 11, right: 9, drive: fakeDrive(m, { distance: 2366, speed: 8, gear: 1, brake: true, blinker: 'right', score: 90, faults: [faultOf(road, road.faults.find((f) => f.in === 'start').id, 3)], active: [eventOf(road, 'finish', 2340)] }) }),
-    'game-fault': () => run({ flash: { text: `−${road.faults.find((f) => f.id === 'red').points} Điểm thi`, kind: 'fault' }, examLoss: true, past: [{ id: 'light', from: 280, line: 340, done: false, seed: 280 }], drive: fakeDrive(m, { distance: 360, speed: 20, gear: 2, score: road.start - road.faults.find((f) => f.id === 'red').points, faults: [faultOf(road, 'red', 341)] }) }),
-    'game-board': () => atGate(signQ, { shown: lastWrong(signQ), picked: 2 }),
+    'game-fault': () => run({ flash: { text: `−${road.faults.find((f) => f.id === 'red').points} ${ROAD.causeOf('light', 'red')}`, kind: 'fault' }, examLoss: true, past: [{ id: 'light', from: 280, line: 340, done: false, seed: 280 }], drive: fakeDrive(m, { distance: 360, speed: 20, gear: 2, score: road.start - road.faults.find((f) => f.id === 'red').points, faults: [faultOf(road, 'red', 341)] }) }),
+    'game-board': () => atGate(signQ, { shown: lastWrong(signQ), lane: 1, picked: 2 }),
+    'game-board-none': () => atGate(signQ, { shown: lastWrong(signQ) }),
+    'game-board-timeout': () => atGate(fixQ, { phase: 'result', index: 4, score: 820, streak: 0, level: 1, answered: 5, right: 3, bestStreak: 3, shown: lastWrong(fixQ), verdict: { said: null, right: false, text: '✕ Hết giờ, đáp án này sai' } }),
     'game-paused': () => atGate(signQ, { shown: lastWrong(signQ), paused: true }),
     'daily-board': () => atGate(signQ, { lane: 0, daily: true }),
     'game-board-long': () => atGate(longQ, { index: 10, score: 2150, streak: 6, level: 3, answered: 10, right: 8, bestStreak: 6, shown: lastWrong(longQ) }),
-    'game-board-fix': () => atGate(fixQ, { phase: 'result', index: 4, score: 820, streak: 0, level: 1, lane: 0, answered: 5, right: 3, bestStreak: 3, shown: lastWrong(fixQ), verdict: { said: 1, right: false, text: '✕ Sai, đáp án này sai' } }),
-    'game-combo': () => atGate(signQ, { phase: 'result', index: 9, score: 1980, streak: 6, level: 3, answered: 10, right: 9, bestStreak: 6, shown: lastWrong(signQ), verdict: { said: 2, right: true, text: '✓ Đúng +320 · Mức 3' }, flash: { text: 'Chuỗi 6! ×3 · Mức 3', kind: 'combo' } }),
-    'game-finish': () => atGate(signQ, { phase: 'result', index: 10, score: 4120, streak: 6, level: 5, lane: 0, answered: 11, right: 10, bestStreak: 8, verdict: { said: 1, right: true, text: '✓ Đúng +350' }, flash: { text: 'Chuỗi 6! ×3 · Về đích! ✓ +200', kind: 'level finish' }, finish: true }),
+    'game-board-fix': () => atGate(fixQ, { phase: 'result', index: 4, score: 820, streak: 0, level: 1, lane: 0, answered: 5, right: 3, bestStreak: 3, shown: lastWrong(fixQ), verdict: { said: 1, right: false, text: '✕ Chưa đúng, đáp án này sai' } }),
+    'game-combo': () => atGate(signQ, { phase: 'result', index: 9, score: 1980, streak: 6, level: 3, answered: 10, right: 9, bestStreak: 6, shown: lastWrong(signQ), verdict: { said: 2, right: true, text: '✓ Chính xác +320 · Mức 3' }, flash: { text: 'Chuỗi 6! ×3 · Mức 3', kind: 'combo' } }),
+    'game-finish': () => atGate(signQ, { phase: 'result', index: 10, score: 4120, streak: 6, level: 5, lane: 0, answered: 11, right: 10, bestStreak: 8, verdict: { said: 1, right: true, text: '✓ Chính xác +350' }, flash: { text: 'Chuỗi 6! ×3 · Về đích! ✓ +200', kind: 'level finish' }, finish: true, bonusLeft: 300 }),
+    'game-bonus': () => run({ index: 11, score: 4570, streak: 7, level: 5, answered: 11, right: 10, bestStreak: 8, bonusLeft: 186, flash: { text: '✓ Xe đi ngược chiều +50', kind: 'clean' }, past: [{ id: 'oncoming', from: 2160, line: 2220, done: true, seed: 2160 }], drive: fakeDrive(m, { distance: 2232, speed: 30, gear: 3, score: 95, faults: [faultOf(road, road.faults.find((f) => f.in === 'start').id, 4)] }) }),
   };
   drives['game-oncoming-a1'] = drives['game-oncoming'];
   if (drives[name]) S.run = drives[name]();
@@ -3707,9 +3784,9 @@ function gameScenario(name, mid = (GAME_ROUTES[name] ?? '#/m/b').split('/')[2]) 
     return { ...run, drive: fakeDrive(m, { score: road.start - lost, faults: all }) };
   };
   const overs = {
-    'game-over': () => over('failed', [faultOf(road, start[0].id, 2), faultOf(road, road.faults.find((f) => f.in === 'pedestrian').id, 512)], { opened: ['SUV'] }),
+    'game-over': () => over('failed', [faultOf(road, start[0].id, 2), faultOf(road, road.faults.find((f) => f.in === 'pedestrian').id, 512)], { opened: ['SUV'], missed: [...missed, { id: fixQ.id, shown: fixQ.answer, said: null }] }),
     'game-over-pass': () => over('passed', [faultOf(road, start[1].id, 3)], { score: 3610, answered: 10, right: 9, missed: missed.slice(1, 2) }),
-    'game-over-stopped': () => over('stopped', [faultOf(road, 'red', 418)], { score: 1180, answered: 9, right: 8, bestStreak: 5, missed: missed.slice(0, 1) }),
+    'game-over-stopped': () => { S.game.best = 900; return over('stopped', [faultOf(road, 'red', 418)], { score: 1180, answered: 9, right: 8, bestStreak: 5, missed: missed.slice(0, 1) }); },
     'game-over-critical': () => { const crit = m.questions.find((q) => q.critical && q.explain); return over('critical', [], { last: crit.id, score: 1320, answered: 7, right: 5, bestStreak: 4, missed: [missed[1], wrong(crit, 0)] }); },
     'game-over-quit': () => over('quit', [faultOf(road, start[0].id, 2)], { score: 640, answered: 5, right: 4, bestStreak: 3, missed: missed.slice(2) }),
     'game-over-done': () => { const map = mapsOf(m).find((x) => x.id === 'lang-que'); const ch = m.chapters.find((c) => map.chapter.test(c.short)).id; const lost = m.questions.filter((q) => q.chapter === ch).slice(0, 2).map(wrong); return over('passed', [faultOf(road, start[0].id, 2)], { score: 2860, answered: map.target + 2, right: map.target, bestStreak: 9, missed: lost, opened: ['SUV', 'Vệt khói'] }); },
@@ -3722,7 +3799,7 @@ const GAME_ROUTES = {
   'play-hub': '#/m/a1/play', 'play-hub-b': '#/m/b/play', 'game-start': '#/m/b/game', 'game-start-a1': '#/m/a1/game', 'game-map-pick': '#/m/b/game/cao-toc',
   'game-drive-start': '#/m/b/game', 'game-drive-gear': '#/m/b/game', 'game-light': '#/m/b/game', 'game-pedestrian': '#/m/b/game', 'game-minor': '#/m/b/game', 'game-oncoming': '#/m/b/game', 'game-oncoming-a1': '#/m/a1/game', 'game-idle-a1': '#/m/a1/game',
   'game-overtake': '#/m/b/game', 'game-hazard': '#/m/b/game', 'game-hazard-placed': '#/m/b/game', 'game-end-cmd': '#/m/b/game', 'game-fault': '#/m/b/game',
-  'game-board': '#/m/b/game', 'game-board-long': '#/m/b/game', 'game-board-fix': '#/m/b/game', 'game-combo': '#/m/b/game', 'game-finish': '#/m/b/game', 'game-paused': '#/m/b/game',
+  'game-board': '#/m/b/game', 'game-board-none': '#/m/b/game', 'game-board-timeout': '#/m/b/game', 'game-finish-ahead': '#/m/b/game', 'game-bonus': '#/m/b/game', 'game-board-long': '#/m/b/game', 'game-board-fix': '#/m/b/game', 'game-combo': '#/m/b/game', 'game-finish': '#/m/b/game', 'game-paused': '#/m/b/game',
   'game-over': '#/m/b/game', 'game-over-pass': '#/m/b/game', 'game-over-done': '#/m/b/game/lang-que', 'game-over-stopped': '#/m/b/game', 'game-over-critical': '#/m/b/game', 'game-over-quit': '#/m/b/game',
   'daily-new': '#/m/b/daily', 'daily-done': '#/m/b/daily', 'daily-board': '#/m/b/daily', 'daily-over': '#/m/b/daily', 'daily-over-empty': '#/m/b/daily',
   garage: '#/m/b/garage', 'garage-c': '#/m/c/garage', 'garage-d': '#/m/d/garage', 'garage-ce': '#/m/ce/garage', 'garage-a1': '#/m/a1/garage',
@@ -3777,21 +3854,34 @@ const gearboxRadio = (value) => {
   return `<fieldset class="game-gearbox"><legend>Hộp số</legend>${radio('manual', 'Số sàn')}${radio('automatic', 'Số tự động')}</fieldset>`;
 };
 
-/** What the drive is, in a few lines: the rule set's road test or the game's road, Điểm thi, the theory gates. */
-function driveIntro(m) {
-  const rule = selectedRule(m);
-  const road = roadOf(rule);
+/** The one sentence of what the drive is (game-page.js `driveWhat`). */
+function driveWhat(m) {
+  const road = roadOf(selectedRule(m));
+  const what = road === ROAD.GAME_ROAD
+    ? '<p class="game-what">Hạng này không thi đường trường: bạn lái <b>đường của trò chơi</b>, gặp đèn tín hiệu, người đi bộ, xe ngược chiều; lỗi ghi <i>(luật trò chơi)</i>.</p>'
+    : `<p class="game-what">Thi đường trường theo <b>${esc(road.source)}</b>: sát hạch viên ra lệnh, tình huống giao thông hiện trên đường; làm đúng và kịp, trong số mét của lệnh.</p>`;
+  return `${what}<p class="game-scale"><b>Điểm thi</b> thang ${road.start}, đạt từ ${road.passMark}.</p>`;
+}
+
+/** The car of the class and its gearbox (game-page.js `vehicleHtml`). */
+function vehicleHtml(m) {
   const type = vehicleType(m);
   const gears = type !== 'motorbike';
-  const theory = Math.max(1, Math.round(road.start * 0.05));
-  const what = road === ROAD.GAME_ROAD
-    ? '<p>Hạng này không thi đường trường: bạn lái <b>đường của trò chơi</b>, gặp đèn tín hiệu, người đi bộ, xe ngược chiều; lỗi ghi <i>(luật trò chơi)</i>.</p>'
-    : `<p>Thi đường trường theo <b>${esc(road.source)}</b>: sát hạch viên ra lệnh, tình huống giao thông hiện trên đường; làm đúng và kịp, trong số mét của lệnh.</p>`;
-  const critical = rule.criticalFails ? ' Sai câu điểm liệt là hết lượt ngay.' : '';
-  return `${what}
-    <p><b>Điểm thi</b> bắt đầu ${road.start}, mỗi lỗi trừ đúng số điểm của bảng lỗi; dưới ${road.passMark} hay bị đình chỉ là hết lượt, như thi thật. Giữa các bài là câu Đúng/Sai, xe đứng chờ: sai trừ ${theory} Điểm thi (luật trò chơi).${critical}</p>
-    <p class="game-vehicle">${ICON[type]}<span>Xe của bạn: <b>${VEHICLES[type]}</b>${gears ? '' : ', không số'}</span></p>
+  return `<p class="game-vehicle">${ICON[type]}<span>Xe của bạn: <b>${VEHICLES[type]}</b>${gears ? '' : ', không số'}</span></p>
     ${gears ? gearboxRadio(gearbox(m)) : ''}`;
+}
+
+/** Luật chơi, folded (game-page.js `rulesHtml`); `practice` for Thử thách hằng ngày. */
+function rulesHtml(m, practice = false) {
+  const rule = selectedRule(m);
+  const road = roadOf(rule);
+  const table = road === ROAD.GAME_ROAD ? 'mỗi lỗi trừ điểm theo luật trò chơi' : 'mỗi lỗi trừ đúng số điểm của bảng lỗi';
+  const end = practice ? `lượt vẫn chạy tới hết đường, dưới ${road.passMark} là trượt` : `dưới ${road.passMark} hay bị đình chỉ là hết lượt, như thi thật`;
+  const critical = rule.criticalFails && !practice ? ' Sai câu điểm liệt là hết lượt ngay.' : '';
+  const locked = practice ? '' : ' Về đích thì Điểm thi chốt, đường thưởng không trừ gì.';
+  return `<details class="game-rules"><summary>Luật chơi</summary>
+    <p><b>Điểm thi</b> bắt đầu ${road.start}, đạt từ ${road.passMark}; ${table}; ${end}. Giữa các bài là câu Đúng/Sai, xe đứng chờ: sai trừ ${Math.max(1, Math.round(road.start * 0.05))} Điểm thi (luật trò chơi).${critical}${locked}</p>
+    ${KEYS_HELP}</details>`;
 }
 
 /** Chạy Bằng Lái `#/m/<id>/game[/<map>]`: the start screen, a still of the run, or the end screen. */
@@ -3807,17 +3897,17 @@ function gameView(m, mapId) {
     <div class="game-hero"><canvas class="game-preview" id="game-canvas" data-map="${map.id}" aria-hidden="true"></canvas>
     <div class="game-intro"><h1 id="game-h">${esc(title)}</h1>
       ${journey ? '' : `<p class="game-topic">${esc(map.topic)} · ${map.count} câu</p>`}
-      ${driveIntro(m)}
-      ${best ? `<p class="game-best">Kỷ lục <b>${num(best)}</b></p>` : ''}
-      <p class="game-goal">${S.game.maps[map.id]?.cleared ? '✓ Đã về đích' : `Về đích khi đúng ${map.target} câu trong một lượt`}</p>
+      ${driveWhat(m)}
+      <p class="game-goal">${best ? `Kỷ lục <b>${num(best)}</b> · ` : ''}${S.game.maps[map.id]?.cleared ? '✓ Đã về đích' : `Về đích khi đúng ${map.target} câu trong một lượt`}</p>
+      <div class="row game-go-row"><button class="primary" id="game-start">${ICON.play}Bắt đầu chạy</button><button class="game-to-maps" id="game-to-maps">${ICON.down}Chọn bản đồ</button></div>
+      ${vehicleHtml(m)}
       ${gameSwitches()}
-      <div class="row"><button class="primary" id="game-start">${ICON.play}Bắt đầu chạy</button><button class="game-to-maps" id="game-to-maps">${ICON.down}Chọn bản đồ</button></div>
-      ${KEYS_HELP}</div></div>
+      ${rulesHtml(m)}</div></div>
     ${mapPickHtml(m, map.id)}
   </section>`;
 }
 
-const goalHtml = (r, target) => `${FLAG}<span class="game-goal-word">Đích </span>${r.right >= target ? '✓<span class="sr-only"> · đường thưởng</span>' : `${r.right}/${target}`}`;
+const goalHtml = (r, target) => `${FLAG}<span class="game-goal-word">Đích </span>${r.right >= target ? `✓<span class="sr-only"> · đường thưởng</span> <span class="game-goal-word">còn </span>${r.bonusLeft ?? 300} m` : `${r.right}/${target}`}`;
 const examLabel = (drive) => `Điểm thi ${drive.score} trên ${drive.road.start}, đạt từ ${drive.road.passMark}`;
 
 /** The dashboard and control bar of game-drive.js with the drive's speed, gear, metres, blinkers and brake written in, as game-page.js `dash()` does. */
@@ -3846,7 +3936,7 @@ function boardHtml(m, r) {
     return `<button class="game-option${r.lane === i ? ' here' : ''}${picked}${mark}" data-option="${i + 1}"${v ? ' aria-disabled="true"' : ''}><span class="key" aria-hidden="true">${sign}</span><span class="game-option-text">${word}</span>${note}<span class="game-here">${ICON[vehicleType(m)]}<span class="sr-only">(cổng đang chọn)</span></span></button>`;
   }).join('');
   const fix = v && !v.right && shown !== q.answer ? `<p class="game-shown game-fix"><span class="game-shown-lbl">✓ Đáp án đúng</span> <span class="game-fix-text">${esc(q.options[q.answer - 1])}</span></p>` : '';
-  return `<div class="game-board-head"><h2 id="game-qn" tabindex="-1">Câu ${r.index + 1}</h2>${crit}<span class="grow"></span>${v ? `<p class="game-verdict ${v.right ? 'ok' : 'bad'}">${esc(v.text)}</p>` : `<button id="game-go">${ICON.up}<span class="lbl">Đi ngay</span></button>`}</div>
+  return `<div class="game-board-head"><h2 id="game-qn" tabindex="-1">Câu ${r.index + 1}</h2>${crit}<span class="grow"></span>${v ? `<p class="game-verdict ${v.right ? 'ok' : 'bad'}">${esc(v.text)}</p>` : `<button id="game-go" aria-disabled="${r.lane === null || r.lane === undefined}">${ICON.up}<span class="lbl">Đi ngay</span></button>`}</div>
         <div class="game-board-text">
           <p class="game-q-text">${esc(q.text)}</p>
           ${q.image ? `<img class="game-q-img" src="${IMG(m, q.image)}" alt="Hình minh họa cho câu ${q.id}">` : ''}
@@ -3862,8 +3952,9 @@ function gamePlayHtml(m, title, target) {
   const { drive } = r;
   const cruise = r.phase === 'cruise';
   const lead = cruise ? DRIVE.leadOf(drive.active) : null;
-  const idle = cruise && !lead && drive.parked;
-  const bubble = lead ? DRIVE.bubbleHtml(lead, drive, r.tip ? DRIVE.tipOf(lead, drive.gearbox, lead.spec) : '') : idle ? DRIVE.idleHtml(drive.gearbox) : '';
+  const ahead = cruise && !lead ? DRIVE.previewOf(drive) : null;
+  const idle = cruise && !lead && !ahead && drive.parked;
+  const bubble = lead ? DRIVE.bubbleHtml(lead, drive, r.tip ? DRIVE.tipOf(lead, drive.gearbox, lead.spec) : '') : ahead ? DRIVE.previewHtml(ahead, drive) : idle ? DRIVE.idleHtml(drive) : '';
   const context = cruise ? DRIVE.contextHtml(DRIVE.contextOf(drive), drive) : '';
   const low = drive.score < drive.road.passMark ? ' low' : '';
   const inert = r.paused ? ' inert' : '';
@@ -3881,7 +3972,7 @@ function gamePlayHtml(m, title, target) {
     </div>
     <div class="game-field" id="game-field">
       <canvas id="game-canvas" aria-hidden="true"></canvas>
-      <div class="game-cmd${idle ? ' idle' : ''}" id="game-cmd"${lead || idle ? '' : ' hidden'}${inert}>${bubble}</div>
+      <div class="game-cmd${idle ? ' idle' : ''}" id="game-cmd"${lead || idle || ahead ? '' : ' hidden'}${inert}>${bubble}</div>
       <div class="game-context" id="game-context" role="group" aria-label="Nút lúc cần"${inert}>${context}</div>
       <section class="game-board" id="game-board" aria-labelledby="game-qn"${r.q ? '' : ' hidden'}${inert}>${r.q ? boardHtml(m, r) : ''}</section>
       <p class="game-flash${r.flash ? ` ${r.flash.kind}` : ''}" id="game-flash" aria-hidden="true"${r.flash ? '' : ' hidden'}>${r.flash ? esc(r.flash.text) : ''}</p>
@@ -3891,7 +3982,7 @@ function gamePlayHtml(m, title, target) {
         <div class="row"><button class="primary" id="game-resume">${ICON.play}Chạy tiếp</button><button id="game-stop">${ICON.close}Dừng chạy</button></div>
       </div>
     </div>
-    ${r.paused ? dashHtml(drive).replace('<div class="game-dash"', '<div inert class="game-dash"').replace('<div class="game-controls"', '<div inert class="game-controls"') : dashHtml(drive)}
+    ${(r.paused ? dashHtml(drive).replace('<div class="game-dash"', '<div inert class="game-dash"').replace('<div class="game-controls"', '<div inert class="game-controls"') : dashHtml(drive)).replace('class="game-dash"', `class="game-dash${cruise ? '' : ' frozen'}"`)}
   </section>`;
 }
 
@@ -3903,7 +3994,7 @@ function faultPlace(road, fault) {
 }
 /** Vì sao trừ điểm?: every fault of the drive with its verbatim text, the points or Đình chỉ, where and the metre, and the rule set it comes from. */
 function faultsHtml(drive) {
-  const items = drive.faults.map((f) => `<li class="game-fault${f.points === 'stop' ? ' stop' : ''}"><span class="game-fault-pts">${f.points === 'stop' ? 'Đình chỉ' : `−${f.points}`}</span><span class="game-fault-text">${esc(f.text)}</span><span class="muted small">${esc(faultPlace(drive.road, f))} · ở mét ${num(f.at)}</span></li>`).join('');
+  const items = drive.faults.map((f) => `<li class="game-fault${f.points === 'stop' ? ' stop' : ''}"><span class="game-fault-pts">${f.points === 'stop' ? 'Đình chỉ' : `−${f.points}`}</span><b class="game-fault-cause">${esc(f.cause)}</b><span class="game-fault-text">${esc(f.text)}</span><span class="muted small">${esc(faultPlace(drive.road, f))} · ở mét ${num(f.at)}</span></li>`).join('');
   const source = drive.faults.some((f) => f.text !== ROAD.THEORY_TEXT) ? `<p class="muted small">Chữ của lỗi chép nguyên văn từ ${esc(drive.road.source)}; lỗi ghi <i>(luật trò chơi)</i> là của trò chơi.</p>` : '';
   return `<section id="game-faults" aria-labelledby="h-faults"><h2 id="h-faults">Vì sao trừ điểm?</h2><ol class="game-faults">${items}</ol>${source}</section>`;
 }
@@ -3911,7 +4002,7 @@ const HEADINGS = { passed: 'Đạt', failed: 'Trượt', stopped: 'Đình chỉ'
 const REASONS = {
   passed: (r) => `Điểm thi ${r.drive.score}/${r.drive.road.start}: đạt (từ ${r.drive.road.passMark}).`,
   failed: (r) => `Điểm thi ${r.drive.score}/${r.drive.road.start}: trượt, dưới ${r.drive.road.passMark}.`,
-  stopped: (r) => `Đình chỉ: ${r.drive.faults.find((f) => f.points === 'stop').text}.`,
+  stopped: (r) => { const f = r.drive.faults.find((x) => x.points === 'stop'); return `${f.cause}: ${f.text}.`; },
   critical: (r) => `Sai câu điểm liệt (câu ${r.last}): ở bài thi thật là trượt.`,
   quit: () => 'Bạn đã dừng chạy.',
 };
@@ -3934,23 +4025,23 @@ function gameOverHtml(m, map) {
     const q = qById(m, id);
     const chosen = said === 1 ? shown : null;
     const crit = selectedRule(m).criticalFails && q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : '';
-    const judged = `<p class="game-judged">Bảng hiện đáp án ${shown}, bạn chọn <b>${GATES[said - 1].join(' ')}</b>.</p>`;
+    const judged = `<p class="game-judged">Bảng hiện đáp án ${shown}, ${said ? `bạn chọn <b>${GATES[said - 1].join(' ')}</b>` : 'bạn chưa chọn'}.</p>`;
     return `<li class="panel game-miss"><div class="row"><span class="tag">Câu ${q.id}</span>${crit}</div>${questionHtml(m, q, '')}${judged}${optionsHtml(m, q, chosen, 'review')}${explainHtml(q)}<div class="row"><a class="btn" href="${esc(askGoogleUrl(m, q, chosen, chosen ? null : shown))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai câu ${q.id} (mở tab mới)">${ICON.spark}Hỏi Google</a></div></li>`;
   }).join('');
   const before = best ? `<span>trước: ${num(best)}</span>` : '';
-  const record = daily || !(best || isNew) ? '' : `<div class="fact"><b class="${isNew ? 'game-record' : ''}">${isNew ? '✓ Kỷ lục mới' : num(best)}</b>${isNew ? before : '<span>Kỷ lục</span>'}</div>`;
+  const record = daily || !(best || isNew) ? '' : `<div class="fact"><b class="${isNew ? 'game-record' : ''}">${isNew ? (cleared || !['failed', 'stopped', 'critical'].includes(r.end) ? '✓ Kỷ lục mới' : '✓ Điểm cao nhất') : num(best)}</b>${isNew ? before : '<span>Kỷ lục</span>'}</div>`;
   const confetti = cheers ? `<div class="game-confetti" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 6) * 0.15}s"></i>`).join('')}</div>` : '';
   const opened = r.opened.length ? `<div class="game-unlocked"><ul class="game-notes">${r.opened.map((name) => `<li>${ICON.spark}<span>Mở khóa: <b>${esc(name)}</b></span></li>`).join('')}</ul><a href="#/m/${m.id}/garage">Gara${ICON.chev}</a></div>` : '';
   const share = daily && r.share;
   const again = daily && S.game.daily.date === S.today ? 'Chạy lại (không tính điểm)' : 'Chạy lại';
   const weak = r.missed.some((x) => x.said === 1) ? `<a class="btn" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a>` : '';
-  const passed = r.drive.score >= r.drive.road.passMark && r.end !== 'stopped';
+  const examClass = ['passed', 'quit', 'failed'].includes(r.end) ? (r.drive.score >= r.drive.road.passMark ? 'ok' : 'bad') : '';
   return `<section class="game game-over" aria-labelledby="game-h">${backRow(m)}${confetti}
     <h1 id="game-h" tabindex="-1">${heading}</h1>
     <p class="game-reason">${esc(REASONS[r.end](r))}</p>
     <p class="muted small">Lượt chơi, không phải bài thi thật: trò chơi chỉ chấm những lỗi mô phỏng được.</p>
     <div class="facts game-facts">
-      <div class="fact"><b class="game-exam-end ${passed ? 'ok' : 'bad'}">${r.drive.score}/${r.drive.road.start}</b><span>Điểm thi</span></div>
+      <div class="fact"><b class="game-exam-end ${examClass}">${r.drive.score}/${r.drive.road.start}</b><span>Điểm thi</span></div>
       <div class="fact"><b>${num(r.score)}</b><span>Điểm</span></div>
       ${record}
       <div class="fact"><b>${r.right}/${r.answered}</b><span>câu đúng</span></div>
@@ -3969,7 +4060,7 @@ function dailyView(m) {
   if (S.run) return S.run.over ? gameOverHtml(m) : gamePlayHtml(m, 'Thử thách hằng ngày');
   const d = S.game.daily;
   const done = d.date === S.today;
-  const switches = `${driveIntro(m)}${gameSwitches(false)}`;
+  const switches = `${driveWhat(m)}${vehicleHtml(m)}${gameSwitches(false)}`;
   const streak = d.streak ? `<p class="daily-streak lit">${FLAME}<span><b>Chuỗi ${d.streak} ngày</b> liên tiếp${d.longest > d.streak ? ` (dài nhất từng có: ${d.longest} ngày)` : ''}</span></p>` : `<p class="daily-streak">${FLAME}<span>Chưa có chuỗi ngày nào. Chạy hôm nay để nhóm lửa.</span></p>`;
   const body = done
     ? `<p class="daily-score"><b>${num(d.score)}</b> điểm · đúng ${d.right}/${DAILY_QUESTIONS}</p>${streak}
@@ -3979,7 +4070,7 @@ function dailyView(m) {
       <div class="row"><button class="primary" id="daily-start">${ICON.play}Chạy thử thách hôm nay</button></div>`;
   return `<section class="game game-start" aria-labelledby="game-h">${backRow(m)}<h1 id="game-h" tabindex="-1">Thử thách hằng ngày · ${esc(m.short)}</h1>
     <p class="muted">${fmtDate(S.today)} · ${DAILY_QUESTIONS} câu, ai ôn ${esc(m.short.replace(/^Hạng/, 'hạng'))} hôm nay cũng chạy đúng ${DAILY_QUESTIONS} câu này. Không ai được chép bài.</p>
-    <section class="panel daily-card" aria-labelledby="h-daily"><h2 id="h-daily">${done ? 'Kết quả hôm nay' : 'Hôm nay chưa chạy'}</h2>${body}</section>${KEYS_HELP}</section>`;
+    <section class="panel daily-card" aria-labelledby="h-daily"><h2 id="h-daily">${done ? 'Kết quả hôm nay' : 'Hôm nay chưa chạy'}</h2>${body}</section>${rulesHtml(m, true)}</section>`;
 }
 
 /** Gara `#/m/<id>/garage`: the class's vehicle type (game-garage.js): models and trails, or on a xe máy bikes, outfits and trails. */
@@ -4234,12 +4325,16 @@ const SCENARIOS = [
   ['game-hazard', 'Chạy Bằng Lái: dừng khi nguy hiểm, Đèn khẩn cấp, Đặt biển cảnh báo (Luật mới)'],
   ['game-hazard-placed', 'Chạy Bằng Lái: đã đặt biển cảnh báo sau xe (Luật mới)'],
   ['game-end-cmd', 'Chạy Bằng Lái: lệnh Kết thúc'],
-  ['game-fault', 'Chạy Bằng Lái: vượt đèn đỏ, −10 Điểm thi'],
+  ['game-fault', 'Chạy Bằng Lái: vượt đèn đỏ, −10 Vượt đèn đỏ'],
   ['game-board', 'Chạy Bằng Lái: câu Đúng/Sai ở cổng, xe đứng chờ'],
   ['game-combo', 'Chạy Bằng Lái: đúng, chuỗi ×3 và lên mức'],
   ['game-board-long', 'Chạy Bằng Lái: câu dài nhất, nút Đúng/Sai vẫn thấy'],
   ['game-board-fix', 'Chạy Bằng Lái: chọn Đúng cho đáp án sai, hiện đáp án đúng'],
-  ['game-finish', 'Chạy Bằng Lái: vạch đích, đường thưởng'],
+  ['game-finish', 'Chạy Bằng Lái: vạch đích, Điểm thi chốt'],
+  ['game-bonus', 'Chạy Bằng Lái: đường thưởng, ✓ lệnh xong sạch +50'],
+  ['game-board-none', 'Chạy Bằng Lái: cổng chưa chọn'],
+  ['game-board-timeout', 'Chạy Bằng Lái: hết giờ mà chưa chọn'],
+  ['game-finish-ahead', 'Chạy Bằng Lái: lệnh kết thúc báo trước'],
   ['game-paused', 'Chạy Bằng Lái: tạm dừng'],
   ['game-over-pass', 'Chạy Bằng Lái: Đạt, Vì sao trừ điểm?'],
   ['game-over', 'Chạy Bằng Lái: Trượt, Vì sao trừ điểm?, Vì sao sai?, mở khóa'],
