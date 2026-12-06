@@ -42,7 +42,7 @@ for (const [page, slot] of [['catalog', null], ['module', '22'], ['day', '22'], 
 }
 
 for (const [page, ads, choice, shown] of [
-  ['catalog', ADS, null, true], ['privacy', ADS, null, true], ['exam', ADS, null, false], ['review', ADS, null, false], ['rehearse', ADS, null, false], ['game', ADS, null, false], ...['play', 'daily', 'signs', 'ride', 'garage'].map((page) => [page, ADS, null, false]), ['sim', ADS, null, true],
+  ['catalog', ADS, null, true], ['privacy', ADS, null, true], ['exam', ADS, null, false], ['review', ADS, null, false], ['rehearse', ADS, null, false], ['game', ADS, null, false], ...['play', 'daily', 'garage'].map((page) => [page, ADS, null, false]), ['sim', ADS, null, true],
   ['catalog', ADS, 'none', false], ['catalog', null, null, false],
 ]) {
   test(`showConsentBar(${page}, ${ads ? 'ads' : 'no ads'}, ${choice}) is ${shown}`, () => assert.equal(showConsentBar(page, ads, choice), shown));

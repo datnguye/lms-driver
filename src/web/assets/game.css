@@ -165,7 +165,7 @@ a.game-map:hover { border-color: var(--line-strong); }
   .game-lives .icon { width: 16px; height: 16px; }
   .game-goal-hud .icon { width: 14px; height: 14px; }
   .game-hud .lbl-sm { display: none; }
-  .ride-hud .btn-sm .lbl, .game-goal-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .game-goal-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (max-width: 640px) { .crumbs:has(a[href$="/play"]) { white-space: normal; } }
 @media (max-width: 520px) {

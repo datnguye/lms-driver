@@ -100,11 +100,6 @@ export const VIEWS = [
   ['game-over', 'game-over', '', []],
   ['daily-new', 'daily-new', '', []],
   ['daily-done', 'daily-done', '', []],
-  ['signs-board', 'signs-board', '', []],
-  ['signs-end', 'signs-end', '', []],
-  ['ride-start', 'ride-start', '', []],
-  ['ride-running', 'ride-running', '', []],
-  ['ride-end', 'ride-end', '', []],
   ['garage', 'garage', '', []],
   ['game-over-critical', 'game-over-critical', '', []],
   ['game-over-done', 'game-over-done', '', []],
@@ -113,9 +108,6 @@ export const VIEWS = [
   ['daily-over-empty', 'daily-over-empty', '', []],
   ['game-road', 'game-road', '', []],
   ['game-finish', 'game-finish', '', []],
-  ['signs-pick', 'signs-pick', '', []],
-  ['ride-paused', 'ride-paused', '', []],
-  ['ride-fail', 'ride-fail', '', []],
 ];
 
 export const JOURNEYS = [

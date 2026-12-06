@@ -799,9 +799,6 @@ a.game-map:hover { border-color: var(--line-strong); }
   .game-shown { font-size: .9375rem; }
   .game-option { padding: 4px 8px; }
   .game-option .key { width: 22px; height: 22px; }
-  .ride-hud { flex-wrap: nowrap; gap: 6px; }
-  .ride-hud .ride-title { min-width: 0; overflow-wrap: anywhere; }
-  .ride-hud .btn-sm .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (max-height: 640px) { .game-q-img { max-height: 10cqh; } }
 @media (min-width: 700px) {
@@ -860,108 +857,7 @@ a.game-map:hover { border-color: var(--line-strong); }
   .garage-item .sprite-side { width: 108px; height: 114px; }
   .garage-item .sprite-top { width: 40px; height: 88px; }
 }
-/* Ported from src/web/assets/sign-match.css (keep in step). */
-.sm-frame { --px: 4px; --edge: var(--line-strong); margin: 16px var(--px); padding: 16px; background: var(--panel); box-shadow: 0 calc(-1 * var(--px)) 0 0 var(--edge), 0 var(--px) 0 0 var(--edge), calc(-1 * var(--px)) 0 0 0 var(--edge), var(--px) 0 0 0 var(--edge), inset 0 0 0 2px var(--panel-2); }
-.sm-intro .lead { margin-top: 0; }
-.sm-levels { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
-.sm-level { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.sm-level button { min-width: 170px; }
-.sm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; font-variant-numeric: tabular-nums; }
-.sm-bar .icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
-.sm-bar #sm-mute { margin-left: auto; }
-.sm-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.sm-grid > li { display: flex; }
-.sm-card { --turn: .32s; position: relative; display: flex; align-items: stretch; width: 100%; aspect-ratio: 3 / 4; min-height: 0; padding: 0; border: 0; background: none; border-radius: 0; color: var(--text); font-weight: 400; text-align: left; }
-.sm-face { box-sizing: border-box; width: 100%; min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 8px; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform var(--turn) ease; box-shadow: 0 0 0 3px var(--edge, var(--line-strong)); }
-.sm-back { position: absolute; inset: 0; transform: perspective(700px) rotateY(0); background: repeating-conic-gradient(var(--accent-fill) 0 25%, color-mix(in srgb, var(--accent-fill) 70%, #000) 0 50%) 0 0 / 12px 12px; image-rendering: pixelated; }
-.sm-front { transform: perspective(700px) rotateY(180deg); background: var(--panel-2); flex-direction: column; gap: 4px; }
-.sm-card.up .sm-back { transform: perspective(700px) rotateY(-180deg); }
-.sm-card.up .sm-front { transform: perspective(700px) rotateY(0); }
-.sm-card.up .sm-front { --edge: var(--accent); }
-.sm-card.matched .sm-front { --edge: var(--ok); }
-.sm-card.matched { cursor: default; }
-.sm-mark { font: 700 2rem/1 ui-monospace, Menlo, Consolas, monospace; color: var(--on-accent); background: var(--accent-fill); padding: 6px 12px; box-shadow: 0 0 0 3px var(--on-accent); }
-.sm-text { font-size: .8rem; line-height: 1.3; overflow-wrap: anywhere; }
-.sm-text.long { font-size: .68rem; }
-.sm-open-line { display: none; }
-.sm-open-text { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; height: 2.6em; }
-@media (max-width: 520px) { .sm-open-line { display: flex; flex-direction: column; justify-content: center; gap: 4px; box-sizing: border-box; height: 7.5em; margin: 0 0 10px; padding: 6px 10px; overflow: hidden; background: var(--panel-2); box-shadow: 0 0 0 2px var(--accent); font-size: .9rem; line-height: 1.3; } }
-.sm-front { overflow-y: auto; justify-content: safe center; }
-@media (max-width: 520px) {
-  .sm-bar { flex-wrap: nowrap; gap: 10px; font-size: .9rem; white-space: nowrap; }
-  .sm-bar .tag { flex: none; }
-  .sm-bar .sm-lbl { display: none; }
-  .sm-text { font-size: .7rem; }
-  .sm-text.long { font-size: .6rem; }
-}
-.sm-img { max-width: 100%; max-height: 108px; object-fit: contain; background: #fff; }
-.sm-tick { align-self: flex-end; font-weight: 700; color: var(--ok); line-height: 1; }
-.sm-card:focus-visible { outline: 3px solid var(--focus); outline-offset: 5px; }
-.sm-help { margin: 12px 0; }
-.sm-end h2 { margin-top: 0; }
-.sm-end .tag .icon { width: 14px; height: 14px; }
-.sm-result { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
-.sm-result div { flex: 1 1 90px; padding: 10px; background: var(--panel-2); box-shadow: 0 0 0 2px var(--line-strong); text-align: center; }
-.sm-result dt { color: var(--muted); font-size: .82rem; }
-.sm-result dd { margin: 2px 0 0; font: 700 1.5rem/1.2 ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
-.sm-pairs { list-style: none; margin: 12px 0 16px; padding: 0; display: grid; gap: 8px; }
-.sm-pairs li { font-size: .9rem; display: flex; gap: 10px; align-items: center; }
-.sm-pairs img { width: 64px; height: 48px; object-fit: contain; background: #fff; flex: none; }
-@media (min-width: 700px) {
-  .sm-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  .sm-grid.sm-n20 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .sm-card { aspect-ratio: auto; min-height: 150px; }
-  .sm-text.long { font-size: .8rem; }
-  .sm-img { max-height: 132px; }
-  .sm-text { font-size: .88rem; }
-  .sm-pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (prefers-reduced-motion: reduce) { .sm-face { transition: none; } }
-/* Ported from src/web/assets/ride.css (keep in step). */
-.ride-touch { display: none; }
-@media (pointer: coarse) { .ride-keys { display: none; } .ride-touch { display: block; } }
-.ride-pick { border: 0; padding: 0; margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.ride-pick legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
-.ride-intro .row { margin-top: 16px; }
-.ride kbd { font: inherit; font-size: .85em; font-weight: 700; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
-.ride-hud { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
-.ride-title { flex: 1 1 auto; }
-.ride-score, .ride-time { font-weight: 800; font-variant-numeric: tabular-nums; }
-.ride-stage { position: relative; height: min(68svh, 640px); min-height: 280px; border-radius: 12px; overflow: hidden; background: var(--grass); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.ride-stage:focus { outline: none; }
-.ride-stage:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-#ride-view, #ride-view .course { width: 100%; height: 100%; border-radius: 0; }
-.ride-ghost { display: none; fill: none; stroke: var(--hazard); stroke-width: .12; stroke-dasharray: .45 .3; stroke-linecap: round; }
-.ride-stage.ghost .ride-ghost { display: inline; }
-.ride-pad { position: absolute; bottom: 12px; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--panel) 75%, transparent); color: var(--text); pointer-events: none; }
-.ride-pad.left { left: 12px; }
-.ride-pad.right { right: 12px; }
-.ride-pad.on { border-color: var(--accent); background: var(--sel); }
-.ride-pad .icon { width: 28px; height: 28px; }
-.ride-pops { position: absolute; left: 50%; top: 30%; pointer-events: none; }
-.ride-pop { position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: 1.7rem; font-weight: 800; color: #fff; background: #9a3412; border-radius: 999px; padding: 2px 14px; animation: ride-pop 1.2s ease-out forwards; }
-.ride-pop.stop { background: #7a1d14; }
-@keyframes ride-pop { from { opacity: 1; translate: 0 0; } 70% { opacity: 1; } to { opacity: 0; translate: 0 -48px; } }
-.ride-paused { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 16px; text-align: center; background: color-mix(in srgb, var(--bg) 82%, transparent); }
-.ride-paused[hidden] { display: none; }
-.ride-help { margin: 8px 0 0; }
-.ride-end h2.ok { color: var(--ok); }
-.ride-end h2.bad { color: var(--bad); }
-.ride-end h2:focus { outline: none; }
-.ride-total b { font-size: 1.6rem; }
-.ride-faults { list-style: none; padding-left: 0; margin: 0 0 16px; }
-.ride-faults li { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--line); }
-.ride-faults .num { font-weight: 700; font-variant-numeric: tabular-nums; }
-.ride-faults .num.stop { color: var(--bad); }
-@media (max-width: 520px) { .ride-stage { height: min(62svh, 560px); } .ride-hud .btn-sm { padding: 6px 10px; } }
-@media (prefers-reduced-motion: reduce) { .ride-pop { animation: none; } }
-.ride-best b { font-size: 1.2rem; }
-.ride-intro .game-switch { margin-top: 8px; }
-.ride-hud button .icon.off { opacity: .4; }
-.ride-rider { image-rendering: pixelated; }
-body:has(#ride-play:not([hidden])) #tail { display: none; }
 .game-hud .lbl-sm { display: inline; }
-.ride-pop.still { animation: none; }
 @media (max-width: 520px) {
   .game-hud { gap: 4px; min-height: 44px; }
   .game-hud p { gap: 3px; font-size: .9rem; }
@@ -971,9 +867,7 @@ body:has(#ride-play:not([hidden])) #tail { display: none; }
   .game-hud .game-lives .icon { width: 16px; height: 16px; }
   .game-goal-hud .icon { width: 14px; height: 14px; }
   .game-hud .lbl-sm { display: none; }
-  .ride-hud .btn-sm .lbl, .game-goal-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .sm-front { overflow: hidden; }
-  .sm-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+  .game-goal-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (max-width: 360px) {
   main:has(> .game-play) { padding-inline: 8px; }
@@ -986,7 +880,6 @@ body:has(#ride-play:not([hidden])) #tail { display: none; }
   .game-score b { font-size: 1.05rem; }
   .game-hud .game-mult, .game-hud .game-goal-hud { font-size: .8rem; }
   .game-goal-hud .icon { width: 14px; height: 14px; }
-  .sm-bar { flex-wrap: wrap; row-gap: 4px; }
   .game-board-head { row-gap: 2px; }
   .game-board-head h2, .game-board-head .tag { white-space: nowrap; }
   .game-board-head .game-verdict { font-size: .85rem; }
@@ -2986,8 +2879,8 @@ return { LANE, TARGET_WIDTH, readPalette, drawScene, fitCanvas, present };
 })();
 </script>
 <script>
-/** Trò chơi in the mockup: fake game state per scenario, the views of src/web/presentation/{play-hub,game-page,game-map-pick,game-daily,game-garage,sign-match-page,ride-page}.js, and one still frame for every canvas. */
-const GAME_NAMES = { game: 'Chạy Bằng Lái', daily: 'Thử thách hằng ngày', signs: 'Ghép biển báo', ride: 'Sa hình mini', garage: 'Gara' };
+/** Trò chơi in the mockup: fake game state per scenario, the views of src/web/presentation/{play-hub,game-page,game-map-pick,game-daily,game-garage}.js, and one still frame for every canvas. */
+const GAME_NAMES = { game: 'Chạy Bằng Lái', daily: 'Thử thách hằng ngày', garage: 'Gara' };
 const GAME_MAPS = [
   { id: 'pho-co', name: 'Phố cổ', topic: 'Hành trình: mọi chương' },
   { id: 'nga-tu', name: 'Ngã tư thành phố', topic: 'Quy tắc giao thông', chapter: /quy tắc/i },
@@ -3006,8 +2899,6 @@ const UNLOCKS = [
 ].map(([id, kind, name, stat, at]) => ({ id, kind, name, rule: stat ? { stat, at } : null }));
 const KIND_NAME = { bike: 'Xe', outfit: 'Trang phục', trail: 'Vệt đường' };
 const UNLOCK_RULE = { totalRight: (n) => `Trả lời đúng ${n} câu trong trò chơi`, bestScore: (n) => `Đạt kỷ lục ${num(n)} điểm ở Chạy Bằng Lái`, dailyStreak: (n) => `Làm Thử thách hằng ngày ${n} ngày liền`, mapsCleared: (n) => `Về đích ${n} bản đồ` };
-const SIGN_PAIRS = [6, 8, 10];
-const RIDE_LEVELS = ['Chậm', 'Vừa', 'Nhanh'];
 const FLAG = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2 4 2 4H5"/></svg>';
 const PICK_HINT = '<span class="game-pick-hint" aria-hidden="true"><span class="touch">Chạm lần nữa để đi</span><span class="keys">Chọn lại hoặc Space để đi</span></span>';
 const HELMET = '<svg class="icon game-helmet" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17a9 9 0 0 1 18 0v1H3zM12 8V5M3 17h10l2-4"/></svg>';
@@ -3034,18 +2925,6 @@ const unlockedIds = (stats) => UNLOCKS.filter((item) => !itemLeft(item, stats)).
 const freshIds = (stats) => unlockedIds(stats).filter((id) => UNLOCKS.find((i) => i.id === id).rule && !S.game.seen.includes(id));
 const itemName = (id) => UNLOCKS.find((i) => i.id === id).name;
 
-/** Sign pairs as src/web/business/sign-match.js picks them: a sign question with an image that asks what it means, its right answer verbatim. */
-function signPairs(m) {
-  const seen = new Set();
-  return m.questions.flatMap((q) => {
-    const text = q.options[q.answer - 1];
-    const fits = q.group && q.image && /(ý nghĩa|tác dụng) như thế nào/.test(q.text) && !/(Biển|Vạch) số \d/.test(q.text) && !/^((Biển|Vạch|Hình|Ý) \d|Cả (hai|ba)|Không biển)/i.test(text) && !seen.has(text);
-    if (!fits) return [];
-    seen.add(text);
-    return [{ id: q.id, image: q.image, text }];
-  });
-}
-
 /** The fake `lms:<id>:game` and the screen each game scenario shows. */
 function gameScenario(name) {
   const m = mod('b');
@@ -3053,10 +2932,10 @@ function gameScenario(name) {
     best: 3450, right: 132, muted: false, untimed: false, seen: ['xe-ga', 'xe-dien', 'mu-vang', 'ao-mua', 'vet-khoi'],
     maps: { 'pho-co': { best: 3450, cleared: true }, 'nga-tu': { best: 2100, cleared: true }, 'lang-que': { best: 900, cleared: false } },
     daily: { date: '2026-11-30', score: 1650, right: 14, answered: 17, streak: 3, longest: 4 },
-    signs: { 1: { score: 512, seconds: 58, moves: 9 } }, ride: 95, look: { bike: 'xe-ga', outfit: 'mu-vang', trail: 'vet-khoi' },
+    look: { bike: 'xe-ga', outfit: 'mu-vang', trail: 'vet-khoi' },
   };
   if (name === 'daily-done') Object.assign(S.game.daily, { date: S.today, score: 1850, right: 15, answered: 18, streak: 4 });
-  S.run = null; S.signs = null; S.ride = null;
+  S.run = null;
   const signQ = m.questions.find((q) => q.chapter === 5 && q.image && q.options.length === 3 && !q.critical);
   const lastWrong = (q) => q.options.map((_, i) => i + 1).filter((n) => n !== q.answer).at(-1);
   const longOf = (q) => q.text.length + q.options[lastWrong(q) - 1].length;
@@ -3079,19 +2958,8 @@ function gameScenario(name) {
     if (name === 'daily-over') { Object.assign(S.game.daily, { date: S.today, score: 1850, right: 18, answered: 20, streak: 4 }); S.run = { ...S.run, end: 'done', total: 20, score: 1850, answered: 20, right: 18, bestStreak: 6, missed: missed.slice(0, 2), opened: [], notes: ['✓ Đã tính điểm hôm nay · Chuỗi 4 ngày'] }; }
     if (name === 'daily-over-empty') S.run = { ...S.run, end: 'stopped', score: 0, answered: 0, right: 0, bestStreak: 0, missed: [], opened: [], notes: ['Chưa trả lời câu nào: hôm nay chưa tính điểm.'] };
   }
-  const pairs = signPairs(m);
-  if (name === 'signs-board') {
-    const chosen = pairs.slice(0, 6);
-    const cards = [0, 4, 9, 1, 7, 11, 6, 3, 2, 10, 5, 8].map((k) => ({ id: chosen[k % 6].id, face: k < 6 ? 'sign' : 'text' }));
-    S.signs = { level: 1, pairs: chosen, cards, open: [4], matched: [chosen[0].id, chosen[3].id], moves: 5, seconds: 42, done: false };
-  }
-  if (name === 'signs-end') S.signs = { level: 1, pairs: pairs.slice(0, 6), cards: [], open: [], matched: [], moves: 8, seconds: 51, done: true, best: true, previous: S.game.signs[1] };
-  if (name === 'ride-running') S.ride = { screen: 'play', no: 1, score: 95, t: 14, at: 0.42, pop: '−5' };
-  if (name === 'ride-paused') S.ride = { screen: 'play', no: 3, score: 100, t: 9, at: 0.3, pop: '', paused: true };
-  if (name === 'ride-fail') S.ride = { screen: 'end', no: 3, score: 95, t: 23, stopped: 'Hai bánh xe ra ngoài hình sát hạch', faults: [['Bánh xe đè vào vạch cản của hình sát hạch', 5, 11], ['Hai bánh xe ra ngoài hình sát hạch', null, 23]] };
-  if (name === 'ride-end') S.ride = { screen: 'end', no: 1, score: 90, t: 41, faults: [['Bánh xe đè vào vạch giới hạn hình sát hạch', 5, 12], ['Bánh xe đè vào vạch giới hạn hình sát hạch', 5, 29]] };
 }
-const GAME_ROUTES = { 'play-hub': '#/m/a1/play', 'game-start': '#/m/b/game', 'game-map-pick': '#/m/b/game/cao-toc', 'game-board': '#/m/b/game', 'game-board-long': '#/m/b/game', 'game-board-fix': '#/m/b/game', 'game-paused': '#/m/b/game', 'game-over': '#/m/b/game', 'daily-new': '#/m/b/daily', 'daily-done': '#/m/b/daily', 'signs-board': '#/m/b/signs', 'signs-end': '#/m/b/signs', 'ride-start': '#/m/a1/ride', 'ride-running': '#/m/a1/ride', 'ride-end': '#/m/a1/ride', garage: '#/m/b/garage', 'game-over-critical': '#/m/b/game', 'game-over-done': '#/m/b/game/lang-que', 'game-combo': '#/m/b/game', 'daily-over': '#/m/b/daily', 'signs-pick': '#/m/b/signs', 'ride-paused': '#/m/a1/ride', 'ride-fail': '#/m/a1/ride', 'game-road': '#/m/b/game', 'game-finish': '#/m/b/game', 'daily-board': '#/m/b/daily', 'daily-over-empty': '#/m/b/daily' };
+const GAME_ROUTES = { 'play-hub': '#/m/a1/play', 'game-start': '#/m/b/game', 'game-map-pick': '#/m/b/game/cao-toc', 'game-board': '#/m/b/game', 'game-board-long': '#/m/b/game', 'game-board-fix': '#/m/b/game', 'game-paused': '#/m/b/game', 'game-over': '#/m/b/game', 'daily-new': '#/m/b/daily', 'daily-done': '#/m/b/daily', garage: '#/m/b/garage', 'game-over-critical': '#/m/b/game', 'game-over-done': '#/m/b/game/lang-que', 'game-combo': '#/m/b/game', 'daily-over': '#/m/b/daily', 'game-road': '#/m/b/game', 'game-finish': '#/m/b/game', 'daily-board': '#/m/b/daily', 'daily-over-empty': '#/m/b/daily' };
 
 function playCard({ id, href, icon, title, text, state, art = '', goLabel = 'Chơi' }) {
   return `<a class="panel path-card play-card" href="${href}" aria-labelledby="h-play-${id}" id="play-${id}">
@@ -3106,15 +2974,12 @@ function playHubView(m) {
   const d = g.daily;
   const run = d.streak ? ` · chuỗi <b>${d.streak}</b> ngày` : '';
   const daily = d.date === S.today ? `✓ Hôm nay: <b>${num(d.score)}</b> điểm, đúng ${d.right}/${d.answered}${run}` : `Hôm nay chưa làm${run}`;
-  const signs = Object.entries(g.signs).map(([lv, b]) => `${SIGN_PAIRS[lv - 1]} cặp: <b>${num(b.score)}</b> điểm, ${mmss(b.seconds)}`).join(' · ') || 'Chưa chơi lần nào';
   const fresh = freshIds(stats).length;
   return `<h1>Trò chơi</h1>
-    <p class="muted">Ôn lý thuyết mà không thấy như đang ôn. Câu trả lời ở Chạy Bằng Lái và Thử thách hằng ngày vẫn tính vào Câu hay sai, nên chơi cũng là học.</p>
+    <p class="muted">Ôn lý thuyết mà không thấy như đang ôn. Mỗi lần chọn Đúng ở Chạy Bằng Lái và Thử thách hằng ngày được lưu như một lần luyện ở Câu hay sai, nên chơi cũng là học.</p>
     <div class="play-grid">
       ${playCard({ id: 'game', href: `#/m/${m.id}/game`, icon: ICON.motorbike, title: 'Chạy Bằng Lái', text: 'Đáp án này đúng hay sai? Đổi làn để trả lời, câu hay sai ra trước.', state: g.best ? `Kỷ lục <b>${num(g.best)}</b> điểm` : 'Chưa chạy lượt nào', art: SPRITES.spriteHtml('side', g.look, 'play-art') })}
       ${playCard({ id: 'daily', href: `#/m/${m.id}/daily`, icon: ICON.calendar, title: 'Thử thách hằng ngày', text: '20 câu, ai cũng như ai, mỗi ngày tính điểm một lần.', state: daily })}
-      ${playCard({ id: 'signs', href: `#/m/${m.id}/signs`, icon: ICON.grid, title: 'Ghép biển báo', text: 'Lật thẻ, ghép biển báo với ý nghĩa của nó.', state: signs })}
-      ${m.course?.path ? playCard({ id: 'ride', href: `#/m/${m.id}/ride`, icon: ICON.wheel, title: 'Sa hình mini', text: 'Lái theo đường mẫu của bài sa hình; chạm vạch bị trừ điểm như thi thật.', state: g.ride === null ? 'Chưa chạy lần nào' : `Kỷ lục <b>${g.ride}</b>/100 điểm` }) : ''}
       ${playCard({ id: 'garage', href: `#/m/${m.id}/garage`, icon: ICON.spark, title: 'Gara', text: 'Xe, mũ và vệt đường cho dê, mở dần khi bạn chơi.', goLabel: 'Vào gara', state: `Đã mở <b>${unlockedIds(stats).length}/${UNLOCKS.length}</b> món${fresh ? ` · <span class="tag new">${fresh} món mới</span>` : ''}` })}
     </div>`;
 }
@@ -3290,119 +3155,6 @@ function dailyView(m) {
     <section class="panel daily-card" aria-labelledby="h-daily"><h2 id="h-daily">${done ? 'Kết quả hôm nay' : 'Hôm nay chưa chạy'}</h2>${body}</section>${KEYS_HELP}</section>`;
 }
 
-/** Ghép biển báo `#/m/<id>/signs`: the level pick, a board half played, or the end. */
-function signsView(m) {
-  const pairs = signPairs(m);
-  const bestLine = (b) => (b ? `Kỷ lục: <b>${num(b.score)}</b> điểm · ${mmss(b.seconds)} · ${b.moves} lượt lật` : 'Chưa có kỷ lục');
-  const g = S.signs;
-  let inner;
-  if (!g) {
-    inner = `<div class="sm-intro"><p class="lead">Lật hai thẻ một lượt: một <b>hình biển báo</b> và một <b>ý nghĩa</b> lấy nguyên văn từ đáp án đúng của bộ câu. Đúng cặp thì thẻ nằm ngửa, sai thì úp lại. Nhớ chỗ, ít lượt, nhanh tay là điểm cao.</p>
-      <p class="muted small">100 điểm mỗi cặp, trừ 10 mỗi lượt lật hụt và 1 mỗi giây. Trò này không tính vào tiến độ ôn thi.</p></div>
-      <ul class="sm-levels">${SIGN_PAIRS.map((n, i) => `<li class="sm-level"><button class="${i ? '' : 'primary'}" data-sm-level="${i + 1}" ${pairs.length >= n ? '' : 'disabled'}>${ICON.grid}Mức ${i + 1} · ${n} cặp</button><span class="muted small">${pairs.length >= n ? bestLine(S.game.signs[i + 1]) : `Cần ${n} câu biển báo`}</span></li>`).join('')}</ul>
-`;
-  } else if (g.done) {
-    const score = Math.max(0, 100 * g.pairs.length - 10 * (g.moves - g.pairs.length) - g.seconds);
-    inner = `<section class="sm-end" aria-labelledby="sm-done"><h2 id="sm-done" tabindex="-1">✓ Ghép xong ${g.pairs.length} cặp</h2>
-      <p>Ít hụt lắm. Biển báo giờ đã quen mặt rồi.</p>
-      <dl class="sm-result"><div><dt>Thời gian</dt><dd>${mmss(g.seconds)}</dd></div><div><dt>Lượt lật</dt><dd>${g.moves}</dd></div><div><dt>Điểm</dt><dd>${num(score)}</dd></div></dl>
-      <p>${g.best ? `<span class="sm-record"><span class="tag ok">★ Kỷ lục mới</span>${g.previous ? ` (trước: ${num(g.previous.score)} điểm)` : ''}</span>` : `${bestLine(S.game.signs[g.level])} (mức ${g.level})`}</p>
-      <ul class="sm-pairs" aria-label="Các cặp vừa ghép">${g.pairs.map((p) => `<li><img src="${IMG(m, p.image)}" alt=""><span>${esc(p.text)} <span class="muted small">Câu ${p.id}</span></span></li>`).join('')}</ul>
-      <div class="row"><button data-sm-level="${g.level}">${ICON.refresh}Chơi lại</button><button class="primary" data-sm-level="${g.level + 1}">${ICON.up}Lên mức ${g.level + 1}</button><button id="sm-quit">${ICON.grid}Chọn mức khác</button></div></section>`;
-  } else {
-    const card = (c, i) => {
-      const matched = g.matched.includes(c.id);
-      const up = matched || g.open.includes(i);
-      const pair = g.pairs.find((p) => p.id === c.id);
-      const front = !up ? '' : `${matched ? '<span class="sm-tick" aria-hidden="true">✓</span>' : ''}${c.face === 'text' ? `<span class="sm-text${pair.text.length > 70 ? ' long' : ''}">${esc(pair.text)}</span>` : `<img class="sm-img" src="${IMG(m, pair.image)}" alt="${matched ? esc(pair.text) : 'Hình biển báo, chưa ghép'}">`}`;
-      return `<li><button class="sm-card ${up ? 'up' : ''} ${matched ? 'matched' : ''}" data-sm-card="${i}" ${matched ? 'aria-disabled="true"' : ''}>
-        <span class="sm-face sm-back" ${up ? 'aria-hidden="true"' : ''}><span class="sm-mark" aria-hidden="true">?</span><span class="sr-only">Thẻ ${i + 1}, úp</span></span>
-        <span class="sm-face sm-front" ${up ? '' : 'aria-hidden="true"'}>${front}</span></button></li>`;
-    };
-    inner = `<div class="sm-bar"><span class="tag">Mức ${g.level}</span><span><span class="sm-lbl">Đã ghép </span><b id="sm-matched">${g.matched.length}/${g.pairs.length}</b> cặp</span><span>Lượt lật <b id="sm-moves">${g.moves}</b></span>
-      <span>${ICON.clock}<b id="sm-clock" role="timer" aria-label="Thời gian">${mmss(g.seconds)}</b></span>
-      <button class="btn-sm" id="sm-mute" aria-pressed="${!S.game.muted}" aria-label="Âm thanh" aria-keyshortcuts="M">${soundOn(!S.game.muted, '<span class="hide-sm">Âm thanh</span>')}</button></div>
-      <div class="sm-open-line" aria-hidden="true">${g.open.map((i) => g.cards[i]).filter((c) => c.face === 'text' && !g.matched.includes(c.id)).map((c) => `<p class="sm-open-text">${esc(g.pairs.find((p) => p.id === c.id).text)}</p>`).join('')}</div>
-      <ol class="sm-grid sm-n${g.cards.length}" aria-label="Các thẻ, ${g.cards.length} thẻ">${g.cards.map(card).join('')}</ol>
-      <p class="muted small sm-help">Phím mũi tên để đi giữa các thẻ, Enter hoặc Space để lật, M để tắt tiếng.</p>
-      <div class="row"><button id="sm-quit">${ICON.back}Chọn mức khác</button></div>`;
-  }
-  return `${backRow(m)}<h1 class="sm-title">Ghép biển báo · ${esc(m.short)}</h1><section id="signs" class="sm-frame" aria-label="Ghép biển báo">${inner}</section>`;
-}
-
-/** The rider in the Gara look from above, as an image for the course SVG (nose along +x). */
-function riderImage() {
-  const canvas = document.createElement('canvas');
-  [canvas.width, canvas.height] = [SPRITES.SIZE.top.w, SPRITES.SIZE.top.h];
-  SPRITES.drawGrid(canvas.getContext('2d'), SPRITES.riderGrid('top', S.game.look));
-  const [w, h] = [SPRITES.SIZE.top.w * 0.06, SPRITES.SIZE.top.h * 0.06];
-  return `<image class="ride-rider" href="${canvas.toDataURL()}" x="${-w / 2}" y="-0.95" width="${w}" height="${h}" preserveAspectRatio="none" transform="rotate(90)"/>`;
-}
-/** A still of the drive: the course turned so the bike heads up, the sample path dashed, the rider a little below the middle. */
-function rideStageSvg(m, no, at) {
-  const poses = bikePath(m).poses.filter((p) => p.seg === no - 1);
-  const p = poses[Math.round(at * (poses.length - 1))];
-  const ghost = `<path class="ride-ghost" d="M${poses.map(({ x, y }) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(' L')}"/>`;
-  const course = motoSvg(m, null, `Sa hình mini: ${m.course.name}`);
-  const inner = course.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-  const world = `<g transform="rotate(${(-(p.h * 180) / Math.PI - 90).toFixed(2)}) translate(${-p.x} ${-p.y})">${inner}${ghost}<g transform="translate(${p.x} ${p.y}) rotate(${((p.h * 180) / Math.PI).toFixed(2)})">${riderImage()}</g></g>`;
-  return `<svg class="course moto ride-svg" viewBox="-6 -6.1 12 9" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Sa hình mini: ${esc(m.course.name)}">${world}</svg>`;
-}
-
-/** Sa hình mini `#/m/<id>/ride`: the start screen, a still of the drive with a fault popping, or the result. */
-function rideView(m) {
-  const rule = motoRule(m);
-  const short = (no) => rule.exercises.find((e) => e.no === no).short;
-  const R = S.ride;
-  if (!R) {
-    const radio = (name, value, checked, text) => `<label class="chip-radio"><input type="radio" name="${name}" value="${value}"${checked ? ' checked' : ''}> ${text}</label>`;
-    return `${backRow(m)}<section class="ride" id="ride"><div id="ride-intro" class="ride-intro">
-      <h1>Sa hình mini</h1>
-      <p>Lái xe máy qua một bài sa hình nhìn từ trên. Xe tự chạy đều ga, bạn chỉ lo tay lái: giữ <kbd>←</kbd> <kbd>→</kbd>, hay giữ nửa trái, nửa phải khung lái; thả ra là tay lái tự về thẳng.</p>
-      <p>Bánh xe đè vạch trừ điểm mỗi lần đè mới, ra khỏi hình là đình chỉ. Đạt từ ${rule.passMark}/${rule.start} điểm như bài thi thật. Ở đây đè vạch không ai mắng, nên cứ thử.</p>
-      ${S.game.ride === null ? '' : `<p class="ride-best">Kỷ lục <b>${S.game.ride}</b> điểm</p>`}
-      <fieldset class="ride-pick"><legend>Bài</legend>${[1, 3].map((no, i) => radio('ride-no', no, !i, `Bài ${no} · ${esc(short(no))}`)).join('')}</fieldset>
-      <fieldset class="ride-pick"><legend>Mức</legend>${[1.2, 2.2, 2.8].map((v, i) => radio('ride-level', i + 1, !i, `${RIDE_LEVELS[i]} <span class="muted">${Math.round(v * 3.6)} km/h</span>`)).join('')}</fieldset>
-      <p class="muted small">Chấm theo bảng lỗi sa hình của ${esc(rule.name)}.</p>
-      <label class="game-switch"><input type="checkbox" role="switch" id="ride-sound-pick"${S.game.muted ? '' : ' checked'}><span>Âm thanh</span></label>
-      <div class="row"><button class="primary" id="ride-start">${ICON.play}Bắt đầu lái</button></div>
-    </div></section>`;
-  }
-  if (R.screen === 'end') {
-    const merged = [];
-    for (const [text, p, t] of R.faults) { const row = merged.find((x) => x.text === text); if (row) { row.n += 1; row.p = row.p === null || p === null ? null : row.p + p; } else merged.push({ text, p, t, n: 1 }); }
-    const faults = merged.map(({ text, p, t, n }) => `<li><span>${esc(text)}${n > 1 ? ` ×${n}` : ''}</span><span class="num${p === null ? ' stop' : ''}">${p === null ? 'Đình chỉ' : `−${p}`}</span><span class="muted small">${mmss(t)}</span></li>`).join('');
-    const passed = !R.stopped && R.score >= rule.passMark;
-    return `${backRow(m)}<section class="ride" id="ride"><div id="ride-end" class="ride-end panel">
-      <h1 id="ride-end-h" tabindex="-1" class="${passed ? 'ok' : 'bad'}">${passed ? '✓ Đạt' : '✕ Không đạt'} · Bài ${R.no} · ${esc(short(R.no))}</h1>
-      <p>${R.stopped ? `Đình chỉ: ${esc(R.stopped)}. Ở bài thi thật là không đạt ngay.` : 'Qua bài. Lần sau giữ tay lái mềm hơn một chút là tròn điểm.'}</p>
-      <p class="ride-total"><b>${R.score}</b> điểm · đạt từ ${rule.passMark} · ${mmss(R.t)}</p>
-      <p>Kỷ lục ${S.game.ride} điểm</p>
-      <h3>Lỗi</h3><ol class="ride-faults">${faults}</ol>
-      <div class="row"><button class="primary" id="ride-again">${ICON.refresh}Lái lại</button><button id="ride-menu">${ICON.grid}Chọn bài khác</button><a class="btn" href="#/m/${m.id}/sim/${R.no}">${ICON.book}Thẻ bài ${R.no}</a></div>
-    </div></section>`;
-  }
-  return `<section class="ride" id="ride"><div id="ride-play" class="ride-play">
-      <div class="ride-hud">
-        <b class="ride-title" id="ride-title">Bài ${R.no} · ${esc(short(R.no))}</b>
-        <span class="ride-score" id="ride-score">${num(R.score)} điểm</span>
-        <span class="ride-time" id="ride-time" role="timer" aria-label="Thời gian đã lái">${mmss(R.t)}</span>
-        <button class="btn-sm" id="ride-ghost" aria-pressed="true">${ICON.eye}<span class="lbl">Đường đi mẫu</span></button>
-        <button class="btn-sm" id="ride-sound" aria-pressed="${!S.game.muted}">${soundOn(!S.game.muted, '<span class="lbl">Âm thanh</span>')}</button>
-        <button class="btn-sm" id="ride-pause">${ICON.pause}<span class="lbl">Tạm dừng</span></button>
-      </div>
-      <div class="ride-stage ghost" id="ride-stage" tabindex="-1">
-        <div id="ride-view">${rideStageSvg(m, R.no, R.at)}</div>
-        <span class="ride-pad left on" aria-hidden="true">${ICON.left}</span>
-        <span class="ride-pad right" aria-hidden="true">${ICON.right}</span>
-        <div class="ride-pops" id="ride-pops" aria-hidden="true">${R.paused ? '' : `<span class="ride-pop still">${R.pop}</span>`}</div>
-        <div class="ride-paused" id="ride-paused" role="dialog" aria-modal="true" aria-labelledby="ride-paused-h"${R.paused ? '' : ' hidden'}><h2 id="ride-paused-h">Đang tạm dừng</h2><button class="primary" id="ride-resume">${ICON.play}Chạy tiếp</button><button id="ride-stop">${ICON.close}Dừng lái</button></div>
-      </div>
-      <p class="muted small ride-help ride-touch">Giữ nửa trái hay nửa phải khung lái để lái.</p>
-      <p class="muted small ride-help ride-keys">Giữ <kbd>←</kbd> <kbd>→</kbd> (hay <kbd>A</kbd> <kbd>D</kbd>) để lái, <kbd>P</kbd> hay <kbd>Esc</kbd> tạm dừng, <kbd>G</kbd> bật tắt đường đi mẫu, <kbd>M</kbd> âm thanh.</p>
-    </div><p class="sr-only" id="ride-live" aria-live="assertive">Bánh xe đè vào vạch giới hạn hình sát hạch: trừ 5 điểm</p></section>`;
-}
-
 /** Gara `#/m/<id>/garage`. */
 function garageView(m) {
   const stats = gameStats();
@@ -3432,12 +3184,10 @@ function garageView(m) {
 }
 
 function gameRoute(m, page, arg) {
-  return { play: playHubView, game: (mm) => gameView(mm, arg), daily: dailyView, signs: signsView, ride: rideView, garage: garageView }[page](m);
+  return { play: playHubView, game: (mm) => gameView(mm, arg), daily: dailyView, garage: garageView }[page](m);
 }
-/** The run fills the window: no footer while a run or a drive is on screen. */
-const gameFitted = () => Boolean(S.run && !S.run.over) || S.ride?.screen === 'play';
-/** No footer while playing: a run, a drive, or a Ghép biển báo ván. */
-const gameNoFooter = () => gameFitted() || Boolean(S.signs && !S.signs.done && S.route.endsWith('/signs'));
+/** The run fills the window: no footer while a run is on screen. */
+const gameFitted = () => Boolean(S.run && !S.run.over);
 
 /** Paint every game canvas once: sprites, map previews, the start preview and the run. */
 function paintGame() {
@@ -3488,20 +3238,10 @@ function gameClick(t) {
   if (['game-start', 'game-again', 'daily-start', 'daily-replay'].includes(t.id)) { const daily = parts[3] === 'daily'; gameScenario(daily ? 'daily-board' : 'game-board'); show('game-qn'); announce(daily ? 'Bắt đầu chạy.' : 'Bắt đầu chạy. Còn 3 mũ bảo hiểm'); }
   else if (t.id === 'game-to-maps') { const h = document.getElementById('game-maps-title'); h.tabIndex = -1; h.scrollIntoView({ block: 'start' }); h.focus({ preventScroll: true }); }
   else if (t.id === 'game-home') { S.run = null; show('game-h'); }
-  else if (t.id === 'ride-pause' && S.ride) { S.ride.paused = true; show('ride-resume'); announce('Đang tạm dừng'); }
-  else if (t.id === 'ride-resume' && S.ride) { S.ride.paused = false; show('ride-stage'); announce('Chạy tiếp'); }
-  else if (t.id === 'ride-stop') { S.ride = null; show('ride-start'); }
   else if (t.id === 'game-pause') { S.run.paused = true; show('game-resume'); announce('Đang tạm dừng'); }
   else if (t.id === 'game-resume') { S.run.paused = false; show('game-qn'); announce('Chạy tiếp'); }
   else if (t.id === 'game-stop' || t.dataset.option || t.id === 'game-go') { const stopped = t.id === 'game-stop'; gameScenario(parts[3] === 'daily' ? 'daily-over' : 'game-over'); if (stopped) S.run.end = 'stopped'; show('game-h'); }
   else if (t.id === 'game-sound') { S.game.muted = !S.game.muted; show('game-sound'); announce(S.game.muted ? 'Đã tắt tiếng' : 'Đã bật tiếng'); }
-  else if (t.id === 'ride-sound') { S.game.muted = !S.game.muted; show('ride-sound'); announce(S.game.muted ? 'Đã tắt tiếng' : 'Đã bật tiếng'); }
-  else if (t.dataset.smLevel) { gameScenario('signs-board'); show('sm-matched'); document.querySelector('[data-sm-card="1"]').focus(); }
-  else if (t.id === 'sm-quit') { S.signs = null; show(''); document.querySelector('[data-sm-level="1"]').focus(); }
-  else if (t.dataset.smCard && S.signs) { const i = Number(t.dataset.smCard); if (!S.signs.open.includes(i)) S.signs.open = [...S.signs.open.slice(-1), i]; S.signs.moves += S.signs.open.length === 2 ? 1 : 0; show(''); document.querySelector(`[data-sm-card="${i}"]`).focus(); }
-  else if (t.id === 'sm-mute') { S.game.muted = !S.game.muted; show('sm-mute'); announce(S.game.muted ? 'Đã tắt tiếng' : 'Đã bật tiếng'); }
-  else if (t.id === 'ride-start' || t.id === 'ride-again') { gameScenario('ride-running'); show('ride-stage'); }
-  else if (t.id === 'ride-menu') { S.ride = null; show('ride-start'); }
   else if (t.dataset.garage) { const it = UNLOCKS.find((x) => x.id === t.dataset.garage); S.game.look[it.kind] = it.id; show('garage-now'); announce(`Đang dùng ${it.name}`); }
   else return false;
   return true;
@@ -3629,7 +3369,7 @@ const SCENARIOS = [
   ['me-restored', 'Cá nhân: vừa khôi phục'],
   ['me-bad-file', 'Cá nhân: tệp sao lưu sai'],
   ['me-game-only', 'Cá nhân: chỉ có dữ liệu trò chơi, vừa khôi phục'],
-  ['play-hub', 'Trò chơi (hạng A1: đủ năm trò)'],
+  ['play-hub', 'Trò chơi: ba thẻ'],
   ['game-start', 'Chạy Bằng Lái: màn hình bắt đầu'],
   ['game-map-pick', 'Chạy Bằng Lái: bản đồ đang khóa, chọn bản đồ'],
   ['game-board', 'Chạy Bằng Lái: câu biển báo trên đường'],
@@ -3647,14 +3387,6 @@ const SCENARIOS = [
   ['daily-over', 'Thử thách hằng ngày: hết lượt tính điểm'],
   ['daily-board', 'Thử thách hằng ngày: đang chạy, không có mũ'],
   ['daily-over-empty', 'Thử thách hằng ngày: dừng khi chưa trả lời câu nào'],
-  ['signs-pick', 'Ghép biển báo: chọn mức'],
-  ['signs-board', 'Ghép biển báo: đang ghép'],
-  ['signs-end', 'Ghép biển báo: ghép xong, kỷ lục mới'],
-  ['ride-start', 'Sa hình mini: chọn bài và mức'],
-  ['ride-running', 'Sa hình mini: đang lái, vừa đè vạch'],
-  ['ride-paused', 'Sa hình mini: tạm dừng'],
-  ['ride-end', 'Sa hình mini: kết quả đạt'],
-  ['ride-fail', 'Sa hình mini: đình chỉ, không đạt'],
   ['garage', 'Gara'],
 ];
 const ICON = {
@@ -3912,7 +3644,7 @@ function adSlot() {
   return `<aside class="ad-slot" aria-label="Quảng cáo"><span class="ad-label">Quảng cáo</span><div class="ad-box">Ô quảng cáo Google AdSense${S.consent === 'standard' ? ' (không cá nhân hóa)' : ''} · mockup</div></aside>`;
 }
 function consentBar() {
-  if (!S.ads || S.consent || /\/(exam|review)$|\/rehearse(\/\d+)?$|\/(play|game|daily|signs|ride|garage)(\/[\w-]+)?$/.test(S.route)) return '';
+  if (!S.ads || S.consent || /\/(exam|review)$|\/rehearse(\/\d+)?$|\/(play|game|daily|garage)(\/[\w-]+)?$/.test(S.route)) return '';
   return `<section class="consent-bar" aria-labelledby="consent-title"><p id="consent-title"><b>Trang miễn phí nhờ quảng cáo của Google.</b> Bạn chọn:</p>
     <div class="consent-actions"><button data-consent="personalized">Đồng ý quảng cáo phù hợp với tôi</button><button data-consent="standard">Chỉ quảng cáo thông thường</button><button data-consent="none">Không hiện quảng cáo</button></div><p class="muted" style="margin:8px 0 0"><a href="#/privacy">Quyền riêng tư</a></p></section>`;
 }
@@ -4505,7 +4237,7 @@ function render() {
     if (!m) body = `<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>`;
     else body = { undefined: hubView, theory: moduleView, day: dayView, journey: journeyView, exam: examView, result: resultView, review: reviewView, weak: weakView, stats: statsView, learn: (mm) => (parts[3] ? stageView(mm, Number(parts[3])) : learnView(mm)), study: (mm) => studyView(mm, parts[3], parts[4]) }[parts[2]]?.(m) ?? hubView(m);
   }
-  document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) ? 'exam-page' : parts[2] === 'review' && S.exam?.submitted ? (PHONE.matches ? 'review-page' : 'exam-page') : ''}">${consentBar()}${body}${['exam', 'review'].includes(parts[2]) || gameNoFooter() ? '' : siteFooter()}</main>`;
+  document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) ? 'exam-page' : parts[2] === 'review' && S.exam?.submitted ? (PHONE.matches ? 'review-page' : 'exam-page') : ''}">${consentBar()}${body}${['exam', 'review'].includes(parts[2]) || gameFitted() ? '' : siteFooter()}</main>`;
   paintGame();
   const board = document.getElementById('game-board');
   const fix = board && !board.hidden && board.querySelector('.game-fix');

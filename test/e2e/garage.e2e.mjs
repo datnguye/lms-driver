@@ -40,7 +40,8 @@ const painted = (page) => page.evaluate(() => [...document.querySelectorAll('can
 
 test('Trò chơi lists every game with its state, and Gara opens from it', async () => {
   const page = await openAt('#/m/b/play');
-  for (const id of ['game', 'daily', 'signs', 'ride', 'garage']) assert.equal(await page.locator(`#play-${id}`).count(), 1, id);
+  for (const [id, n] of [['game', 1], ['daily', 1], ['garage', 1], ['signs', 0], ['ride', 0]]) assert.equal(await page.locator(`#play-${id}`).count(), n, id);
+  assert.match(await page.textContent('main'), /Mỗi lần chọn Đúng ở Chạy Bằng Lái và Thử thách hằng ngày được lưu như một lần luyện ở Câu hay sai/);
   assert.match(await page.textContent('#play-game'), /Kỷ lục 12\.000 điểm/);
   assert.match(await page.textContent('#play-daily'), /Hôm nay chưa làm/);
   assert.match(await page.textContent('#play-garage'), /Đã mở 6\/17 món · 3 món mới/);
@@ -49,6 +50,14 @@ test('Trò chơi lists every game with its state, and Gara opens from it', async
   await page.waitForSelector('.garage-hero');
   assert.ok(page.url().endsWith('#/m/b/garage'));
   assert.deepEqual(page.errors, []);
+});
+
+test('an old link to Ghép biển báo or Sa hình mini opens the module page', async () => {
+  for (const old of ['signs', 'ride']) {
+    const page = await openAt(`#/m/b/${old}`);
+    await page.waitForSelector('#h-p-theory');
+    assert.deepEqual(page.errors, [], old);
+  }
 });
 
 test('Gara: open items have Chọn, locked ones say how to open them; a choice is saved and kept after reload', async () => {

@@ -33,16 +33,16 @@ export function proposalProblems(root) {
     .map((name) => `docs/agentic/proposals/${name}: name it <YYYYMMDD>-<4 hex>-<slug>.md`);
 }
 
-/** The first column of the ontology's Retired terms table. */
+/** The first column of the ontology's retired terms table (`## Thuật ngữ đã bỏ`). */
 export function retiredTerms(ontology) {
-  const section = ontology.split('## Retired terms')[1] ?? '';
+  const section = ontology.split(/^## Thuật ngữ đã bỏ$/m)[1] ?? '';
   return section.split('\n').filter((line) => line.startsWith('|')).slice(2).map((row) => row.split('|')[1].trim()).filter(Boolean);
 }
 
 export function termProblems(root, terms) {
   if (!terms.length) return [];
   const escaped = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  const pattern = new RegExp(`\\b(${escaped.join('|')})\\b`, 'i');
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(${escaped.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
   return filesUnder(root, TERM_SCAN, TEXT).flatMap((file) => fs.readFileSync(file, 'utf8').split('\n').flatMap((line, i) => {
     const match = pattern.exec(line);
     return match ? [`${path.relative(root, file)}:${i + 1}: retired term \`${match[0]}\``] : [];

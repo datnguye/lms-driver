@@ -1,6 +1,6 @@
 # 0021. Trò chơi là các trang canvas trong SPA, tự vẽ, nhạc tự soạn, không tài nguyên từ nơi khác
 
-- Trạng thái: Chấp nhận, thay một phần bởi [0022](0022-cong-dung-sai.md)
+- Trạng thái: Chấp nhận, thay một phần bởi [0022](0022-cong-dung-sai.md) và [0023](0023-it-game-ma-chat.md) (bỏ Ghép biển báo, Sa hình mini)
 - Ngày: 2026-12-05
 
 ## Bối cảnh

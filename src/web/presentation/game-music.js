@@ -185,11 +185,6 @@ export function createGameMusic() {
     mute(on) { muted = on; sync(); },
     /** `right`, `wrong`, `helmet`, `level`, `combo`, `finish`, `over`, or for the items on the road `warn` (one appears), `bump` (hit), `pickup` (can xăng), `dodge`; nothing while muted or paused. */
     effect(kind) { effect(kind); },
-    /** The loop stops; effects still play. */
-    end() {
-      silence();
-      if (ac) music.gain.setValueAtTime(0, ac.currentTime);
-    },
     /** The run is over: the loop stops, the last effect (`finish`, `over` or any other) plays, then the context suspends until the next start. */
     finale(kind) {
       silence();

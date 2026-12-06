@@ -24,8 +24,6 @@ import { gamePage, gameRunning, mountGame, retheme, rewallGame, runnerSetup, unm
 import { dailyPicture, dailySummary } from './game-share.js';
 import { paintSprites } from './game-sprites.js';
 import { playHubView } from './play-hub.js';
-import { mountRide, rewallRide, rideRunning, rideView, unmountRide } from './ride-page.js';
-import { mountSigns, signsView } from './sign-match-page.js';
 import { HISTORY_MORE, HISTORY_PAGE, clearDialog, consentBar, examView, flagLabel, header, hubView, leaveDialog, navGrid, privacyView, resultView, reviewIndexes, reviewView, rulePick, siteFooter, studyPage, studyQuestions, studyView, submitDialog, theoryView, weakView, zoomDialog } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
@@ -47,8 +45,7 @@ const STEP_EVERY = 2600;
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 let playTimer = 0;
 let carFrame = 0;
-let unmountSigns = () => {};
-const GAME_PAGES = ['play', 'game', 'daily', 'signs', 'ride', 'garage'];
+const GAME_PAGES = ['play', 'game', 'daily', 'garage'];
 
 /** The page kind of the current route, as the business layer names it. */
 function pageOf() {
@@ -183,10 +180,9 @@ function render() {
   const parts = route();
   const [top, id, page, arg, sub] = parts;
   const m = top === 'm' ? mod(id) : null;
-  if ((page === 'ride' && rideRunning()) || (['game', 'daily'].includes(page) && gameRunning() && document.querySelector('.game-play'))) {
+  if (['game', 'daily'].includes(page) && gameRunning() && document.querySelector('.game-play')) {
     document.querySelector('header.top').outerHTML = header(ctx, m, parts);
     rewallGame();
-    rewallRide();
     return;
   }
   let body;
@@ -208,8 +204,6 @@ function render() {
   else if (page === 'play') body = playHubView(ctx, m);
   else if (page === 'game') body = gameRoute(m, arg);
   else if (page === 'daily') body = gamePage(ctx, m, dailySetup(ctx, m));
-  else if (page === 'signs') body = signsView(ctx, m);
-  else if (page === 'ride') body = rideView(ctx, m);
   else if (page === 'garage') { ui.garageFresh ??= seeGarage(m); body = garageView(ctx, m); }
   else body = hubView(ctx, m);
   const fitted = m && ((page === 'exam' && progress.running(m)) || (onReview() && progress.attempt(m, arg)));
@@ -220,9 +214,6 @@ function render() {
   syncTail(kind);
   onRendered();
   if (m && (page === 'game' || page === 'daily')) mountGame(ctx, m, render);
-  unmountSigns();
-  unmountSigns = m && page === 'signs' ? mountSigns(ctx, m) : () => {};
-  if (m && page === 'ride') mountRide(ctx, m);
 }
 
 const MIN_FIT = 0.78;
@@ -306,7 +297,6 @@ function leavePage() {
   sound.stop();
   stopPlay();
   unmountGame();
-  unmountRide();
   Object.assign(ui, { reveal: new Set(), adSettings: false, weakIds: null, weakAt: 0, drill: {}, card: null, historyShown: HISTORY_PAGE, learn: null, openSteps: null, query: '', news: undefined, newsSource: '', studyResumed: false, restored: null, garageFresh: null });
 }
 

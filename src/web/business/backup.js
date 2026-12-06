@@ -1,7 +1,6 @@
 import { isTable } from './catalog.js';
 import { readGame } from './game.js';
 import { mergeDaily } from './game-daily.js';
-import { better } from './sign-match.js';
 
 export const BACKUP_KIND = 'on-thi-bang-lai';
 const VERSION = 1;
@@ -63,14 +62,12 @@ function byKey(a, b, pick) {
 function mergeGame(cur, inc) {
   const [here, there] = [readGame(cur), readGame(inc)];
   if (cur === undefined) return there;
-  const signs = byKey(here.signs?.best ?? {}, there.signs?.best ?? {}, (a, b) => (better(b, a) ? b : a));
   const daily = mergeDaily(here.daily, there.daily);
-  const rides = [here.ride, there.ride].filter(Boolean).map((ride) => ride.best);
   const seen = union(here.unlocks?.seen, there.unlocks?.seen, (id) => id);
   return {
     ...here, best: Math.max(here.best, there.best), right: Math.max(here.right, there.right),
     maps: byKey(here.maps, there.maps, (a, b) => ({ best: Math.max(a.best, b.best), cleared: a.cleared || b.cleared })),
-    ...(daily && { daily }), ...(Object.keys(signs).length && { signs: { best: signs } }), ...(rides.length && { ride: { best: Math.max(...rides) } }),
+    ...(daily && { daily }),
     ...((here.unlocks || there.unlocks) && { unlocks: { ...there.unlocks, ...here.unlocks, seen } }),
   };
 }

@@ -26,7 +26,7 @@ export function makeRepo() {
   fs.mkdirSync(path.join(root, 'docs/agentic/proposals'), { recursive: true });
   fs.mkdirSync(path.join(root, 'docs/mockup'), { recursive: true });
   fs.writeFileSync(path.join(root, 'docs/agentic/proposals/0000-template.md'), '# template\n');
-  fs.writeFileSync(path.join(root, 'docs/agentic/ontology.md'), '# Ontology\n\n## Retired terms\n\n| Retired | Use |\n|---|---|\n');
+  fs.writeFileSync(path.join(root, 'docs/agentic/ontology.md'), '# Ontology\n\n## Thuật ngữ đã bỏ\n\n| Retired | Use |\n|---|---|\n');
   return root;
 }
 

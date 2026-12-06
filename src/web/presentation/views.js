@@ -45,7 +45,7 @@ const MORE_BELOW = '<button class="more-below" id="more-below" hidden></button>'
 export const FAIL_TEXT = { critical: () => 'Sai câu điểm liệt', score: (h) => `Dưới ${h.passMark} câu đúng` };
 
 const PAGE_NAMES = { exam: 'Thi thử', h: 'Kết quả', study: 'Ôn tập', weak: 'Câu hay sai', learn: 'Học từ đầu', stats: 'Phân tích' };
-const GAME_NAMES = { game: 'Chạy Bằng Lái', daily: 'Thử thách hằng ngày', signs: 'Ghép biển báo', ride: 'Sa hình mini', garage: 'Gara' };
+const GAME_NAMES = { game: 'Chạy Bằng Lái', daily: 'Thử thách hằng ngày', garage: 'Gara' };
 
 /** Danh mục › {module} › {Lý thuyết | Học từ đầu | Sa hình | Ngày thi | Lộ trình} › {page}: every item but the page being read is a link. */
 function crumbs(ctx, m, [top0, , page, arg, sub]) {

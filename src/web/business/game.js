@@ -3,7 +3,6 @@ import { byNeed } from './exam.js';
 import { cleanDaily } from './game-daily.js';
 import { readMaps } from './game-maps.js';
 import { itemOf, KINDS } from './game-unlocks.js';
-import { readSigns } from './sign-match.js';
 
 /** Chạy Bằng Lái rules as pure functions: question order, the option shown at each Đúng/Sai gate, lanes, reading time, level, score, streak, helmets, items on the road, the end of a run. Time comes in as seconds from the page; every call returns a new run. */
 
@@ -190,7 +189,6 @@ export function stopRun(run) {
 }
 
 const whole = (n) => (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
-const RIDE_TOP = 100;
 
 /** Gara's saved choice: a string per kind, and `seen`, the item ids already shown; `selection()` decides what is usable. */
 function readUnlocks(value) {
@@ -201,15 +199,13 @@ function readUnlocks(value) {
 
 /**
  * Lưu trò chơi (`lms:<id>:game`): each mode's sub-key cleaned on its own, a broken one back to its default and the rest kept:
- * `best`, `right`, `muted`, `untimed`, `maps` always; `daily`, `signs`, `ride` (`{ best }` out of 100) and `unlocks` only when valid.
+ * `best`, `right`, `muted`, `untimed`, `maps` always; `daily` and `unlocks` only when valid; any other sub-key is dropped.
  */
 export function readGame(value) {
   const ok = isTable(value) ? value : {};
   const daily = cleanDaily(ok.daily);
-  const signs = readSigns(ok.signs);
-  const ride = isTable(ok.ride) && Number.isFinite(ok.ride.best) && ok.ride.best >= 0 && ok.ride.best <= RIDE_TOP ? { best: ok.ride.best } : null;
   return {
     best: whole(ok.best), right: whole(ok.right), muted: ok.muted === true, untimed: ok.untimed === true, maps: readMaps(ok.maps),
-    ...(daily && { daily }), ...(signs && { signs }), ...(ride && { ride }), ...(isTable(ok.unlocks) && { unlocks: readUnlocks(ok.unlocks) }),
+    ...(daily && { daily }), ...(isTable(ok.unlocks) && { unlocks: readUnlocks(ok.unlocks) }),
   };
 }

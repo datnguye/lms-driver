@@ -117,18 +117,17 @@ const THERE = {
   ride: { best: 90 }, unlocks: { bike: 'mo-to', outfit: 'mu-vang', seen: ['mu-vang'] },
 };
 
-test('Trò chơi merges part by part: the higher Kỷ lục and total, cleared maps gathered, the later day, this browser\'s choices', () => {
+test('Trò chơi merges part by part, an old file\'s Ghép biển báo and Sa hình mini records ignored: the higher Kỷ lục and total, cleared maps gathered, the later day, this browser\'s choices', () => {
   const { data, games } = mergeBackup({ 'lms:b:game': HERE }, { 'lms:b:game': THERE, 'lms:a1:game': THERE });
   assert.equal(games, 2, 'the classes whose game data the file carried');
   assert.deepEqual(data['lms:b:game'], {
     best: 900, right: 40, muted: true, untimed: false,
     maps: { 'nga-tu': { best: 500, cleared: true }, 'lang-que': { best: 100, cleared: true }, 'deo-nui': { best: 50, cleared: false } },
     daily: DAY('2026-12-05', 1, 5),
-    signs: { best: { 1: { score: 500, seconds: 30, moves: 8 }, 2: { score: 700, seconds: 60, moves: 9 }, 3: { score: 900, seconds: 90, moves: 12 } } },
-    ride: { best: 90 }, unlocks: { bike: 'xe-ga', outfit: 'mu-vang', seen: ['xe-ga', 'mu-vang'] },
+    unlocks: { bike: 'xe-ga', outfit: 'mu-vang', seen: ['xe-ga', 'mu-vang'] },
   });
-  assert.deepEqual(data['lms:a1:game'], THERE, 'nothing here yet: the file\'s game as it is');
-  assert.deepEqual(mergeBackup({ 'lms:b:game': THERE }, { 'lms:b:game': HERE }).data['lms:b:game'].signs.best[1], THERE.signs.best[1], 'either way the faster tie wins');
+  const { signs, ride, ...kept } = THERE;
+  assert.deepEqual(data['lms:a1:game'], kept, 'nothing here yet: the file\'s game as it is, without the removed games\' records');
 });
 
 test('Trò chơi keeps the file\'s Gara choice for a kind chosen nowhere here', () => {

@@ -200,7 +200,7 @@ test('the gearbox is manual until chosen, remembered per module, and a stored od
 const DAILY = { date: '2026-12-05', score: 900, right: 9, answered: 10, streak: 2, longest: 4 };
 const GAME = {
   best: 5, right: 12, muted: false, untimed: true, maps: { 'lang-que': { best: 300, cleared: true } }, daily: DAILY,
-  signs: { best: { 1: { score: 540, seconds: 50, moves: 7 } } }, ride: { best: 85 }, unlocks: { bike: 'xe-ga', seen: ['xe-ga'] },
+  unlocks: { bike: 'xe-ga', seen: ['xe-ga'] },
 };
 
 test('saving one game sub-key keeps every other mode\'s sub-key', () => {
@@ -213,12 +213,12 @@ test('saving one game sub-key keeps every other mode\'s sub-key', () => {
 test('a broken game sub-key reads as its default, the others stay', () => {
   const { progress } = setup({ 'lms:m:game': JSON.stringify({
     ...GAME, right: 'x', maps: { nowhere: { best: 1, cleared: true }, 'nga-tu': { best: 'x' } }, daily: { ...DAILY, right: 99 },
-    signs: { best: { 1: { score: -1 }, 7: { score: 1, seconds: 1, moves: 1 } } }, ride: { best: 120 }, unlocks: { bike: 'xe-ga', outfit: 7, seen: ['xe-ga', 'xe-ga', 'nope', 3] },
+    unlocks: { bike: 'xe-ga', outfit: 7, seen: ['xe-ga', 'xe-ga', 'nope', 3] },
   }) });
-  const { daily, signs, ride, ...rest } = GAME;
+  const { daily, ...rest } = GAME;
   assert.deepEqual(progress.game(MODULE), { ...rest, right: 0, maps: {}, unlocks: { bike: 'xe-ga', seen: ['xe-ga'] } });
-  const half = setup({ 'lms:m:game': JSON.stringify({ unlocks: {}, signs: { best: { 2: { score: 700, seconds: 61, moves: 9 } } } }) });
-  assert.deepEqual(half.progress.game(MODULE), { best: 0, right: 0, muted: false, untimed: false, maps: {}, signs: { best: { 2: { score: 700, seconds: 61, moves: 9 } } }, unlocks: { seen: [] } });
+  const old = setup({ 'lms:m:game': JSON.stringify({ unlocks: {}, signs: { best: { 2: { score: 700, seconds: 61, moves: 9 } } }, ride: { best: 85 } }) });
+  assert.deepEqual(old.progress.game(MODULE), { best: 0, right: 0, muted: false, untimed: false, maps: {}, unlocks: { seen: [] } }, 'the removed games\' records are ignored');
 });
 
 test('the game keeps its best score and choices per module, merges a patch, and reads oddities as the defaults', () => {

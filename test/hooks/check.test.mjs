@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { editProblems, filesUnder, main, proposalProblems, repoProblems, retiredTerms, syntaxProblems, termProblems } from '../../.claude/hooks/check.mjs';
 import { collector, completed, fakeRun, makeRepo, write } from '../helpers.mjs';
 
-const RETIRED = '## Retired terms\n\n| Retired term | Use instead |\n|---|---|\n| Crew | Team |\n| | |\n';
+const RETIRED = '## Thuật ngữ đã bỏ\n\n| Retired term | Use instead |\n|---|---|\n| Crew | Team |\n| | |\n';
 const SYNTAX_FAILS = [[[process.execPath, '--check'], completed(1, '', 'SyntaxError: x\n')]];
 
 test('syntaxProblems reports what node --check rejects', () => {
@@ -40,6 +40,8 @@ test('termProblems', () => {
   write(root, 'docs/mockup/logo.png', 'crew');
   assert.deepEqual(termProblems(root, ['Crew']), ['docs/mockup/page.html:2: retired term `crew`']);
   assert.deepEqual(termProblems(root, []), []);
+  write(root, 'docs/mockup/page.html', 'Điểm chuẩn là 26\nđiểm chuẩnx\n');
+  assert.deepEqual(termProblems(root, ['Điểm chuẩn']), ['docs/mockup/page.html:1: retired term `Điểm chuẩn`'], 'a term that starts with a Vietnamese letter, whole words only');
 });
 
 test('repoProblems', () => {
