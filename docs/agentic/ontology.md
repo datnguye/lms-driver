@@ -179,6 +179,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Đường thưởng | `scene.bonus`, `bonusRoad()`, `--g-bonus`, `run.bonusAt`, `BONUS_METRES` | Mặt đường phủ vàng ấm, dải ô ca rô dọc mỗi mép đường, sau **vạch đích**: 300 m không trừ gì, chỉ cộng điểm, rồi hết lượt. |
 | Điểm thi chốt | `lock()`, `Drive.locked` | Từ câu về đích, kết quả bài thi của lượt là cuối cùng: không lỗi nào bị trừ nữa. |
 | Dòng nổi | `.game-flash` | Dòng ngắn giữa vùng chơi: chuỗi tăng hệ số, lên mức, về đích, lệnh xong sạch (*✓ {tên} +50*), lỗi (*−{điểm} {nguyên nhân}*, *Đình chỉ: {nguyên nhân}*); kết quả đúng, sai thường của câu chỉ ở đầu **bảng câu hỏi**. |
+| Xe cùng chiều | `stepTraffic()`, `newTraffic()` (`presentation/game-traffic.js`), `drawPassing()` | Ô tô, xe máy cùng chiều chạy qua trên đường của Chạy Bằng Lái: chỉ để đường có sự sống, không phải luật, không bao giờ là lỗi; luôn ở làn trống, dừng trước vạch chưa xong. |
 | Hết lượt | `Run.end` (`passed`, `failed`, `stopped`, `critical`, `quit`) | Lượt chạy dừng khi lượt lái hết (đạt, trượt, đình chỉ, sai câu điểm liệt) hay người học **Dừng chạy** (`quit`). |
 | Vì sao sai? | `#game-missed` | Danh sách câu sai ở màn hình hết lượt, kèm đáp án đúng, giải thích và **Hỏi Google**. |
 | Kỷ lục | `lms:<id>:game` › `best`, `maps` › `best` | Kết quả tốt nhất ở module trên trình duyệt này: điểm cao nhất của một lượt Chạy Bằng Lái (cả module và từng bản đồ). |
@@ -188,6 +189,8 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Ảnh thử thách | `dailyPicture()` (`presentation/game-share.js`) | Ảnh 1080×1080 của lượt tính điểm hôm nay (điểm, ngày, chuỗi, địa chỉ trang), không có câu hỏi; để chia sẻ hay tải về. |
 | Gara | `garageView()` (`presentation/game-garage.js`), `#/m/<id>/garage` | Nơi chọn xe (hay mẫu xe của loại xe của hạng), trang phục (chỉ xe máy) và vệt đường cho con dê; món mở bằng thành tích trong trò chơi. |
 | Món | `UNLOCKS`, `KINDS` (`bike`, `outfit`, `trail`) | Một xe, trang phục hay vệt đường ở Gara; mỗi loại có một món dùng sẵn, món khác có điều kiện mở. |
+| Món tiếp ở Gara | `nextLocked()` (`business/game-unlocks.js`), `.game-next` | Trên màn hình hết lượt: món khóa của loại xe của hạng còn thiếu ít nhất, với cách mở và thanh tiến độ *{có}/{cần}*. |
+| Khung kết quả | `.game-result` (`ok`, `bad`) | Khung quanh tiêu đề và dòng lý do của màn hình hết lượt: xanh khi về đích hay đạt, đỏ khi trượt, đình chỉ, sai câu điểm liệt, trung tính khi dừng. |
 | Xe | `bike` | Loại món Gara: chiếc xe con dê lái; xe máy (sẵn: *Xe số*) hay **mẫu xe** của **loại xe** của hạng. |
 | Trang phục | `outfit` | Loại món Gara của xe máy: mũ, áo, kính, khăn của con dê (sẵn: *Mũ bảo hiểm đỏ*); loại xe khác không có. |
 | Vệt đường | `trail` | Loại món Gara: vệt vẽ sau xe lúc chạy (sẵn: *Không vệt*). |
