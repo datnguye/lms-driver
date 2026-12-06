@@ -139,8 +139,10 @@ async function walk(page, [name, scenario, route, steps], problems) {
 const { values } = parseArgs({ options: { only: { type: 'string' }, 'no-axe': { type: 'boolean' } } });
 fs.mkdirSync(OUT, { recursive: true });
 const problems = [];
-const browser = await launchQuiet();
-const gpuBrowser = await launchQuiet(['--enable-gpu', '--ignore-gpu-blocklist']);
+/** The mockup's style sheets are files beside lms.html: axe reads them over file:// only with this flag. */
+const FILE_ACCESS = '--allow-file-access-from-files';
+const browser = await launchQuiet([FILE_ACCESS]);
+const gpuBrowser = await launchQuiet([FILE_ACCESS, '--enable-gpu', '--ignore-gpu-blocklist']);
 const watch = (page) => { page.on('console', (message) => { if (message.type() === 'error') problems.push(`console: ${message.text()}`); }); page.on('pageerror', (error) => problems.push(`page error: ${error.message}`)); return page; };
 const page = watch(await (await browser.newContext()).newPage());
 const gpu = watch(await (await gpuBrowser.newContext()).newPage());
