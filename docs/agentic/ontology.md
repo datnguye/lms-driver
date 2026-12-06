@@ -143,10 +143,10 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Lỗi | `Fault` (`id`, `text`, `points`, `every`, `limit`, `exempt`) | Điều thiết bị chấm (định nghĩa trong bộ luật): bao nhiêu điểm bị trừ, mỗi lần hay mỗi khoảng thời gian, hoặc đình chỉ. |
 | Lỗi chung | `SimRuleSet.general` | Lỗi chấm ở mọi nơi trên sân: chết máy, vòng tua, quá tốc độ, quá thời gian, lên vỉa hè, không đúng trình tự bài, tình huống nguy hiểm (và từ Thông tư 108: xi nhan, dừng sai vị trí). |
 | Trừ điểm | `Fault.points` | Số điểm lỗi lấy đi khỏi điểm còn lại. |
-| Đình chỉ | `Fault.points === null` | Lỗi dừng bài thi ngay và không đạt (văn bản: *đình chỉ sát hạch*). |
+| Đình chỉ | `Fault.points === null`; đường trường: `RoadFault.points === "stop"`, `Drive.end === 'stopped'` | Lỗi dừng bài thi ngay và không đạt (văn bản: *đình chỉ sát hạch*). |
 | Không chấm | `SimRuleSet.automatic` | Bài chạy qua mà không chấm, với lý do; hiện có bài 10 với xe số tự động. |
 | Tình huống nguy hiểm | `Course.hazards`, `hazard` | Còi hú và đèn trên xe bật ngẫu nhiên ngoài vùng các bài: phanh dừng trong 3 giây, bật đèn khẩn cấp trong 5 giây, nghe tút thì tắt rồi mới đi tiếp. |
-| Hộp số | `gearbox`, `progress.gearbox()`, `lms:<id>:gearbox` | **Số sàn** (`manual`: côn, 1–5, N, R) hoặc **Số tự động** (`automatic`: P, R, N, D); đổi các bước, câu diễn tập và bài 10 ở mọi trang sa hình. |
+| Hộp số | `gearbox`, `progress.gearbox()`, `lms:<id>:gearbox` | **Số sàn** (`manual`: côn, 1–5, N, R) hoặc **Số tự động** (`automatic`: P, R, N, D); đổi các bước, câu diễn tập và bài 10 ở mọi trang sa hình. Ở **đường trường** của trò chơi thêm `none` (xe máy: năm mức tốc độ, không số). |
 | Quảng cáo | `config.ads`, `adSlot(page, ads, choice)`, `SLOT_PAGES` | Ô quảng cáo Google AdSense có nhãn *Quảng cáo*, chỉ ở trang module, ôn tập, trang Sa hình, thẻ bài, ngày thi. |
 | Thanh hỏi ý quảng cáo | `consentBar()` | Dải ngay dưới đầu trang hỏi người học chọn trước khi có quảng cáo; không hiện ở trang thi, xem lại bài, diễn tập và mọi trang **Trò chơi**. |
 | Đồng ý quảng cáo phù hợp với tôi | `lms:consent` = `{ choice: "personalized", at }` | Cho phép quảng cáo cá nhân hóa. |
@@ -191,7 +191,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Ảnh thử thách | `dailyPicture()` (`presentation/game-share.js`) | Ảnh 1080×1080 của lượt tính điểm hôm nay (điểm, ngày, chuỗi, địa chỉ trang), không có câu hỏi; để chia sẻ hay tải về. |
 | Gara | `garageView()` (`presentation/game-garage.js`), `#/m/<id>/garage` | Nơi chọn xe, trang phục và vệt đường cho con dê; món mở bằng thành tích trong trò chơi. |
 | Món | `UNLOCKS`, `KINDS` (`bike`, `outfit`, `trail`) | Một xe, trang phục hay vệt đường ở Gara; mỗi loại có một món dùng sẵn, món khác có điều kiện mở. |
-| Xe | `bike` | Loại món Gara: chiếc xe máy con dê cưỡi (sẵn: *Xe số*). |
+| Xe | `bike` | Loại món Gara: chiếc xe con dê lái; xe máy (sẵn: *Xe số*) hay **mẫu xe** của **loại xe** của hạng. |
 | Trang phục | `outfit` | Loại món Gara: mũ, áo, kính, khăn của con dê (sẵn: *Mũ bảo hiểm đỏ*). |
 | Vệt đường | `trail` | Loại món Gara: vệt vẽ sau xe lúc chạy (sẵn: *Không vệt*). |
 | Mở khóa | `newlyUnlocked()`, `.game-unlocked` | Một món Gara vừa đạt điều kiện mở trong lượt chạy; màn hình hết lượt ghi mỗi món một dòng *Mở khóa: {tên món}*, rồi một link **Gara**. |
@@ -210,6 +210,15 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Nhạc nền | `createGameMusic()` (`presentation/game-music.js`), `bpmOf()` | Vòng nhạc 8-bit tự soạn, tổng hợp bằng Web Audio; nhanh dần theo mức. |
 | Âm thanh | `lms:<id>:game` › `muted`, phím `M` | Công tắc nhạc và tiếng của mọi trò chơi ở module. |
 | Lưu trò chơi | `lms:<id>:game`, `progress.game()` | Một khóa mỗi module giữ kỷ lục, bản đồ, thử thách, Gara và công tắc của mọi trò chơi; mỗi phần một khóa con; đi theo bản sao lưu ở **Cá nhân**. |
+| Đường trường | `RuleSet.road`, `roadOf()`, `business/road-test.js` | Bài thi lái trên đường giao thông của một bộ luật (hạng B tới DE); trong Chạy Bằng Lái là phần lái giữa các cổng Đúng/Sai: lệnh của sát hạch viên, tình huống trên đường, lỗi, Điểm thi. |
+| Điểm thi | `road.start`, `Drive.score` | Điểm của lượt lái đường trường: bắt đầu ở thang điểm (100; hạng E theo Thông tư 12: 20), trừ theo lỗi; dưới điểm đạt là trượt. Khác **Điểm** của trò chơi. |
+| Lệnh của sát hạch viên | `road.commands`, `kind: 'command'` | Việc sát hạch viên bảo làm trên đường (xuất phát, tăng số, giảm số, vượt xe, chuyển làn, rẽ, dừng khi nguy hiểm, kết thúc), trong một khoảng mét. |
+| Tình huống trên đường | `road.situations`, `kind: 'situation'` | Điều gặp trên đường phải xử lý: đèn tín hiệu, người đi bộ, đường nhánh ra đường chính, xe ngược chiều. Khác **Tình huống nguy hiểm** của sa hình. |
+| Lỗi đường trường | `RoadFault` (`id`, `in`, `check`, `text`, `points`) | Một dòng của bảng lỗi đường trường, nguyên văn, kèm lệnh hay tình huống nó thuộc về và điều trang chấm. |
+| Nhật ký lỗi | `Drive.faults` (`id`, `text`, `points`, `at`) | Các lỗi đã trừ trong lượt lái, theo thứ tự, kèm mét trên đường; nguồn của **Vì sao trừ điểm?**. |
+| Luật trò chơi | `GAME_ROAD`, `THEORY_TEXT`, hằng của `road-test.js` | Điều trò chơi tự đặt khi văn bản không có (khoảng mét, tốc độ, đường của hạng A1, A, B1, trừ điểm khi trả lời sai); tới người học luôn kèm *(luật trò chơi)*. |
+| Loại xe | `vehicleOf()` (`motorbike`, `car`, `truck`, `bus`, `trailer`) | Xe của hạng trong trò chơi, theo nhóm ở `classes.json`: xe máy, ô tô con, xe tải, xe khách, xe kéo rơ moóc; mọi loại trừ xe máy có số. |
+| Mẫu xe | `MODELS`, `catalogue(vehicle)` | Món **Xe** ở Gara của loại xe không phải xe máy (ô tô con: Sedan, Hatchback, SUV…). |
 | Kịch bản mockup | `?scenario=` | Trạng thái dựng sẵn của mockup để xem và chụp màn hình. |
 
 ## Thuật ngữ đã bỏ

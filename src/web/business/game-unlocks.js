@@ -26,11 +26,30 @@ export const UNLOCKS = [
   { id: 'cau-vong', kind: 'trail', name: 'Vệt cầu vồng', rule: { stat: 'mapsCleared', at: 5 } },
 ];
 
-const byId = new Map(UNLOCKS.map((item) => [item.id, item]));
+const MODEL_NAMES = {
+  car: [['sedan', 'Sedan'], ['hatchback', 'Hatchback'], ['suv', 'SUV'], ['xe-7-cho', 'Xe 7 chỗ'], ['ban-tai', 'Bán tải'], ['the-thao', 'Xe thể thao']],
+  truck: [['tai-nho', 'Xe tải nhỏ'], ['tai-thung', 'Xe tải thùng kín'], ['tai-ben', 'Xe ben'], ['tai-cau', 'Xe tải cẩu'], ['tai-lanh', 'Xe tải đông lạnh'], ['tai-nang', 'Xe tải nặng']],
+  bus: [['khach-16', 'Xe khách 16 chỗ'], ['khach-29', 'Xe khách 29 chỗ'], ['xe-buyt', 'Xe buýt'], ['giuong-nam', 'Xe giường nằm'], ['hai-tang', 'Xe buýt hai tầng'], ['du-lich', 'Xe du lịch']],
+  trailer: [['dau-keo', 'Đầu kéo rơ moóc'], ['so-mi', 'Sơ mi rơ moóc'], ['container', 'Đầu kéo container'], ['mooc-san', 'Rơ moóc sàn'], ['mooc-bon', 'Rơ moóc bồn'], ['mooc-xe', 'Rơ moóc chở xe']],
+};
+const BIKES = UNLOCKS.filter((item) => item.kind === 'bike');
+
+/** The vehicle models of the classes that do not ride a xe máy (`vehicleOf`), in the `bike` place: the n-th model of a type opens by the n-th bike's rule. */
+export const MODELS = Object.entries(MODEL_NAMES).flatMap(([vehicle, names]) => names.map(([id, name], i) => ({ id, kind: 'bike', vehicle, name, rule: BIKES[i].rule })));
+
+const byId = new Map([...UNLOCKS, ...MODELS].map((item) => [item.id, item]));
 export const itemOf = (id) => byId.get(id) ?? null;
 
+/** Gara for a vehicle type: its models (the bikes for `motorbike` or a type without models), then the outfits and trails every type shares. */
+export function catalogue(vehicle = 'motorbike') {
+  const models = MODELS.filter((item) => item.vehicle === vehicle);
+  return models.length ? [...models, ...UNLOCKS.filter((item) => item.kind !== 'bike')] : UNLOCKS;
+}
+
+const defaultsOf = (items) => Object.fromEntries(KINDS.map((kind) => [kind, items.find((item) => item.kind === kind).id]));
+
 /** Đang dùng when nothing valid is saved: the first item of each kind. */
-export const DEFAULTS = Object.fromEntries(KINDS.map((kind) => [kind, UNLOCKS.find((item) => item.kind === kind).id]));
+export const DEFAULTS = defaultsOf(UNLOCKS);
 
 const count = (value) => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
 
@@ -53,26 +72,27 @@ export function remaining(item, stats) {
   return item.rule ? Math.max(0, item.rule.at - stats[item.rule.stat]) : 0;
 }
 
-/** The ids open for these stats, in catalogue order. */
-export const unlocked = (stats) => UNLOCKS.filter((item) => !remaining(item, stats)).map((item) => item.id);
+/** The ids open for these stats, in the order of the `vehicle` type's catalogue. */
+export const unlocked = (stats, vehicle) => catalogue(vehicle).filter((item) => !remaining(item, stats)).map((item) => item.id);
 
 /** Mới: items open now that are neither in `seen` (ids already shown) nor where every learner starts. */
-export function newlyUnlocked(stats, seen) {
+export function newlyUnlocked(stats, seen, vehicle) {
   const known = new Set(Array.isArray(seen) ? seen : []);
-  return unlocked(stats).filter((id) => itemOf(id).rule && !known.has(id));
+  return unlocked(stats, vehicle).filter((id) => itemOf(id).rule && !known.has(id));
 }
 
-/** Đang dùng: the saved choice with each kind kept only when it names an open item of that kind, else the default. */
-export function selection(saved, stats) {
+/** Đang dùng: the saved choice with each kind kept only when it names an open item of that kind in the `vehicle` type's catalogue, else that catalogue's first. */
+export function selection(saved, stats, vehicle) {
   const ok = isTable(saved) ? saved : {};
-  const open = new Set(unlocked(stats));
-  return Object.fromEntries(KINDS.map((kind) => [kind, open.has(ok[kind]) && itemOf(ok[kind]).kind === kind ? ok[kind] : DEFAULTS[kind]]));
+  const open = new Set(unlocked(stats, vehicle));
+  const first = defaultsOf(catalogue(vehicle));
+  return Object.fromEntries(KINDS.map((kind) => [kind, open.has(ok[kind]) && itemOf(ok[kind]).kind === kind ? ok[kind] : first[kind]]));
 }
 
-/** Chọn: put item `id` in its kind's place; an unknown or locked id changes nothing. */
-export function pick(saved, id, stats) {
-  const current = selection(saved, stats);
-  const item = itemOf(id);
+/** Chọn: put item `id` in its kind's place; an id unknown, locked or not in the `vehicle` type's catalogue changes nothing. */
+export function pick(saved, id, stats, vehicle) {
+  const current = selection(saved, stats, vehicle);
+  const item = catalogue(vehicle).find((entry) => entry.id === id);
   return item && !remaining(item, stats) ? { ...current, [item.kind]: id } : current;
 }
 
