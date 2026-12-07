@@ -7,7 +7,7 @@ export const route = () => (location.hash || '#/').replace(/^#\/?/, '').split('?
 export const linkQuery = () => location.hash.split('?')[1] ?? '';
 export const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** A key press meant for the page: no dialog open, no modifier, not in a select. */
-export const plainKey = (event) => !$('dlg').open && !event.metaKey && !event.ctrlKey && !event.altKey && event.target.tagName !== 'SELECT';
+export const plainKey = (event) => !document.querySelector('dialog[open]') && !event.metaKey && !event.ctrlKey && !event.altKey && event.target.tagName !== 'SELECT';
 
 export function openDialog(html, focusId = 'dlg-cancel', kind = '') {
   $('dlg').className = kind;

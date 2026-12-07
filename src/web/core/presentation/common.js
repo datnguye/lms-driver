@@ -1,9 +1,9 @@
-import { isNarrower } from '../business/consent.js';
 import { FEATURES } from '../../features/index.js';
+import { consentChange, consentClick } from './consent.js';
 import { $, announce, openDialog, shareFailed } from './dom.js';
 import { zoomDialog } from './views.js';
 
-/** Theme, ad choice and Cài ngay: set once, kept across pages. */
+/** Theme and Cài ngay: set once, kept across pages. */
 function boot({ ui, progress, render }) {
   ui.theme = progress.theme() ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   ui.touch = matchMedia('(pointer: coarse)').matches;
@@ -19,15 +19,6 @@ function boot({ ui, progress, render }) {
   }
 }
 
-function chooseAds({ ui, services, render }, choice) {
-  const before = services.consent.choice();
-  services.consent.choose(choice);
-  ui.adSettings = false;
-  if (isNarrower(before, choice)) { location.reload(); return; }
-  render();
-  announce(choice === 'none' ? 'Đã tắt quảng cáo' : 'Đã lưu lựa chọn quảng cáo');
-}
-
 /** Cài ngay: the browser's own install prompt, offered once. */
 async function installApp({ ui, render }) {
   const offer = ui.install;
@@ -36,15 +27,14 @@ async function installApp({ ui, render }) {
   render();
 }
 
-/** The parts every page shares: dialogs, picture zoom, the theme, the ad choice, Cài ngay, the share sheet and **Luyện theo**. */
+/** The parts every page shares: dialogs, picture zoom, the theme, Hộp hỏi ý, Cài ngay, the share sheet and **Luyện theo**. */
 export const common = {
   boot,
-  ui: () => ({ adSettings: false }),
+  ui: () => ({ consentOpen: '', consentManage: false }),
   onClick(app, t) {
     const { ui, progress, render } = app;
     if (t.hasAttribute('data-zoom')) { const image = t.querySelector('img'); openDialog(zoomDialog(image.currentSrc || image.src, image.alt), 'dlg-close', 'zoom'); return true; }
-    if (t.dataset.consent) { chooseAds(app, t.dataset.consent); return true; }
-    if (t.id === 'ads-settings') { ui.adSettings = true; render(); document.querySelector('[data-consent]')?.focus(); return true; }
+    if (consentClick(app, t)) return true;
     if (t.id === 'dlg-leave') { $('dlg').close(); ui.followed = ''; location.hash = t.dataset.href; return true; }
     if (t.id === 'dlg-cancel' || t.id === 'dlg-close') { $('dlg').close(); return true; }
     if (t.id === 'theme') { ui.theme = progress.theme(ui.theme === 'dark' ? 'light' : 'dark'); render(); FEATURES.forEach((feature) => feature.retheme?.()); $('theme').focus(); return true; }
@@ -53,6 +43,7 @@ export const common = {
     return false;
   },
   onChange({ progress, render, module }, t) {
+    if (consentChange(t)) return true;
     if (t.id !== 'rule-pick') return false;
     const m = module();
     progress.pick(m, t.value);

@@ -1,10 +1,11 @@
-import { adSlot, showConsentBar } from '../business/consent.js';
+import { adSlot } from '../business/consent.js';
 import { createServices } from '../business/services.js';
 import { NO_CLASSES } from '../business/classes.js';
 import { FEATURES } from '../../features/index.js';
 import { common } from './common.js';
+import { cancelConsent, syncAnalytics, syncConsent } from './consent.js';
 import { $, announce, route } from './dom.js';
-import { consentBar, header, siteFooter } from './views.js';
+import { header, siteFooter } from './views.js';
 
 const services = createServices({ fetch: (url) => fetch(url), storage: localStorage, now: () => Date.now(), random: () => Math.random() });
 const ALL = [common, ...FEATURES];
@@ -51,9 +52,10 @@ function adNode(slot) {
 function syncTail(kind) {
   const focus = ['exam', 'review'].includes(kind);
   $('tail').hidden = focus;
-  $('tail-foot').innerHTML = focus ? '' : siteFooter(ctx);
-  const choice = services.consent.choice();
-  const slot = focus ? null : adSlot(kind, ctx.catalog.ads, choice);
+  $('tail-foot').innerHTML = focus ? '' : siteFooter(ctx, kind);
+  const consent = services.consent.record();
+  const choice = consent?.ads;
+  const slot = focus ? null : adSlot(kind, ctx.catalog.ads, consent);
   const key = slot ? `${location.hash}|${slot}|${choice}` : '';
   if (key === ui.adKey) return;
   ui.adKey = key;
@@ -78,9 +80,10 @@ function render() {
   const shown = top === 'm' && !m ? { html: '<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>', empty: true } : feature.view(app, m, parts);
   const { html, empty, fitted, kind = top === 'm' ? page : top } = typeof shown === 'string' ? { html: shown } : shown;
   const pageKind = empty ? 'empty' : kind;
-  const bar = showConsentBar(pageKind, ctx.catalog.ads, services.consent.choice(), ui.adSettings) ? consentBar() : '';
-  $('app').innerHTML = `${header(ctx, m, parts, feature)}<main id="main" tabindex="-1" class="${fitted ? 'exam-page' : ''}">${bar}${html}</main>`;
+  $('app').innerHTML = `${header(ctx, m, parts, feature)}<main id="main" tabindex="-1" class="${fitted ? 'exam-page' : ''}">${html}</main>`;
   syncTail(pageKind);
+  syncConsent(app, pageKind);
+  syncAnalytics(app);
   feature.rendered?.(app);
   if (m) feature.mount?.(app, m);
 }
@@ -128,6 +131,7 @@ function onClick(event) {
 
 ALL.forEach((feature) => feature.boot?.(app));
 document.addEventListener('click', onClick);
+$('consent').addEventListener('cancel', (event) => cancelConsent(app, event));
 document.addEventListener('change', dispatch('onChange'));
 document.addEventListener('submit', dispatch('onSubmit'));
 document.addEventListener('input', dispatch('onInput'));

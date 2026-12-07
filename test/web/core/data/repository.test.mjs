@@ -8,9 +8,10 @@ const DATA = 'https://data.example/lms';
 const table = (extra = {}) => ({ 'config.json': { data: DATA }, [`${DATA}/index.json`]: ['a', 'b', 'c'], [`${DATA}/a/module.json`]: { order: 1 }, [`${DATA}/a/questions.json`]: [], [`${DATA}/b/module.json`]: '{broken', [`${DATA}/b/questions.json`]: [], ...extra });
 
 test('load reads config, index and every module, keeping per-module failures', async () => {
-  const { base, ads, entries } = await createRepository(fakeFetch(table())).load();
+  const { base, ads, analytics, entries } = await createRepository(fakeFetch(table())).load();
   assert.equal(base, `${DATA}/`);
   assert.equal(ads, null);
+  assert.equal(analytics, null);
   assert.deepEqual(entries[0], { id: 'a', module: { order: 1 }, questions: [], course: null });
   assert.equal(entries[1].id, 'b');
   assert.match(entries[1].error, /JSON/);
@@ -77,4 +78,9 @@ test('imageUrl, voiceUrl and isReadError', () => {
   assert.equal(repository.imageUrl(`${DATA}/`, 'b', 'a b.webp'), `${DATA}/b/images/a%20b.webp`);
   assert.equal(repository.voiceUrl(`${DATA}/`, 'b', 'next-2'), `${DATA}/b/voice/next-2.mp3`);
   assert.ok(repository.isReadError(new LoadError('x')) && repository.isReadError(new TypeError('x')) && !repository.isReadError(new RangeError('x')));
+});
+
+test('load passes the analytics measurement id through', async () => {
+  const { analytics } = await createRepository(fakeFetch(table({ 'config.json': { data: DATA, analytics: 'G-ABC123' } }))).load();
+  assert.equal(analytics, 'G-ABC123');
 });

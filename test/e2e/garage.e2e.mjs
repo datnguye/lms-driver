@@ -48,7 +48,7 @@ test('Trò chơi lists every game with its state, and Gara opens from it', async
   assert.match(await page.textContent('#play-daily'), /Hôm nay chưa làm/);
   assert.match(await page.textContent('#play-garage'), /Đã mở 6\/17 món · 3 món mới/);
   assert.match(await page.textContent('#play-game'), /Lái qua đèn, người đi bộ, xe ngược chiều/);
-  assert.equal(await page.locator('.consent-bar').count(), 0);
+  assert.equal(await page.locator('dialog#consent[open]').count(), 0);
   await page.click('#play-garage');
   await page.waitForSelector('.garage-hero');
   assert.ok(page.url().endsWith('#/m/a1/garage'));

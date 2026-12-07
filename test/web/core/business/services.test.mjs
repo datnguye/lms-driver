@@ -15,6 +15,7 @@ test('loadCatalog returns usable modules and refused ones', async () => {
   }).loadCatalog();
   assert.equal(catalog.base, 'd/');
   assert.equal(catalog.ads, null);
+  assert.equal(catalog.analytics, null);
   assert.equal(catalog.site, 'example.org');
   assert.deepEqual([catalog.feedback, catalog.donate], ['f', 'q.png']);
   assert.deepEqual(catalog.modules.map((m) => m.id), ['ok']);
@@ -23,7 +24,7 @@ test('loadCatalog returns usable modules and refused ones', async () => {
 
 test('loadCatalog turns an unreadable index into one refused entry', async () => {
   const catalog = await services({ 'config.json': { data: 'd' } }).loadCatalog();
-  assert.deepEqual(catalog, { base: '', site: null, ads: null, news: null, feedback: null, donate: null, modules: [], classes: NO_CLASSES, refused: [{ id: 'index.json', problems: ['d/index.json: HTTP 404'] }] });
+  assert.deepEqual(catalog, { base: '', site: null, ads: null, analytics: null, news: null, feedback: null, donate: null, modules: [], classes: NO_CLASSES, refused: [{ id: 'index.json', problems: ['d/index.json: HTTP 404'] }] });
 });
 
 test('loadCatalog rethrows what is not a read error', async () => {
@@ -61,7 +62,7 @@ test('restore says when the browser store is full, and rethrows any other storag
 test('services expose progress and image URLs', () => {
   const s = services({});
   assert.equal(typeof s.progress.start, 'function');
-  assert.equal(s.consent.choice(), null);
+  assert.equal(s.consent.record(), null);
   assert.equal(s.imageUrl('d/', 'm', 'x.webp'), 'd/m/images/x.webp');
 });
 

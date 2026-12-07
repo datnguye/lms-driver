@@ -13,8 +13,9 @@ function render() {
     if (!m) body = `<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>`;
     else body = { undefined: hubView, theory: moduleView, day: dayView, journey: journeyView, exam: examView, result: resultView, review: reviewView, weak: weakView, stats: statsView, q: (mm) => friendAskView(mm, parts[3]), duel: duelView, learn: (mm) => (parts[3] ? stageView(mm, Number(parts[3])) : learnView(mm)), study: (mm) => studyView(mm, parts[3], parts[4]) }[parts[2]]?.(m) ?? hubView(m);
   }
-  document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) ? 'exam-page' : parts[2] === 'review' && S.exam?.submitted ? (PHONE.matches ? 'review-page' : 'exam-page') : ''}">${consentBar()}${body}${['exam', 'review'].includes(parts[2]) || gameFitted() ? '' : siteFooter()}</main>`;
+  document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) ? 'exam-page' : parts[2] === 'review' && S.exam?.submitted ? (PHONE.matches ? 'review-page' : 'exam-page') : ''}">${body}${['exam', 'review'].includes(parts[2]) || gameFitted() ? '' : siteFooter()}</main>`;
   paintGame();
+  syncConsent();
   const board = document.getElementById('game-board');
   const fix = board && !board.hidden && board.querySelector('.game-fix');
   if (fix) { const [box, area] = [fix.getBoundingClientRect(), fix.parentElement.getBoundingClientRect()]; fix.parentElement.scrollTop += Math.max(0, Math.min(box.top - area.top, box.bottom - area.bottom)); }
@@ -110,8 +111,18 @@ async function openShare(m, x = shareSummary(m)) {
     <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.close}Đóng</button><a class="btn" id="share-download" href="${url}" download="ket-qua-on-thi-bang-lai.png">${ICON.download}Tải ảnh</a>${canShare ? `<button class="primary" id="share-native">${ICON.share}Chia sẻ ảnh</button>` : ''}</div>`;
   dlg.showModal(); document.getElementById(canShare ? 'share-native' : 'share-download').focus();
 }
-function go(route) { S.openSteps = undefined; S.historyShown = 3; S.route = route; location.hash = route; render(); document.getElementById("main").focus(); }
+function go(route) { S.consentOpen = false; S.consentManage = false; S.openSteps = undefined; S.historyShown = 3; S.route = route; location.hash = route; render(); document.getElementById("main").focus(); }
 function custom() { S.scenario = 'custom'; }
+/** Hộp hỏi ý: a blocking dialog while no choice is saved (or reopened); content only rewritten when it changes, so focus stays put. */
+function syncConsent() {
+  const dlg = document.getElementById('consent'); const html = consentDialog();
+  if (!html) { if (dlg.open) dlg.close(); return; }
+  if (dlg.dataset.html !== html) { dlg.innerHTML = html; dlg.dataset.html = html; }
+  if (!dlg.open) { dlg.showModal(); dlg.querySelector('button, input')?.focus(); }
+}
+document.getElementById('consent').addEventListener('cancel', (ev) => { ev.preventDefault(); if (S.consent) { S.consentOpen = false; S.consentManage = false; render(); document.querySelector(`[data-consent-settings="${S.consentFrom}"]`)?.focus(); } });
+/** After a choice the bar goes; focus returns to Cài đặt quyền riêng tư when the bar was reopened, else to the page heading. */
+function closeConsent() { const back = S.consentOpen && S.consentFrom; S.consentOpen = false; S.consentManage = false; custom(); render(); (back ? document.querySelector(`[data-consent-settings="${back}"]`) : document.getElementById('main'))?.focus(); }
 function startExam(m) {
   S.exam = drawExam(m, selectedRule(m), Math.random); custom(); go(`#/m/${m.id}/exam`);
 }
@@ -145,8 +156,10 @@ document.addEventListener('click', (ev) => {
   if (t.id === 'share-link') { S.shareNote = 'Đã chép link, dán vào Zalo hay nhóm lớp để gửi.'; render(); return; }
   if (t.id === 'share-native' && S.shareFile) { navigator.share({ files: [S.shareFile] }).catch((error) => { if (error.name !== 'AbortError') announce('Không mở được bảng chia sẻ; tải ảnh về để chia sẻ.'); }); return; }
   if (t.id === 'dlg-leave') { document.getElementById('dlg').close(); go(t.dataset.href); return; }
-  if (t.dataset.consent) { S.consent = t.dataset.consent; custom(); render(); announce(t.textContent); return; }
-  if (t.id === 'ads-settings') { S.consent = null; custom(); render(); document.querySelector('[data-consent]')?.focus(); return; }
+  if (t.dataset.consent) { S.consent = t.dataset.consent === 'accept' ? { analytics: true, ads: 'personalized' } : { analytics: false, ads: 'none' }; closeConsent(); announce(t.dataset.consent === 'accept' ? 'Đã chấp nhận.' : 'Đã từ chối.'); return; }
+  if (t.id === 'consent-manage') { S.consentManage = true; render(); document.querySelector('#consent-list input')?.focus(); return; }
+  if (t.id === 'consent-save') { const on = (id) => document.getElementById(id)?.checked ?? false; S.consent = { analytics: on('consent-analytics'), ads: !on('consent-ads') ? 'none' : on('consent-personal') ? 'personalized' : 'standard' }; closeConsent(); announce('Đã lưu lựa chọn.'); return; }
+  if (t.dataset.consentSettings) { S.consentFrom = t.dataset.consentSettings; S.consentOpen = true; S.consentManage = true; custom(); render(); document.querySelector('#consent-list input')?.focus(); return; }
   if (t.id === 'more-below') { document.querySelector('.q-body .option:last-child')?.scrollIntoView({ block: 'end' }); return; }
   if (t.matches('a[href$="/review"]') && S.exam?.submitted) { const first = score(mod(S.exam.module), S.exam).rows.findIndex((x) => !x.right); S.study.onlyWrong = first >= 0; S.reviewAt = t.dataset.review ? Number(t.dataset.review) : Math.max(first, 0); }
   const m = mod(S.route.split('/')[2]) ?? MODULES[0];
@@ -209,6 +222,7 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('submit', (ev) => { if (ev.target.id === 'study-jump') ev.preventDefault(); });
 document.addEventListener('change', (ev) => {
+  if (ev.target.id === 'consent-ads') { const p = document.getElementById('consent-personal'); p.disabled = !ev.target.checked; if (!ev.target.checked) p.checked = false; return; }
   if (ev.target.id === 'rule-pick') { const steps = [...document.querySelectorAll('.journey details')]; S.openSteps = steps.length ? steps.flatMap((d, i) => (d.open ? [i] : [])) : undefined; const m = mod(S.route.split('/')[2]); S.pick[m.id] = ev.target.value; custom(); render(); document.getElementById('rule-pick').focus(); announce(`Luyện theo ${selectedRule(m).name}`); return; }
   if (ev.target.name === 'gearbox') { const m = mod(S.route.split('/')[2]); S.gearbox[m.id] = ev.target.value; custom(); render(); document.querySelector(`input[name=gearbox][value=${ev.target.value}]`).focus(); announce(ev.target.value === 'manual' ? 'Số sàn' : 'Số tự động'); return; }
   if (ev.target.id === 'restore-file' && ev.target.files[0]) { ev.target.files[0].text().then((text) => { let kind; try { kind = JSON.parse(text).kind; } catch { kind = null; } S.restore = kind === 'on-thi-bang-lai' ? { ok: true, exams: 0, drills: 0 } : { ok: false }; custom(); render(); document.getElementById('restore-file').focus(); announce(document.querySelector('.restore-msg').textContent); }); return; }
@@ -239,7 +253,7 @@ document.addEventListener('keydown', (ev) => {
   else if (ev.key === 'ArrowLeft') { ev.preventDefault(); move(S.exam.current - 1, '#prev'); }
   else if (ev.key.toLowerCase() === 'f' && ev.target.tagName !== 'INPUT') { document.getElementById('flag').click(); }
 });
-window.addEventListener('hashchange', () => { S.cardPlay = false; clearTimeout(playTimer); if (location.hash !== S.route) { S.historyShown = 3; S.route = location.hash || '#/'; render(); document.getElementById('main').focus(); } });
+window.addEventListener('hashchange', () => { S.cardPlay = false; clearTimeout(playTimer); if (location.hash !== S.route) { S.consentOpen = false; S.consentManage = false; S.historyShown = 3; S.route = location.hash || '#/'; render(); document.getElementById('main').focus(); } });
 window.addEventListener('beforeunload', (ev) => { if ((S.exam && !S.exam.submitted && S.scenario === 'custom')) ev.preventDefault(); });
 setInterval(() => {
   const e = S.exam;

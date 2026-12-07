@@ -116,18 +116,19 @@ const firstIs = (page, selector) => page.$eval(selector, (node) => node.firstEle
 const weakDrill = (id, chosen) => [1, 2, 3].map((i) => ({ id, chosen, at: 1_700_000_000_000 + i }));
 const tall = (page, selector) => page.$$eval(selector, (nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().height)));
 
-test('the module hub and Lý thuyết link to Trò chơi, which opens Chạy Bằng Lái: the road test of the rule set, Điểm thi, the car; no ads and no consent bar there', async () => {
+test('the module hub and Lý thuyết link to Trò chơi, which opens Chạy Bằng Lái: the road test of the rule set, Điểm thi, the car; no ads and no Hộp hỏi ý there', async () => {
   const page = await gamePage({ ads: true, hash: '#/m/b' });
-  assert.ok(await page.isVisible('.consent-bar'), 'the bar shows on the hub');
-  await page.click('.hub-stats a[href="#/m/b/play"]');
+  assert.ok(await page.isVisible('dialog#consent[open]'), 'Hộp hỏi ý shows on the hub');
+  assert.equal(await page.locator('.hub-stats a[href="#/m/b/play"]').count(), 1);
+  await page.evaluate(() => { location.hash = '#/m/b/play'; });
   await page.waitForSelector('#play-game');
-  assert.equal(await page.locator('.consent-bar, .ad-slot').count(), 0);
+  assert.equal(await page.locator('dialog#consent[open], .ad-slot').count(), 0);
   assert.match(await page.textContent('#play-game'), /Lái bài thi đường trường: làm theo lệnh của sát hạch viên/);
   await page.click('#play-game');
   await page.waitForSelector('#game-start');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'game-start', 'Bắt đầu chạy has the focus');
   assert.match(await page.textContent('.crumbs'), /Hạng B › Trò chơi › Chạy Bằng Lái/);
-  assert.equal(await page.locator('.consent-bar, .ad-slot').count(), 0);
+  assert.equal(await page.locator('dialog#consent[open], .ad-slot').count(), 0);
   const intro = await page.textContent('.game-start');
   assert.match(intro, /Thi đường trường theo Thông tư 12\/2025\/TT-BCA Phụ lục IV mục C\.II/);
   assert.match(intro, /Điểm thi thang 100, đạt từ 80\./);
@@ -143,6 +144,7 @@ test('the module hub and Lý thuyết link to Trò chơi, which opens Chạy B�
   await page.click('.game-start .back-row a[href="#/m/b/play"]');
   await page.waitForSelector('#play-game');
   await page.goto(`${URL}#/m/b/theory`);
+  await page.click('[data-consent="reject"]');
   await page.click('.weak-card a[href="#/m/b/play"]');
   await page.waitForSelector('#play-game');
   await page.goto(`${URL}${GAME}`);

@@ -157,12 +157,16 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Không chấm | `SimRuleSet.automatic` | Bài chạy qua mà không chấm, với lý do; hiện có bài 10 với xe số tự động. |
 | Tình huống nguy hiểm | `Course.hazards`, `hazard` | Còi hú và đèn trên xe bật ngẫu nhiên ngoài vùng các bài: phanh dừng trong 3 giây, bật đèn khẩn cấp trong 5 giây, nghe tút thì tắt rồi mới đi tiếp. |
 | Hộp số | `gearbox`, `progress.gearbox()`, `lms:<id>:gearbox` | **Số sàn** (`manual`: côn, 1–5, N, R) hoặc **Số tự động** (`automatic`: P, R, N, D); đổi các bước, câu diễn tập và bài 10 ở mọi trang sa hình. Ở **đường trường** của trò chơi thêm `none` (xe máy: năm mức tốc độ, không số). |
-| Quảng cáo | `config.ads`, `adSlot(page, ads, choice)`, `SLOT_PAGES` | Ô quảng cáo Google AdSense có nhãn *Quảng cáo*, chỉ ở trang module, ôn tập, trang Sa hình, thẻ bài, ngày thi. |
-| Thanh hỏi ý quảng cáo | `consentBar()` | Dải ngay dưới đầu trang hỏi người học chọn trước khi có quảng cáo; không hiện ở trang thi, xem lại bài, diễn tập và mọi trang **Trò chơi**. |
-| Đồng ý quảng cáo phù hợp với tôi | `lms:consent` = `{ choice: "personalized", at }` | Cho phép quảng cáo cá nhân hóa. |
-| Chỉ quảng cáo thông thường | `lms:consent` = `{ choice: "standard", at }` | Quảng cáo không cá nhân hóa. |
-| Không hiện quảng cáo | `lms:consent` = `{ choice: "none", at }` | Không tải gì của Google (đổi sang lựa chọn này thì tải lại trang). |
-| Cài đặt quảng cáo | `button#ads-settings` | Mở lại thanh hỏi ý để đổi lựa chọn. |
+| Quảng cáo | `config.ads`, `adSlot(page, ads, consent)`, `SLOT_PAGES` | Ô quảng cáo Google AdSense có nhãn *Quảng cáo*, chỉ ở trang module, ôn tập, trang Sa hình, thẻ bài, ngày thi. |
+| Hộp hỏi ý | `consentDialog()`, `dialog#consent` | Hộp thoại chặn, làm tối trang, hỏi người học đồng ý thống kê và quảng cáo trước khi tải gì của Google; không hiện ở trang thi, xem lại bài, diễn tập và mọi trang **Trò chơi**. |
+| Chấp nhận | `consent.accept()` | Bật mọi mục của **Hộp hỏi ý** (thống kê, quảng cáo phù hợp). |
+| Từ chối | `consent.reject()` | Tắt mọi mục: không tải gì của Google. |
+| Quản lý cài đặt | `#consent-manage` | Mở danh sách ô đánh dấu từng mục trong **Hộp hỏi ý**, rồi **Lưu lựa chọn** (`consent.save()`). |
+| Thống kê lượt truy cập | `config.analytics`, `lms:consent` › `analytics` | Google Analytics 4 đếm lượt mở trang (`page_view`), chỉ sau khi người học đồng ý. |
+| Quảng cáo của Google | `lms:consent` › `ads` ≠ `"none"` | Cho phép ô quảng cáo AdSense. |
+| Quảng cáo phù hợp với tôi | `lms:consent` › `ads` = `"personalized"` | Quảng cáo cá nhân hóa; bỏ tích thì `"standard"`, không cá nhân hóa. |
+| Lưu lựa chọn | `#consent-save`, `consent.save({ analytics, ads })` | Lưu các ô của **Quản lý cài đặt** và đóng hộp. |
+| Cài đặt quyền riêng tư | `button[data-consent-settings]` | Mở lại **Hộp hỏi ý** với **Quản lý cài đặt** đã mở. |
 | Quyền riêng tư | `#/privacy` | Trang nói rõ dữ liệu nào ở đâu và ai nhận. |
 | Chia sẻ ảnh kết quả | `shareCard()`, `#share-result`; **Tải ảnh** `#share-download`; **Chia sẻ ảnh** `#share-native` | Ảnh vuông kết quả thi lý thuyết (in địa chỉ trang, không câu hỏi) để tải về hay chia sẻ qua bảng chia sẻ của máy. |
 | Trò chơi | `playHubView()` (`features/play/play-hub.js`), `#/m/<id>/play` | Trang cửa vào mọi trò chơi của module: Chạy Bằng Lái, Thử thách hằng ngày, Gara; cũng là {phần} của đường dẫn các trang đó. |
@@ -268,3 +272,9 @@ Từ đã rời bộ từ vựng. `check` giữ chúng khỏi `src/` và `docs/m
 | Mất mũ | (đã bỏ) Điểm thi, lỗi lý thuyết |
 | Hết mũ bảo hiểm | (đã bỏ) Trượt, Đình chỉ |
 | Cặp biển báo | (đã bỏ cùng Ghép biển báo) |
+| Thanh hỏi ý quảng cáo | Hộp hỏi ý ([0029](decisions/0029-google-analytics-co-hoi-y.md)) |
+| Đồng ý quảng cáo phù hợp với tôi | Chấp nhận, Quảng cáo phù hợp với tôi |
+| Chỉ quảng cáo thông thường | Quản lý cài đặt (bỏ tích Quảng cáo phù hợp với tôi) |
+| Không hiện quảng cáo | Từ chối, Quản lý cài đặt (bỏ tích Quảng cáo của Google) |
+| Cài đặt quảng cáo | Cài đặt quyền riêng tư |
+| Thanh hỏi ý | Hộp hỏi ý (hộp thoại chặn, [0029](decisions/0029-google-analytics-co-hoi-y.md)) |

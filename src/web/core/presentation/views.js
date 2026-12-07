@@ -1,4 +1,5 @@
 import { askGoogleUrl, feedbackUrl } from '../business/ask.js';
+import { showConsent } from '../business/consent.js';
 import { failReason, upcomingRuleSets } from '../business/exam.js';
 import { CREDIT, ICON, esc, fmtDate } from './format.js';
 
@@ -131,15 +132,25 @@ export function askGoogleLink(ctx, m, { question, chosen, doubted = null }) {
 
 export const dialogButtons = (cancel, confirm) => `<div class="row" style="justify-content:flex-end">${cancel}${confirm}</div>`;
 
-export function consentBar() {
-  return `<section class="consent-bar" aria-labelledby="consent-title"><p id="consent-title"><b>Trang miễn phí nhờ quảng cáo của Google.</b> Bạn chọn:</p>
-    <div class="consent-actions"><button data-consent="personalized">Đồng ý quảng cáo phù hợp với tôi</button><button data-consent="standard">Chỉ quảng cáo thông thường</button><button data-consent="none">Không hiện quảng cáo</button></div>
-    <p class="muted" style="margin:8px 0 0"><a href="#/privacy">Quyền riêng tư</a></p></section>`;
+const CONSENT_WHY = { both: 'để đếm lượt truy cập và hiện quảng cáo giúp trang miễn phí', ads: 'để hiện quảng cáo giúp trang miễn phí', analytics: 'để đếm lượt truy cập, giúp mình biết trang nào có ích' };
+
+const consentBox = (id, label, note, on, disabled = false) => `<li><label class="consent-item"><input type="checkbox" id="${id}"${on ? ' checked' : ''}${disabled ? ' disabled' : ''}><span><b>${label}</b><span class="muted">${note}</span></span></label></li>`;
+
+/** Hộp hỏi ý: the first layer (Chấp nhận, Từ chối, Quản lý cài đặt) or, when managing, one box per item ticked as saved (all ticked at first). */
+export function consentDialog({ ads, analytics }, saved, manage) {
+  const was = saved ?? { analytics: true, ads: 'personalized' };
+  const why = CONSENT_WHY[ads && analytics ? 'both' : ads ? 'ads' : 'analytics'];
+  const body = manage
+    ? `<ul class="consent-list">${analytics ? consentBox('consent-analytics', 'Thống kê lượt truy cập (Google Analytics)', 'Đếm số người mở trang và trang nào được mở; không có đáp án, điểm hay tên.', was.analytics) : ''}${ads ? consentBox('consent-ads', 'Quảng cáo của Google', 'Ô quảng cáo ở cuối các trang có bài đọc, giúp trang miễn phí.', was.ads !== 'none') + consentBox('consent-personal', 'Quảng cáo phù hợp với tôi', 'Dựa trên các trang bạn từng xem; bỏ tích thì quảng cáo không cá nhân hóa.', was.ads === 'personalized', was.ads === 'none') : ''}</ul>
+    <div class="consent-actions"><button id="consent-save">Lưu lựa chọn</button><button data-consent="reject">Từ chối</button></div>`
+    : '<div class="consent-actions"><button data-consent="accept">Chấp nhận</button><button data-consent="reject">Từ chối</button><button id="consent-manage">Quản lý cài đặt</button></div>';
+  return `<p id="consent-title"><b>Trang dùng cookie của Google ${why}.</b> Bạn đồng ý không?</p>
+    ${body}<p class="muted consent-privacy"><a href="#/privacy">Quyền riêng tư</a></p>`;
 }
 
-export function siteFooter(ctx) {
+export function siteFooter(ctx, kind) {
   const feedback = feedbackLink(ctx, 'feedback', 'Góp ý');
-  return `${CREDIT} · <a href="#/privacy">Quyền riêng tư</a>${ctx.catalog.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''}${feedback && ` · ${feedback}`}`;
+  return `${CREDIT} · <a href="#/privacy">Quyền riêng tư</a>${showConsent(kind, ctx.catalog, null) ? ' · <button class="linkish" data-consent-settings="foot">Cài đặt quyền riêng tư</button>' : ''}${feedback && ` · ${feedback}`}`;
 }
 
 export function feedbackLink(ctx, id, label, moduleId, questionId) {

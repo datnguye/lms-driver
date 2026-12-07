@@ -5,7 +5,7 @@
 
 ## Bối cảnh
 
-[0022](0022-cong-dung-sai.md) cho cổng hiện **một** đáp án. Có đáp án chỉ gọi chung các đáp án khác (*Cả hai ý trên.*, *Ý 1 và ý 2.*, *Cả ba biển.*): đứng một mình nó không nói gì, và khi nó là đáp án đúng thì phán **Sai** một ý lẻ (đúng một phần) là dạy sai. Ở bộ `b`, 83 trên 600 câu có đáp án đúng như vậy; `a1` 36 trên 250. Trên điện thoại câu dài khó đọc: bảng 75% vùng chơi, chữ nhỏ màu nhạt, trong khi xe đứng yên và bảng đồng hồ, thanh điều khiển không làm gì (chủ dự án, 06/12/2026; [20261206-d040](../proposals/20261206-d040-dap-an-gop-va-bang-phu.md)).
+[0022](0022-cong-dung-sai.md) cho cổng hiện **một** đáp án. Có đáp án chỉ gọi chung các đáp án khác (*Cả hai ý trên.*, *Ý 1 và ý 2.*, *Cả ba biển.*): đứng một mình nó không nói gì, và khi nó là đáp án đúng thì phán **Sai** một ý lẻ (đúng một phần) là dạy sai. Ở bộ `b`, 83 trên 600 câu có đáp án đúng như vậy; `a1` 36 trên 250. Trên điện thoại câu dài khó đọc: bảng 75% vùng chơi, chữ nhỏ màu nhạt, trong khi xe đứng yên và bảng đồng hồ, thanh điều khiển không làm gì (chủ dự án, 06/12/2026; đề xuất 20261206-d040 (đã gộp vào đặc tả)).
 
 ## Quyết định
 

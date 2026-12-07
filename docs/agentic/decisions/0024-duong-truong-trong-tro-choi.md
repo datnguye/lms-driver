@@ -32,7 +32,7 @@ Chủ dự án quyết (06/12/2026, giao toàn quyền khi vắng): **Chạy B�
   - Trang phục chỉ có ở xe máy; xe khác có mẫu xe và vệt đường.
   - Lệnh đọc to bằng giọng tiếng Việt của trình duyệt khi có, không thì tiếng chuông; lần đầu mỗi loại lệnh có một dòng hướng dẫn bằng tên nút.
 
-- **Bước chơi thử** (chủ dự án giao quyết khi vắng, 06/12/2026, sau một buổi chơi thử độc lập: [20261206-3c21](../proposals/20261206-3c21-choi-thu-duong-truong.md)):
+- **Bước chơi thử** (chủ dự án giao quyết khi vắng, 06/12/2026, sau một buổi chơi thử độc lập: đề xuất 20261206-3c21 (đã gộp vào đặc tả)):
   - **Về đích chốt Điểm thi**: kết quả bài thi của lượt là cuối cùng ở câu về đích; đường thưởng 300 m không trừ gì, chỉ cộng điểm. Lý do: thắng rồi mà thành trượt vì một lỗi trên đoạn ăn mừng là phạt người chơi giỏi; đoạn đó để vui, có lối ra rõ.
   - **Nguyên nhân** cạnh chữ nguyên văn: chữ luật (*Vi phạm quy tắc giao thông đường bộ*) giữ nguyên văn, nhưng người học cần biết mình làm sai gì; nguyên nhân là lời của trò chơi theo `check`, không thay chữ của văn bản.
   - **Sạch cần phản ứng, không thêm lỗi thi**: bảng không có lỗi giảm tốc ở xe ngược chiều (Thông tư 12) thì không trừ, nhưng không phanh nhẹ, không về làn phải thì không có +50. Học được phản xạ mà không bịa luật.

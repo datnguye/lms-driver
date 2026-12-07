@@ -1,4 +1,5 @@
 import { backupSummary } from './business/backup.js';
+import { enabledServices } from '../../core/business/consent.js';
 import { readiness } from '../stats/business/stats.js';
 import { coverage } from '../weak/business/weak.js';
 import { ICON, esc } from '../../core/presentation/format.js';
@@ -47,6 +48,7 @@ export function mePage(ctx) {
 }
 
 export function privacyView(ctx) {
+  const on = enabledServices(ctx.catalog);
   return `<h1>Quyền riêng tư</h1><div class="panel stack privacy">
     <p><b>Tiến độ, đáp án, lịch sử thi và điểm sa hình</b> của bạn chỉ nằm trong trình duyệt này (localStorage). Code của trang không gửi chúng đi đâu, trừ câu bạn bấm <b>Hỏi Google</b>.</p>
     <p><b>Ảnh kết quả</b> để chia sẻ được vẽ ngay trong trình duyệt; ảnh chỉ rời máy khi bạn tự chia sẻ hay tải về.</p>
@@ -54,8 +56,9 @@ export function privacyView(ctx) {
     <p><b>Bản sao lưu</b> cũng vậy: tạo và đọc trong trình duyệt, chỉ rời máy khi bạn tự gửi tệp.</p>
     ${ctx.catalog.news ? '<p><b>Tin tức</b>: trang lấy tin qua máy chủ tin của trang; ảnh nhỏ tải thẳng từ báo gốc nên báo thấy địa chỉ IP của bạn, như khi bạn mở báo.</p>\n    ' : ''}<p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
     ${ctx.catalog.feedback ? '<p><b>Báo lỗi câu hỏi</b>: mở Google Form của chủ trang, hạng và số câu nằm trong link nên Google thấy ngay khi mở (không có đáp án bạn chọn). <b>Góp ý</b> mở form trống. Google nhận thêm những gì bạn tự gõ.</p>' : ''}
-    <p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://adssettings.google.com">Cài đặt quảng cáo của Google</a>.</p>
+    ${on.analytics ? '<p><b>Thống kê lượt truy cập</b>: khi bạn đồng ý, Google Analytics đặt cookie <code>_ga</code> và nhận địa chỉ trang bạn đang mở (đã bỏ phần sau dấu ?), loại máy, trình duyệt và vùng (Google không lưu địa chỉ IP); không có đáp án, điểm hay tên của bạn.</p>' : ''}
+    ${on.ads ? '<p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://myadcenter.google.com">Trung tâm quảng cáo của tôi (Google)</a>.</p>' : ''}
     ${ctx.catalog.donate?.link ? '<p><b>Mời cà phê</b>: trên điện thoại, nút mở trang MoMo của chủ trang; trang không gửi gì kèm.</p>' : ''}
-    ${ctx.catalog.ads ? '<p><b>Rút lại đồng ý</b> bất cứ lúc nào: <button id="ads-settings">Cài đặt quảng cáo</button></p>' : ''}
+    ${on.ads || on.analytics ? '<p><b>Rút lại đồng ý</b> bất cứ lúc nào: <button data-consent-settings="page">Cài đặt quyền riêng tư</button></p>' : ''}
     <p><b>Dữ liệu câu hỏi và hình</b> lấy từ <a href="https://github.com/datnguye/lms-data">lms-data</a>. Liên hệ chủ trang qua <a href="https://github.com/datnguye">GitHub</a>.</p></div>`;
 }

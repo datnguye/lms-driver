@@ -806,6 +806,13 @@ const ADS_STUB = `window.__adsScript = true;
 })();`;
 const ADS = { client: 'ca-pub-0000000000000000', slots: { catalog: '111', module: '222', result: '333', study: '444', sim: '555' } };
 
+/** Hộp hỏi ý › Quản lý cài đặt: keep ads but not personalized ones. */
+async function pickStandard(page) {
+  await page.click('#consent-manage');
+  await page.uncheck('#consent-personal');
+  await page.click('#consent-save');
+}
+
 /** A page whose config enables ads, with every Google request stubbed and counted. */
 async function adsPage(options = {}) {
   const context = await browser.newContext(options);
@@ -824,20 +831,21 @@ async function adsPage(options = {}) {
 
 test('with ads configured, nothing from Google loads before a choice and the bar never shows on exam pages', async () => {
   const page = await adsPage();
-  assert.ok(await page.isVisible('.consent-bar'));
+  assert.ok(await page.isVisible('dialog#consent[open]'));
   assert.equal(await page.locator('.ad-slot').count(), 0);
-  await openTheory(page);
-  await page.click('#start-exam');
+  await page.evaluate(() => { location.hash = '#/m/b/theory'; });
+  await page.waitForSelector('#start-exam');
+  await page.evaluate(() => document.querySelector('#start-exam').click());
   await page.waitForSelector('.q-text');
-  assert.equal(await page.isVisible('.consent-bar'), false);
+  assert.equal(await page.isVisible('dialog#consent[open]'), false);
   assert.deepEqual(page.google, []);
   assert.deepEqual(page.errors, []);
 });
 
 test('standard ads load non-personalized, only on content pages, one slot per page visit, none on the exam', async () => {
   const page = await adsPage();
-  await page.click('[data-consent="standard"]');
-  assert.equal(await page.isVisible('.consent-bar'), false);
+  await pickStandard(page);
+  assert.equal(await page.isVisible('dialog#consent[open]'), false);
   assert.equal(await page.locator('.ad-slot').count(), 0, 'the catalog is navigation, no ad there');
   await page.click('a.card-link[href="#/m/b"]');
   await page.waitForSelector('.ad-slot ins[data-ad-slot="222"]');
@@ -862,33 +870,133 @@ test('standard ads load non-personalized, only on content pages, one slot per pa
 
 test('refusing after accepting reloads the page and leaves no Google script', async () => {
   const page = await adsPage();
-  await page.click('[data-consent="personalized"]');
+  await page.click('[data-consent="accept"]');
   await page.click('a.card-link[href="#/m/b"]');
   await page.waitForSelector('.ad-slot');
   assert.equal(await page.evaluate(() => window.adsbygoogle.requestNonPersonalizedAds), 0);
-  await page.click('#ads-settings');
-  await Promise.all([page.waitForEvent('load'), page.click('[data-consent="none"]')]);
+  await page.click('[data-consent-settings="foot"]');
+  await Promise.all([page.waitForEvent('load'), page.click('[data-consent="reject"]')]);
   await page.waitForSelector('.loading', { state: 'detached' });
   assert.equal(await page.locator('.ad-slot').count(), 0);
   assert.equal(await page.evaluate(() => Boolean(window.__adsScript) || Boolean(document.querySelector('script[src*="googlesyndication"]'))), false);
-  assert.equal(await page.isVisible('.consent-bar'), false);
+  assert.equal(await page.isVisible('dialog#consent[open]'), false);
 });
 
 test('the privacy page explains data use and offers the ad settings', async () => {
   const page = await adsPage({ viewport: { width: 390, height: 844 } });
-  await page.click('.consent-bar a[href="#/privacy"]');
+  await page.click('#consent a[href="#/privacy"]');
   await page.waitForSelector('.privacy');
   assert.match(await page.textContent('.privacy'), /Tiến độ, đáp án, lịch sử thi và điểm sa hình của bạn chỉ nằm trong trình duyệt[\s\S]*Ảnh kết quả[\s\S]*tự chia sẻ hay tải về[\s\S]*Bản sao lưu cũng vậy: tạo và đọc trong trình duyệt, chỉ rời máy khi bạn tự gửi tệp\.[\s\S]*Hỏi Google[\s\S]*gửi cho Google[\s\S]*cookie[\s\S]*Rút lại đồng ý/);
-  assert.ok(await page.isVisible('.privacy #ads-settings'));
+  assert.ok(await page.isVisible('.privacy [data-consent-settings="page"]'));
   assert.equal(await page.locator('#feedback').count(), 0);
   assert.doesNotMatch(await page.textContent('.privacy'), /Báo lỗi câu hỏi/);
   const size = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   assert.ok(size[0] <= size[1] + 1);
 });
 
+/** A page whose config turns on Thống kê lượt truy cập, with gtag.js and every Analytics hit stubbed and counted. */
+async function analyticsPage(hash = '') {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const errors = [];
+  const google = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await context.route('**/config.json', (route) => route.fulfill({ json: { data: 'lms-data/', analytics: 'G-TEST1' } }));
+  await context.route(/googletagmanager\.com|google-analytics\.com/, (route) => { google.push(route.request().url()); return route.fulfill({ contentType: 'text/javascript', body: '' }); });
+  await page.goto(`${URL}${hash}`);
+  await page.waitForSelector('.loading', { state: 'detached' });
+  return Object.assign(page, { errors, google });
+}
+
+/** What the page queued for gtag.js, as plain arrays. */
+const queued = (page) => page.evaluate(() => JSON.parse(JSON.stringify((window.dataLayer ?? []).map((entry) => Array.from(entry)))));
+const pageViews = async (page) => (await queued(page)).filter(([command, name]) => command === 'event' && name === 'page_view').length;
+
+test('Hộp hỏi ý blocks the page until a choice, Esc does not close it, and refusing loads nothing from Google', async () => {
+  const page = await analyticsPage();
+  assert.ok(await page.isVisible('dialog#consent[open]'));
+  assert.ok(await page.evaluate(() => document.querySelector('#consent').matches(':modal')), 'a blocking dialog');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.consent), 'accept');
+  assert.match(await page.textContent('#consent-title'), /để đếm lượt truy cập, giúp mình biết trang nào có ích/);
+  await page.keyboard.press('Escape');
+  assert.ok(await page.isVisible('dialog#consent[open]'), 'Esc never closes it before a choice');
+  await page.click('[data-consent="reject"]');
+  assert.equal(await page.isVisible('dialog#consent[open]'), false);
+  await openTheory(page);
+  assert.deepEqual(page.google, []);
+  assert.deepEqual(await queued(page), []);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('lms:consent')).analytics), false);
+  assert.deepEqual(page.errors, []);
+});
+
+test('accepting loads gtag.js once and sends one page_view per page, never with the part after ? of a shared link', async () => {
+  const page = await analyticsPage('#/m/b/daily?d=2026-12-07&s=90&w=18&n=An');
+  assert.equal(await page.isVisible('dialog#consent[open]'), false, 'no box on a game page');
+  await page.evaluate(() => { location.hash = '#/m/b'; });
+  await page.waitForSelector('dialog#consent[open]');
+  await page.click('[data-consent="accept"]');
+  assert.equal(page.google.filter((url) => url.includes('/gtag/js?id=G-TEST1')).length, 1);
+  assert.equal(await pageViews(page), 1);
+  await page.click('#theme');
+  assert.equal(await pageViews(page), 1, 'a re-render sends nothing');
+  await page.evaluate(() => { location.hash = '#/m/b/daily?d=2026-12-07&s=90&w=18&n=An'; });
+  await page.waitForSelector('#daily-start');
+  await page.evaluate(() => { location.hash = '#/m/b/daily?d=2026-12-07&s=80&w=17&n=Binh'; });
+  await page.waitForTimeout(100);
+  assert.equal(await pageViews(page), 2, 'only the part after ? changed: no new page_view');
+  const config = (await queued(page)).find(([command]) => command === 'config');
+  assert.deepEqual(config[2], { page_location: `${URL}#/m/b`, send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
+  const locations = (await queued(page)).flatMap((entry) => entry.flatMap((arg) => (arg?.page_location ? [arg.page_location] : [])));
+  assert.ok(locations.includes(`${URL}#/m/b/daily`));
+  assert.ok(locations.every((at) => !at.includes('?')), locations.join(' '));
+  assert.equal(page.google.length, 1);
+  assert.deepEqual(page.errors, []);
+});
+
+test('Cài đặt quyền riêng tư reopens the box over the saved choice; Esc or leaving keeps it, taking statistics back reloads', async () => {
+  const page = await analyticsPage();
+  await page.click('[data-consent="accept"]');
+  await page.click('[data-consent-settings="foot"]');
+  assert.ok(await page.isVisible('dialog#consent[open]'));
+  assert.ok(await page.isChecked('#consent-analytics'));
+  assert.equal(await page.locator('#consent-ads').count(), 0, 'no ad box without ads');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.isVisible('dialog#consent[open]'), false);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.consentSettings), 'foot');
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('lms:consent')).analytics), true);
+  await page.click('[data-consent-settings="foot"]');
+  await page.click('#consent a[href="#/privacy"]');
+  await page.waitForSelector('.privacy');
+  assert.equal(await page.isVisible('dialog#consent[open]'), false, 'leaving the page closes the box and changes nothing');
+  assert.match(await page.textContent('.privacy'), /Thống kê lượt truy cập: khi bạn đồng ý, Google Analytics đặt cookie _ga/);
+  assert.doesNotMatch(await page.textContent('.privacy'), /Trung tâm quảng cáo/);
+  await page.click('.privacy [data-consent-settings="page"]');
+  await page.uncheck('#consent-analytics');
+  await Promise.all([page.waitForEvent('load'), page.click('#consent-save')]);
+  await page.waitForSelector('.loading', { state: 'detached' });
+  assert.deepEqual(await queued(page), []);
+  assert.equal(await page.isVisible('dialog#consent[open]'), false);
+  assert.deepEqual(page.errors, []);
+});
+
+test('with ads and statistics, Quản lý cài đặt ties Quảng cáo phù hợp với tôi to Quảng cáo của Google and focus returns to the page', async () => {
+  const page = await adsPage();
+  await page.click('#consent-manage');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'consent-ads');
+  await page.uncheck('#consent-ads');
+  assert.ok(await page.isDisabled('#consent-personal'));
+  assert.equal(await page.isChecked('#consent-personal'), false);
+  await page.check('#consent-ads');
+  assert.equal(await page.isDisabled('#consent-personal'), false);
+  await page.click('#consent-save');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'main');
+  assert.deepEqual(await page.evaluate(() => { const { analytics, ads } = JSON.parse(localStorage.getItem('lms:consent')); return { analytics, ads }; }), { analytics: false, ads: 'standard' });
+  assert.deepEqual(page.errors, []);
+});
+
 test('re-rendering a page with an ad never reloads the ad', async () => {
   const page = await adsPage();
-  await page.click('[data-consent="standard"]');
+  await pickStandard(page);
   await openTheory(page);
   await page.click('a[href$="/study/1"]');
   await page.waitForSelector('#tail-ad iframe');
@@ -1102,7 +1210,7 @@ test('the exam day lists the order, what to bring with ticks kept, staying calm 
 
 test('ads sit on the module, sa hình, lesson and exam-day pages, never on the rehearsal', async () => {
   const page = await adsPage();
-  await page.click('[data-consent="standard"]');
+  await pickStandard(page);
   await openSim(page);
   await page.waitForSelector('.ad-slot ins[data-ad-slot="555"]');
   assert.equal(await page.locator('.ad-slot').count(), 1);
@@ -1112,7 +1220,7 @@ test('ads sit on the module, sa hình, lesson and exam-day pages, never on the r
   await page.evaluate(() => { location.hash = '#/m/b/sim/rehearse'; });
   await page.waitForSelector('#reh-h');
   assert.equal(await page.locator('.ad-slot').count(), 0);
-  assert.equal(await page.isVisible('.consent-bar'), false);
+  assert.equal(await page.isVisible('dialog#consent[open]'), false);
   await page.evaluate(() => { location.hash = '#/m/b/day'; });
   await page.waitForSelector('.ad-slot ins[data-ad-slot="222"]');
   assert.deepEqual(page.errors, []);
@@ -1270,7 +1378,7 @@ test('with reduced motion the car jumps to the next step; without, it drives the
 
 test('a page with no exercise or no question says so with a way back and no ad', async () => {
   const page = await adsPage();
-  await page.click('[data-consent="standard"]');
+  await pickStandard(page);
   await visit(page, '#/m/b/sim', '#h-course');
   await page.check('input[name="gearbox"][value="automatic"]');
   for (const [hash, text] of [['rehearse/10', 'Không có câu diễn tập cho bài này.'], ['rehearse/12', 'Không có câu diễn tập cho bài này.'], ['rehearse/0', 'Không có câu diễn tập cho bài này.'], ['99', 'Không có bài này.']]) {
@@ -1312,7 +1420,7 @@ for (const [hash, trail] of [
 
 test('every action button and button link has an SVG icon', async () => {
   const bare = (page) => page.$$eval('#theme, main button, main a.btn, dialog[open] button, dialog[open] a.btn', (all) => all
-    .filter((el) => !el.matches('.option, .reh-opt, .step-btn, [data-goto], .study-head .chips .btn, #prev, #next, #flag, #rv-prev, #rv-next, [data-consent], #ads-settings') && !el.querySelector('svg'))
+    .filter((el) => !el.matches('.option, .reh-opt, .step-btn, [data-goto], .study-head .chips .btn, #prev, #next, #flag, #rv-prev, #rv-next, [data-consent], [data-consent-settings], #consent-manage, #consent-save') && !el.querySelector('svg'))
     .map((el) => el.outerHTML.slice(0, 120)));
   const page = await freshPage();
   const exam = await startExam(page);
@@ -1744,7 +1852,7 @@ async function newsPage(reply) {
 
 test('the menu leads to Tin tức: today and yesterday, filtered by source, each opening the source in a new tab', async () => {
   const page = await newsPage((route) => route.fulfill({ json: NEWS }));
-  await page.click('[data-consent="standard"]');
+  await pickStandard(page);
   assert.equal(await page.getAttribute('.menu a.here', 'href'), '#/');
   await visit(page, '#/m/b', '.next-step');
   assert.equal(await page.getAttribute('.menu a.here', 'aria-current'), 'true');
@@ -1777,6 +1885,7 @@ test('Tin tức says when it cannot load, retries, and shows the newest three wh
   let release;
   const held = new Promise((resolve) => { release = resolve; });
   const page = await newsPage(async (route, n) => { if (n === 1) { await held; return route.fulfill({ status: 502, body: '' }); } return route.fulfill({ json: { ...NEWS, latest: true } }); });
+  await pickStandard(page);
   await visit(page, '#/news', '[role="status"]');
   assert.match(await page.textContent('[role="status"]'), /Đang tải tin…/);
   release();

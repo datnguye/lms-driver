@@ -5,7 +5,7 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | # | Quyết định | Trạng thái |
 |---|---|---|
 | [0001](0001-spec-first-quality-gates.md) | Hợp đồng đi trước, mọi thay đổi qua cổng | Chấp nhận, thu hẹp bởi 0008 |
-| [0002](0002-static-spa.md) | Một SPA tĩnh, không máy chủ | Chấp nhận, thu hẹp bởi 0017 |
+| [0002](0002-static-spa.md) | Một SPA tĩnh, không máy chủ | Chấp nhận, thu hẹp bởi 0017, 0029 |
 | [0003](0003-modules-are-folders.md) | Module là một thư mục dữ liệu | Chấp nhận, thu hẹp bởi 0016 |
 | [0004](0004-progress-in-the-browser.md) | Tiến độ người học nằm trong trình duyệt | Chấp nhận |
 | [0005](0005-official-question-bank.md) | Dùng nguyên văn bộ 600 câu chính thức | Chấp nhận |
@@ -14,7 +14,7 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0008](0008-coverage-pure-e2e-page.md) | Phủ 100% hàm thuần, trang đo bằng hành trình E2E | Chấp nhận, đường dẫn theo 0028 |
 | [0009](0009-data-repo.md) | Dữ liệu module nằm ở repo riêng, trang nạp qua link raw đặt trong cấu hình | Chấp nhận, thu hẹp bởi 0017 |
 | [0010](0010-three-layers.md) | Mã nguồn chia ba lớp: trình bày, nghiệp vụ, dữ liệu | Chấp nhận, thay một phần bởi 0028 |
-| [0011](0011-adsense-with-consent.md) | Quảng cáo Google AdSense, chỉ sau khi người học chọn (thay một phần 0002, 0009; thu hẹp 0004) | Chấp nhận |
+| [0011](0011-adsense-with-consent.md) | Quảng cáo Google AdSense, chỉ sau khi người học chọn (thay một phần 0002, 0009; thu hẹp 0004) | Chấp nhận, thay một phần bởi 0029 |
 | [0012](0012-sa-hinh-on-bang-the-bai.md) | Ôn sa hình bằng thẻ bài, diễn tập và hình 2D, không 3D | Chấp nhận, thu hẹp bởi 0019 (thu hẹp của 0021 bỏ ở 0023) |
 | [0013](0013-hoi-google-bang-link.md) | Hỏi Google bằng một link người học tự bấm (thu hẹp 0004) | Chấp nhận |
 | [0014](0014-luat-moi-tam-tinh.md) | Luyện luật mới với cấu trúc đề tạm tính (thu hẹp 0006) | Chấp nhận |
@@ -29,6 +29,7 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0023](0023-it-game-ma-chat.md) | Ít trò chơi mà chất: bỏ Ghép biển báo và Sa hình mini (thay một phần 0021) | Chấp nhận |
 | [0024](0024-duong-truong-trong-tro-choi.md) | Đường trường trong trò chơi chấm bằng bảng lỗi nguyên văn của bộ luật, luật trò chơi ghi rõ | Chấp nhận |
 | [0025](0025-dap-an-gop-va-bang-phu.md) | Cổng Đúng/Sai bỏ đáp án gộp, bảng câu hỏi phủ vùng chơi trên điện thoại (thay một phần 0022) | Chấp nhận |
-| [0026](0026-link-mang-trang-thai.md) | Học chung, chơi chung bằng link mang trạng thái, không máy chủ | Chấp nhận |
+| [0026](0026-link-mang-trang-thai.md) | Học chung, chơi chung bằng link mang trạng thái, không máy chủ | Chấp nhận, thu hẹp bởi 0029 |
 | [0027](0027-mo-ngay-tu-may.md) | Mở ngay từ bản lưu trong máy, dữ liệu làm mới phía sau (thay một phần 0018) | Chấp nhận |
 | [0028](0028-lat-tinh-nang.md) | Mã nguồn xếp theo lát tính năng, tệp trung tâm chỉ đăng ký (thay một phần 0010) | Chấp nhận |
+| [0029](0029-google-analytics-co-hoi-y.md) | Đếm lượt truy cập bằng Google Analytics, chỉ sau khi người học đồng ý (thu hẹp 0002, 0026; thay một phần 0011) | Chấp nhận |

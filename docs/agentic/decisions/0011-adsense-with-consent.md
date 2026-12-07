@@ -1,6 +1,6 @@
 # 0011. Quảng cáo Google AdSense, chỉ sau khi người học chọn
 
-- Trạng thái: Chấp nhận (thay một phần [0002](0002-static-spa.md) và [0009](0009-data-repo.md), thêm ngoại lệ tài nguyên từ xa thứ hai; thu hẹp [0004](0004-progress-in-the-browser.md): lời hứa *đáp án không rời trình duyệt* áp cho code của trang)
+- Trạng thái: Chấp nhận (thay một phần [0002](0002-static-spa.md) và [0009](0009-data-repo.md), thêm ngoại lệ tài nguyên từ xa thứ hai; thu hẹp [0004](0004-progress-in-the-browser.md): lời hứa *đáp án không rời trình duyệt* áp cho code của trang; ba nút chọn thay bởi **Hộp hỏi ý** chung của [0029](0029-google-analytics-co-hoi-y.md))
 - Ngày: 2026-12-01
 
 ## Bối cảnh

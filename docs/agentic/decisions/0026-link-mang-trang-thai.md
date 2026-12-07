@@ -1,6 +1,6 @@
 # 0026. Học chung, chơi chung bằng link mang trạng thái, không máy chủ
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Chấp nhận, thu hẹp bởi [0029](0029-google-analytics-co-hoi-y.md)
 - Ngày: 2026-12-06
 
 ## Bối cảnh

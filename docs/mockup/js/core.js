@@ -51,7 +51,12 @@ const SCENARIOS = [
   ['install', 'Danh mục: Cài lên điện thoại, trình duyệt cho cài ngay'],
   ['install-ios', 'Danh mục: Cài lên điện thoại trên iPhone'],
   ['install-android', 'Danh mục: Cài lên điện thoại trên Android'],
-  ['ads-consent', 'Quảng cáo: thanh hỏi ý'],
+  ['ads-consent', 'Hỏi ý: hộp hỏi ý (thống kê và quảng cáo)'],
+  ['consent-manage', 'Hỏi ý: Quản lý cài đặt mở'],
+  ['consent-analytics', 'Hỏi ý: chỉ thống kê (không quảng cáo)'],
+  ['consent-ads', 'Hỏi ý: chỉ quảng cáo (không thống kê)'],
+  ['consent-reopen', 'Hỏi ý: mở lại khi đã từ chối'],
+  ['exam-no-consent', 'Hỏi ý: chưa chọn, trang thi không có thanh'],
   ['ads-module', 'Quảng cáo: trang module'],
   ['ads-study', 'Quảng cáo: ôn tập'],
   ['privacy', 'Quyền riêng tư'],
@@ -316,15 +321,15 @@ function fakeWeak(m) {
 
 function scenario(name) {
   const m = MODULES[0];
-  S.ads = name.startsWith('ads') || name === 'privacy'; S.consent = ['ads-module', 'ads-study', 'ads-sim'].includes(name) ? 'standard' : null; S.scenario = name; S.today = name.endsWith('-after-change') ? '2027-03-02' : '2026-12-01'; S.pick = {}; S.exam = null; S.history = []; S.historyShown = 3; S.study = { reveal: new Set(), onlyWrong: false };
+  S.ads = name.startsWith('ads') || ['privacy', 'consent-manage', 'consent-ads', 'consent-reopen', 'exam-no-consent'].includes(name); S.analytics = (S.ads && name !== 'consent-ads') || name === 'consent-analytics'; S.consentManage = ['consent-manage', 'consent-reopen'].includes(name); S.consentOpen = name === 'consent-reopen'; S.consent = ['ads-module', 'ads-study', 'ads-sim'].includes(name) ? { analytics: true, ads: 'standard' } : name === 'consent-reopen' ? { analytics: false, ads: 'none' } : null; S.scenario = name; S.today = name.endsWith('-after-change') ? '2027-03-02' : '2026-12-01'; S.pick = {}; S.exam = null; S.history = []; S.historyShown = 3; S.study = { reveal: new Set(), onlyWrong: false };
   if (!m) { S.route = '#/'; return; }
   const exam = drawExam(m, m.rules[0], seeded(7));
   const imageAt = exam.ids.findIndex((id) => qById(m, id).image);
   const routes = {
     catalog: '#/', 'catalog-pins': '#/', 'catalog-learning': '#/', 'catalog-search': '#/', 'catalog-none': '#/', 'catalog-soon': '#/', 'catalog-no-news': '#/', install: '#/', 'install-ios': '#/', 'install-android': '#/', hub: `#/m/${m.id}`, 'hub-new': `#/m/${m.id}`, module: `#/m/${m.id}/theory`, 'module-empty': `#/m/${m.id}/theory`, 'module-after-change': `#/m/${m.id}/theory`,
-    exam: `#/m/${m.id}/exam`, 'exam-image': `#/m/${m.id}/exam`, 'exam-time-low': `#/m/${m.id}/exam`, 'exam-confirm': `#/m/${m.id}/exam`,
+    exam: `#/m/${m.id}/exam`, 'exam-image': `#/m/${m.id}/exam`, 'exam-time-low': `#/m/${m.id}/exam`, 'exam-confirm': `#/m/${m.id}/exam`, 'exam-no-consent': `#/m/${m.id}/exam`,
     'result-pass': `#/m/${m.id}/result`, 'result-fail-score': `#/m/${m.id}/result`, 'result-fail-critical': `#/m/${m.id}/result`,
-    'ads-consent': '#/', 'ads-module': `#/m/${m.id}`, 'ads-study': `#/m/${m.id}/study/${m.chapters[0].id}`, privacy: '#/privacy', news: '#/news', 'news-latest': '#/news', 'news-loading': '#/news', 'news-error': '#/news', 'news-empty': '#/news',
+    'ads-consent': '#/', 'consent-manage': '#/', 'consent-analytics': '#/', 'consent-ads': '#/', 'consent-reopen': '#/privacy', 'ads-module': `#/m/${m.id}`, 'ads-study': `#/m/${m.id}/study/${m.chapters[0].id}`, privacy: '#/privacy', news: '#/news', 'news-latest': '#/news', 'news-loading': '#/news', 'news-error': '#/news', 'news-empty': '#/news',
     stats: `#/m/${m.id}/stats`, 'stats-ready': `#/m/${m.id}/stats`, 'stats-few': `#/m/${m.id}/stats`, 'stats-empty': `#/m/${m.id}/stats`, 'stats-other-rule': `#/m/${m.id}/stats`, 'stats-learned': `#/m/${m.id}/stats`, me: '#/me', 'me-empty': '#/me', 'me-game-only': '#/me', 'me-restored': '#/me', 'me-bad-file': '#/me',
     weak: `#/m/${m.id}/weak`, 'weak-drilled': `#/m/${m.id}/weak`, 'weak-done': `#/m/${m.id}/weak`, 'weak-empty': `#/m/${m.id}/weak`,
     review: `#/m/${m.id}/review`, 'review-image': `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-resume': `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
@@ -442,14 +447,19 @@ function header() {
 }
 
 function siteFooter() {
-  return `<footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="#/privacy">Quyền riêng tư</a>${S.ads ? ' · <button class="linkish" id="ads-settings">Cài đặt quảng cáo</button>' : ''} · <a id="feedback" href="${esc(feedbackUrl())}" target="_blank" rel="noopener noreferrer">Góp ý<span class="sr-only"> (mở tab mới)</span></a></footer>`;
+  return `<footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="#/privacy">Quyền riêng tư</a>${(S.ads || S.analytics) && !/\/rehearse(\/\d+)?$|\/(play|game|daily|garage|race)(\/[\w-]+)?$/.test(S.route) ? ' · <button class="linkish" data-consent-settings="foot">Cài đặt quyền riêng tư</button>' : ''} · <a id="feedback" href="${esc(feedbackUrl())}" target="_blank" rel="noopener noreferrer">Góp ý<span class="sr-only"> (mở tab mới)</span></a></footer>`;
 }
 function adSlot() {
-  if (!S.ads || !S.consent || S.consent === 'none' || /\/rehearse(\/\d+)?$/.test(S.route)) return '';
-  return `<aside class="ad-slot" aria-label="Quảng cáo"><span class="ad-label">Quảng cáo</span><div class="ad-box">Ô quảng cáo Google AdSense${S.consent === 'standard' ? ' (không cá nhân hóa)' : ''} · mockup</div></aside>`;
+  if (!S.ads || !S.consent || S.consent.ads === 'none' || /\/rehearse(\/\d+)?$/.test(S.route)) return '';
+  return `<aside class="ad-slot" aria-label="Quảng cáo"><span class="ad-label">Quảng cáo</span><div class="ad-box">Ô quảng cáo Google AdSense${S.consent.ads === 'standard' ? ' (không cá nhân hóa)' : ''} · mockup</div></aside>`;
 }
-function consentBar() {
-  if (!S.ads || S.consent || /\/(exam|review)$|\/rehearse(\/\d+)?$|\/(play|game|daily|garage)(\/[\w-]+)?$/.test(S.route)) return '';
-  return `<section class="consent-bar" aria-labelledby="consent-title"><p id="consent-title"><b>Trang miễn phí nhờ quảng cáo của Google.</b> Bạn chọn:</p>
-    <div class="consent-actions"><button data-consent="personalized">Đồng ý quảng cáo phù hợp với tôi</button><button data-consent="standard">Chỉ quảng cáo thông thường</button><button data-consent="none">Không hiện quảng cáo</button></div><p class="muted" style="margin:8px 0 0"><a href="#/privacy">Quyền riêng tư</a></p></section>`;
+function consentDialog() {
+  if (!(S.ads || S.analytics) || (S.consent && !S.consentOpen) || /\/(exam|review)$|\/rehearse(\/\d+)?$|\/(play|game|daily|garage)(\/[\w-]+)?$/.test(S.route)) return '';
+  const why = S.ads && S.analytics ? 'để đếm lượt truy cập và hiện quảng cáo giúp trang miễn phí' : S.ads ? 'để hiện quảng cáo giúp trang miễn phí' : 'để đếm lượt truy cập, giúp mình biết trang nào có ích';
+  const was = S.consent ?? { analytics: true, ads: 'personalized' };
+  const box = (id, label, note, on, extra = '') => `<li><label class="consent-item"><input type="checkbox" id="${id}"${on ? ' checked' : ''}${extra}><span><b>${label}</b><span class="muted">${note}</span></span></label></li>`;
+  const list = S.consentManage ? `<ul class="consent-list" id="consent-list">${S.analytics ? box('consent-analytics', 'Thống kê lượt truy cập (Google Analytics)', 'Đếm số người mở trang và trang nào được mở; không có đáp án, điểm hay tên.', was.analytics) : ''}${S.ads ? box('consent-ads', 'Quảng cáo của Google', 'Ô quảng cáo ở cuối các trang có bài đọc, giúp trang miễn phí.', was.ads !== 'none') + box('consent-personal', 'Quảng cáo phù hợp với tôi', 'Dựa trên các trang bạn từng xem; bỏ tích thì quảng cáo không cá nhân hóa.', was.ads === 'personalized', was.ads === 'none' ? ' disabled' : '') : ''}</ul>
+    <div class="consent-actions"><button id="consent-save">Lưu lựa chọn</button><button data-consent="reject">Từ chối</button></div>` : `<div class="consent-actions"><button data-consent="accept">Chấp nhận</button><button data-consent="reject">Từ chối</button><button id="consent-manage">Quản lý cài đặt</button></div>`;
+  return `<p id="consent-title"><b>Trang dùng cookie của Google ${why}.</b> Bạn đồng ý không?</p>
+    ${list}<p class="muted" style="margin:8px 0 0"><a href="#/privacy">Quyền riêng tư</a></p>`;
 }
