@@ -32,6 +32,7 @@ LMS (repo `lms-driver`): a static single-page learning app (plain HTML, CSS and 
 | Command | `/ship [subject]` | Verify, spec guard, conventional commit, ask before push |
 | Command | `/drive <proposal>` | `/loop` over `deliver` with the open checklist every round |
 | Skill | `/verify`, `/release` | All checks; cut a release |
+| Skill | `/social-replies` | Check the Facebook Page and TikTok for new comments, draft witty replies, post after a yes |
 | Subagent | `spec-reviewer`, `code-reviewer`, `ui-reviewer`, `fact-prober` | Read-only reviewers walking `docs/agentic/practices/`; `fact-prober` verifies exam rules, the question bank and library facts before a spec line depends on them |
 | Hook | PostToolUse `check.mjs`, PreToolUse `commit-guard.mjs`, Stop `spec-guard.mjs` | syntax and naming after edits; one-line conventional commits; contract moves with code. Each is also a CLI; `.claude/githooks/commit-msg` runs the commit guard for people |
 | Plugin | `lazy@datnguye` | The over-engineering review |
