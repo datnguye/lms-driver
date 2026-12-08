@@ -968,7 +968,7 @@ test('Cài đặt quyền riêng tư reopens the box over the saved choice; Esc 
   await page.click('#consent a[href="#/privacy"]');
   await page.waitForSelector('.privacy');
   assert.equal(await page.isVisible('dialog#consent[open]'), false, 'leaving the page closes the box and changes nothing');
-  assert.match(await page.textContent('.privacy'), /Thống kê lượt truy cập: khi bạn đồng ý, Google Analytics đặt cookie _ga/);
+  assert.match(await page.textContent('.privacy'), /Thống kê lượt truy cập: khi bạn đồng ý, Google Analytics đặt cookie _ga[\s\S]*cuộn gần hết trang/);
   assert.doesNotMatch(await page.textContent('.privacy'), /Trung tâm quảng cáo/);
   await page.click('.privacy [data-consent-settings="page"]');
   await page.uncheck('#consent-analytics');

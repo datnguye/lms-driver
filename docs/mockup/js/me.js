@@ -7,7 +7,7 @@ function privacyView() {
     <p><b>Tin tức</b>: trang lấy tin qua máy chủ tin của trang; ảnh nhỏ tải thẳng từ báo gốc nên báo thấy địa chỉ IP của bạn, như khi bạn mở báo.</p>
     <p><b>Hỏi Google</b>: khi bạn bấm nút này ở một câu sai, câu đó và đáp án bạn chọn được gửi cho Google.</p>
     <p><b>Báo lỗi câu hỏi</b>: mở Google Form của chủ trang, hạng và số câu nằm trong link nên Google thấy ngay khi mở (không có đáp án bạn chọn). <b>Góp ý</b> mở form trống. Google nhận thêm những gì bạn tự gõ.</p>
-    ${S.analytics ? '<p><b>Thống kê lượt truy cập</b>: khi bạn đồng ý, Google Analytics đặt cookie <code>_ga</code> và nhận địa chỉ trang bạn đang mở (đã bỏ phần sau dấu ?), loại máy, trình duyệt và vùng (Google không lưu địa chỉ IP); không có đáp án, điểm hay tên của bạn.</p>' : ''}
+    ${S.analytics ? '<p><b>Thống kê lượt truy cập</b>: khi bạn đồng ý, Google Analytics đặt cookie <code>_ga</code> và nhận địa chỉ trang bạn đang mở (đã bỏ phần sau dấu ?), lúc bạn cuộn gần hết trang, loại máy, trình duyệt và vùng (Google không lưu địa chỉ IP); không có đáp án, điểm hay tên của bạn.</p>' : ''}
     ${S.ads ? '<p><b>Quảng cáo</b>: khi bạn đồng ý, Google và đối tác dùng cookie, mã định danh để hiện và đo quảng cáo; quảng cáo phù hợp với bạn (cá nhân hóa) chỉ khi bạn chọn như vậy. Xem và chỉnh ở <a href="https://myadcenter.google.com">Trung tâm quảng cáo của tôi (Google)</a>.</p>' : ''}
     <p><b>Mời cà phê</b>: trên điện thoại, nút mở trang MoMo của chủ trang; trang không gửi gì kèm.</p>
     ${S.ads || S.analytics ? '<p><b>Rút lại đồng ý</b> bất cứ lúc nào: <button data-consent-settings="page">Cài đặt quyền riêng tư</button></p>' : ''}
