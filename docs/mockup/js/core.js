@@ -89,6 +89,8 @@ const SCENARIOS = [
   ['study-critical', 'Ôn câu điểm liệt'],
   ['study-group', 'Ôn biển báo theo nhóm'],
   ['sim', 'Sa hình: học và diễn tập'],
+  ['sim-course-mien-dong', 'Sa hình: chọn sân miền Đông, số tự động'],
+  ['rehearse-mien-dong', 'Sa hình: diễn tập trên sân miền Đông'],
   ['sim-ex3', 'Sa hình: bài 3, dốc (số sàn)'],
   ['sim-moto', 'Sa hình xe mô tô (hạng A1)'],
   ['sim-moto-ex1', 'Sa hình xe mô tô: bài 1, hình số 8'],
@@ -241,7 +243,7 @@ const ICON = {
 const askBtn = (id) => `<button class="btn-sm ask-friend" data-ask-friend="${id}" aria-label="Chép link câu ${id}">${ICON.link}<span class="ask-lbl">Chép link</span></button>`;
 const CHALLENGE_NAMES = { duel: 'thi cùng đề', race: 'đua cùng lượt', daily: 'so điểm thử thách hôm nay' };
 const challengeBtn = (kind, primary = false) => `<button class="${primary ? 'primary ' : ''}challenge" data-challenge="${kind}" aria-label="Thách bạn ${CHALLENGE_NAMES[kind]}">${ICON.flag}Thách bạn</button>`;
-const S = { pins: new Set(), query: '', gearbox: {}, simFocus: null, seen: {}, checks: {}, reviewAt: 0, today: '2026-12-01', pick: {}, theme: 'dark', scenario: 'catalog', route: '#/', exam: null, history: [], study: { reveal: new Set(), onlyWrong: false } };
+const S = { pins: new Set(), query: '', gearbox: {}, course: {}, simFocus: null, seen: {}, checks: {}, reviewAt: 0, today: '2026-12-01', pick: {}, theme: 'dark', scenario: 'catalog', route: '#/', exam: null, history: [], study: { reveal: new Set(), onlyWrong: false } };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mmss = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
@@ -334,9 +336,9 @@ function scenario(name) {
     weak: `#/m/${m.id}/weak`, 'weak-drilled': `#/m/${m.id}/weak`, 'weak-done': `#/m/${m.id}/weak`, 'weak-empty': `#/m/${m.id}/weak`,
     review: `#/m/${m.id}/review`, 'review-image': `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-resume': `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
-  Object.assign(routes, { sim: `#/m/${m.id}/sim`, 'study-group': `#/m/${m.id}/study/5/warning`, journey: `#/m/${m.id}/journey`, 'journey-new-rule': `#/m/${m.id}/journey`, 'module-new-rule': `#/m/${m.id}/theory`, 'journey-a1': '#/m/a1/journey', 'journey-a1-new-rule': '#/m/a1/journey', 'learn-plain': `#/m/${m.id}/learn/4`, learn: `#/m/${m.id}/learn`, 'learn-stage': `#/m/${m.id}/learn/2`, 'learn-right': `#/m/${m.id}/learn/2`, 'learn-wrong': `#/m/${m.id}/learn/2`, 'learn-done': `#/m/${m.id}/learn/2` });
+  Object.assign(routes, { sim: `#/m/${m.id}/sim`, 'sim-course-mien-dong': `#/m/${m.id}/sim`, 'study-group': `#/m/${m.id}/study/5/warning`, journey: `#/m/${m.id}/journey`, 'journey-new-rule': `#/m/${m.id}/journey`, 'module-new-rule': `#/m/${m.id}/theory`, 'journey-a1': '#/m/a1/journey', 'journey-a1-new-rule': '#/m/a1/journey', 'learn-plain': `#/m/${m.id}/learn/4`, learn: `#/m/${m.id}/learn`, 'learn-stage': `#/m/${m.id}/learn/2`, 'learn-right': `#/m/${m.id}/learn/2`, 'learn-wrong': `#/m/${m.id}/learn/2`, 'learn-done': `#/m/${m.id}/learn/2` });
   Object.assign(routes, { 'sim-moto': '#/m/a1/sim', 'sim-moto-ex1': '#/m/a1/sim/1', 'sim-moto-lesson-bike': '#/m/a1/sim/1', 'sim-moto-rehearse': '#/m/a1/sim/rehearse' });
-  Object.assign(routes, { 'sim-ex3': `#/m/${m.id}/sim/3`, 'sim-ex7': `#/m/${m.id}/sim/7`, 'sim-ex10-auto': `#/m/${m.id}/sim/10`, rehearse: `#/m/${m.id}/sim/rehearse`, 'rehearse-wrong': `#/m/${m.id}/sim/rehearse`, 'rehearse-done': `#/m/${m.id}/sim/rehearse`, 'sim-day': `#/m/${m.id}/day`, 'ads-sim': `#/m/${m.id}/sim/3`, 'rehearse-fail': `#/m/${m.id}/sim/rehearse` });
+  Object.assign(routes, { 'sim-ex3': `#/m/${m.id}/sim/3`, 'sim-ex7': `#/m/${m.id}/sim/7`, 'sim-ex10-auto': `#/m/${m.id}/sim/10`, rehearse: `#/m/${m.id}/sim/rehearse`, 'rehearse-mien-dong': `#/m/${m.id}/sim/rehearse`, 'rehearse-wrong': `#/m/${m.id}/sim/rehearse`, 'rehearse-done': `#/m/${m.id}/sim/rehearse`, 'sim-day': `#/m/${m.id}/day`, 'ads-sim': `#/m/${m.id}/sim/3`, 'rehearse-fail': `#/m/${m.id}/sim/rehearse` });
   Object.assign(routes, GAME_ROUTES);
   simScenario(name);
   gameScenario(name);
@@ -394,7 +396,7 @@ function statsScenario(m, name) {
 
 function simScenario(name) {
   const mod1 = MODULES[0];
-  S.gearbox = name === 'sim-ex10-auto' ? { [mod1.id]: 'automatic' } : {}; S.simFocus = null; S.sound = true; S.cardPlay = false; S.checks = {};
+  S.gearbox = name === 'sim-ex10-auto' || name === 'sim-course-mien-dong' ? { [mod1.id]: 'automatic' } : {}; S.course = name === 'sim-course-mien-dong' || name === 'rehearse-mien-dong' ? { [mod1.id]: 'mien-dong' } : {}; S.simFocus = null; S.sound = true; S.cardPlay = false; S.checks = {};
   S.seen = name === 'sim' || name === 'hub' || name.startsWith('rehearse') || name === 'sim-day' ? { 1: true, 2: true, 3: true, 4: true } : {};
   S.card = { 'sim-moto-lesson-bike': { no: 1, step: 3 }, 'sim-ex3': { no: 3, step: 3 }, 'sim-ex7': { no: 7, step: 4 }, 'sim-ex10-auto': { no: 10, step: 0 } }[name] ?? null;
   S.rehLast = ['sim', 'hub-new'].includes(name) ? null : { score: 85, pass: true };

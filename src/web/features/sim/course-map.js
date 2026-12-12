@@ -3,6 +3,9 @@ import { esc } from '../../core/presentation/format.js';
 const KERB = '#c8302a';
 const YELLOW = '#f0c419';
 const ARROW_EVERY = 30;
+const ARROW_SPAN = 2;
+const ARROW_BEND = 5;
+const ARROW_CLEAR = 1.6;
 const GEAR_SIGNS = ['gearUp', 'gearDown', 'gearEnd'];
 const ROAD_TEXT_WIDTH = 3.8;
 const GLYPH_WIDTH = 0.72;
@@ -22,14 +25,25 @@ function signGlyph(x, y, kind) {
 
 export const hazardGlyph = (x, y) => `<path d="M${n(x)} ${n(y - 1.6)} l1.6 1.6 -1.6 1.6 -1.6 -1.6z" fill="var(--hazard)" stroke="#111" stroke-width=".3"/>`;
 
+const unitNormal = (p, q) => {
+  const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+  return [-(q[1] - p[1]) / length, (q[0] - p[0]) / length];
+};
+
+/** The offset of a road edge at point `i` per metre of width: the mitred normal, so a right-angle bend keeps square corners (capped at twice the width on hairpins). */
+function miter(pts, i) {
+  const last = pts.length - 1;
+  const before = unitNormal(pts[Math.max(i - 1, 0)], pts[Math.max(i, 1)]);
+  const after = unitNormal(pts[Math.min(i, last - 1)], pts[Math.min(i + 1, last)]);
+  const sum = [before[0] + after[0], before[1] + after[1]];
+  const scale = 2 / Math.max(sum[0] ** 2 + sum[1] ** 2, 1);
+  return [sum[0] * scale, sum[1] * scale];
+}
+
 function roadsSvg(roads, half) {
   const shapes = roads.map(({ pts, ext }) => {
-    const normal = (i) => {
-      const [p, q] = [pts[Math.max(i - 1, 0)], pts[Math.min(i + 1, pts.length - 1)]];
-      const length = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
-      return [-(q[1] - p[1]) / length, (q[0] - p[0]) / length];
-    };
-    const at = (i, offset) => `${n(pts[i][0] + normal(i)[0] * offset)} ${n(pts[i][1] + normal(i)[1] * offset)}`;
+    const normals = pts.map((_, i) => miter(pts, i));
+    const at = (i, offset) => `${n(pts[i][0] + normals[i][0] * offset)} ${n(pts[i][1] + normals[i][1] * offset)}`;
     const outline = `M${pts.map((_, i) => at(i, -(half + ext[i]))).join(' L')} L${pts.map((_, i) => at(i, half)).reverse().join(' L')}Z`;
     const runs = [];
     let run = [];
@@ -45,11 +59,29 @@ function roadsSvg(roads, half) {
     + shapes.map((s) => `<path d="${s.dash}" fill="none" stroke="var(--paint)" stroke-width=".12" stroke-dasharray="3 3"/>`).join('');
 }
 
-function arrowsSvg(route) {
+const heading = ([x, y], [x2, y2]) => (Math.atan2(y2 - y, x2 - x) * 180) / Math.PI;
+const turn = (a, b) => Math.abs(((b - a + 540) % 360) - 180);
+
+const inside = ([x, y], [a, b, c, e]) => x > a - ARROW_CLEAR && x < c + ARROW_CLEAR && y > b - ARROW_CLEAR && y < e + ARROW_CLEAR;
+
+const bounds = ([x1, y1, x2, y2]) => [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)];
+
+/** The box a start line sweeps when moved `reach` m along its normal both ways: where the car stands at a card's first step. */
+function approach([x1, y1, x2, y2], reach) {
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  const [dx, dy] = [((y1 - y2) / length) * reach, ((x2 - x1) / length) * reach];
+  return [Math.min(x1, x2) - Math.abs(dx), Math.min(y1, y2) - Math.abs(dy), Math.max(x1, x2) + Math.abs(dx), Math.max(y1, y2) + Math.abs(dy)];
+}
+
+/** A chevron every `ARROW_EVERY` points of the route, skipped where the route bends under the glyph (it would read as a 7 or an L) or where the glyph would touch a crossroads box, a zebra crossing, an exercise line (stop, finish, exit) or a start line with one car length either side of it. */
+function arrowsSvg(route, exercises, car) {
+  const paint = exercises.flatMap((e) => [...(e.box ? [e.box] : []), ...(e.crosswalk ?? []), ...(e.lines.start ? [approach(e.lines.start, car.length)] : []), ...[...(e.lines.stop ?? []), e.lines.finish, e.lines.exit].filter(Boolean).map(bounds)]);
   const out = [];
-  for (let i = ARROW_EVERY; i < route.length - 1; i += ARROW_EVERY) {
-    const [[x, y], [x2, y2]] = [route[i], route[i + 1]];
-    out.push(`<path transform="translate(${n(x)} ${n(y)}) rotate(${n((Math.atan2(y2 - y, x2 - x) * 180) / Math.PI)})" d="M-1.6 -1.3 0 0 -1.6 1.3" stroke="var(--paint)" stroke-width=".7" fill="none"/>`);
+  for (let i = ARROW_EVERY; i < route.length - ARROW_SPAN; i += ARROW_EVERY) {
+    const ahead = heading(route[i], route[i + ARROW_SPAN]);
+    const tail = [route[i][0] - 1.6 * Math.cos((ahead * Math.PI) / 180), route[i][1] - 1.6 * Math.sin((ahead * Math.PI) / 180)];
+    if (turn(heading(route[i - ARROW_SPAN], route[i]), ahead) > ARROW_BEND || paint.some((r) => inside(route[i], r) || inside(tail, r))) continue;
+    out.push(`<path transform="translate(${n(route[i][0])} ${n(route[i][1])}) rotate(${n(ahead)})" d="M-1.6 -1.3 0 0 -1.6 1.3" stroke="var(--paint)" stroke-width=".7" fill="none"/>`);
   }
   return out.join('');
 }
@@ -62,10 +94,10 @@ function parkingSvg(e) {
 function slopeSvg({ foot, dir, up, top, down, grade, width }) {
   const length = up + top + down;
   const [x2, y2] = [foot[0] + dir[0] * length, foot[1] + dir[1] * length];
-  const across = [dir[1] * (width / 2), dir[0] * (width / 2)];
+  const across = [Math.abs(dir[1]) * (width / 2), Math.abs(dir[0]) * (width / 2)];
   const box = [Math.min(foot[0], x2) - across[0], Math.min(foot[1], y2) - across[1], Math.max(foot[0], x2) + across[0], Math.max(foot[1], y2) + across[1]];
   const gradient = `<linearGradient id="slope" x2="${Math.abs(dir[0])}" y2="${Math.abs(dir[1])}"><stop offset="0" stop-color="var(--asphalt)"/><stop offset=".45" stop-color="var(--slope)"/><stop offset=".6" stop-color="var(--slope)"/><stop offset="1" stop-color="var(--asphalt)"/></linearGradient>`;
-  return `<defs>${gradient}</defs>${rect(box, 'fill="url(#slope)" opacity=".55"')}<text x="${n(box[2])}" y="${n(box[1] - 0.6)}" class="c-label" text-anchor="end">Dốc ${Math.round(grade * 100)}%</text>`;
+  return `<defs>${gradient}</defs>${rect(box, 'fill="url(#slope)" opacity=".55"')}<text x="${n(dir[0] < 0 ? box[0] : box[2])}" y="${n(box[1] - 0.6)}" class="c-label" text-anchor="${dir[0] < 0 ? 'start' : 'end'}">Dốc ${Math.round(grade * 100)}%</text>`;
 }
 
 function exerciseSvg(e, first) {
@@ -94,7 +126,7 @@ export function courseSvg(course, roads, label) {
     ${course.exercises.map((e) => exerciseSvg(e, e.no === course.order[0])).join('')}${texts}
     ${course.hazards.map(({ at }) => hazardGlyph(at[0], at[1])).join('')}
     ${course.signs.map(({ x, y, kind }) => signGlyph(x, y, kind)).join('')}
-    <g class="arrows">${arrowsSvg(roads[0].pts)}</g>
+    <g class="arrows">${arrowsSvg(roads[0].pts, course.exercises, course.car)}</g>
   </svg>`;
 }
 

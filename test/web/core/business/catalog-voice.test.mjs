@@ -35,7 +35,7 @@ for (const id of dataIds) {
   const module = readData(id, 'module.json');
   if (!module.simulator?.voice) continue;
   const folder = path.join(DATA, id, 'voice');
-  const catalogue = voiceCatalogue(module.simulator, readData(id, module.simulator.course).car);
+  const catalogue = voiceCatalogue(module.simulator, readData(id, module.simulator.courses[0].file).car);
 
   test(`lms-data/${id}/voice has exactly one file per line of the voice catalogue`, () => {
     assert.deepEqual(fs.readdirSync(folder).sort(), catalogue.map((clip) => `${clip.id}.mp3`).sort());

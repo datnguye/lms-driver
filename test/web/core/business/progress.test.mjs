@@ -13,7 +13,7 @@ const QUESTIONS = [
   { id: 2, chapter: 1, options: ['a', 'b', 'c'], answer: 2, critical: false },
   { id: 3, chapter: 1, options: ['a', 'b'], answer: 1, critical: false },
 ];
-const MODULE = { id: 'm', rules: [CURRENT, NEXT], chapters: [{ id: 1, name: 'Một', short: '1' }], questions: QUESTIONS };
+const MODULE = { id: 'm', rules: [CURRENT, NEXT], chapters: [{ id: 1, name: 'Một', short: '1' }], questions: QUESTIONS, courses: [] };
 
 function setup(entries) {
   const clock = { t: NOW };
@@ -259,7 +259,20 @@ test('the study position is remembered per page, the first question is not kept,
   assert.equal(progress.studyAt(MODULE, '1/g'), null);
 });
 
-const SIM_MODULE = { ...MODULE, simulator: {}, course: { exercises: [{ no: 1 }, { no: 2 }] }, day: {} };
+const SIM_MODULE = { ...MODULE, simulator: {}, courses: [{ id: 'mau', exercises: [{ no: 1 }, { no: 2 }] }], day: {} };
+
+test('Sân: the chosen course is remembered per module, an unknown one falls back to the default, and unseen follows it', () => {
+  const { progress, backend } = setup();
+  const module = { ...SIM_MODULE, courses: [...SIM_MODULE.courses, { id: 'mien-dong', exercises: [{ no: 1 }, { no: 2 }, { no: 3 }] }] };
+  assert.equal(progress.course(module).id, 'mau');
+  progress.pickCourse(module, 'mien-dong');
+  assert.equal(stored(backend, 'course'), 'mien-dong');
+  assert.deepEqual([progress.course(module).id, progress.unseen(module)], ['mien-dong', [1, 2, 3]]);
+  progress.pickCourse(module, 'gone');
+  assert.equal(progress.course(module).id, 'mau');
+  assert.equal(progress.course(MODULE), null);
+  assert.deepEqual(progress.unseen(MODULE), []);
+});
 
 test('the last rehearsal counts only under the rule set it was taken under, on the sa hình page and in Nên làm tiếp', () => {
   const { progress, clock } = setup();

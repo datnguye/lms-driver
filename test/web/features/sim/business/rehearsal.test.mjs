@@ -14,14 +14,14 @@ test('limitText and fillRule', () => {
 });
 
 test('a lesson keeps the manual steps for manual and the automatic texts for automatic, with the exercise tolerance', () => {
-  const manual = lesson(FX.course, FX12, 1, 'manual');
+  const manual = lesson(FX.courses[0], FX12, 1, 'manual');
   assert.deepEqual(manual.steps.map((s) => s.text), ['Thắt dây', 'Vào số 1', 'Đạp côn', 'Qua vạch 5 m']);
   assert.equal(manual.steps[1].say, 'start');
   assert.equal(manual.goal, 'Bài 1, dừng dưới 50 cm');
   assert.deepEqual(manual.traps, [['Sai', 'Tránh']]);
-  assert.deepEqual(lesson(FX.course, FX12, 1, 'automatic').steps.map((s) => s.text), ['Thắt dây', 'Cần số D', 'Qua vạch 5 m']);
-  assert.equal(lesson(FX.course, FX108, 5, 'manual').steps[0].text, 'Đèn đỏ: dừng dưới 100 cm');
-  assert.equal(lesson(FX.course, FX12, 5, 'manual').steps[0].text, 'Đèn đỏ: dừng dưới 50 cm');
+  assert.deepEqual(lesson(FX.courses[0], FX12, 1, 'automatic').steps.map((s) => s.text), ['Thắt dây', 'Cần số D', 'Qua vạch 5 m']);
+  assert.equal(lesson(FX.courses[0], FX108, 5, 'manual').steps[0].text, 'Đèn đỏ: dừng dưới 100 cm');
+  assert.equal(lesson(FX.courses[0], FX12, 5, 'manual').steps[0].text, 'Đèn đỏ: dừng dưới 50 cm');
 });
 
 test('a step tied to a rule set shows only under it, so a later rule\'s step is never a step of the current one', () => {
@@ -47,13 +47,13 @@ test('a fault is found in the exercise first, then in the general and extra faul
 });
 
 test('rehearsal questions filter by exercise and gearbox, resolve faults and fill the rule numbers', () => {
-  assert.equal(rehearsalQuestions(FX.course, FX12, 0, 'manual').length, 12);
-  assert.equal(rehearsalQuestions(FX.course, FX12, 0, 'automatic').length, 11);
-  const [first] = rehearsalQuestions(FX.course, FX12, 1, 'automatic');
+  assert.equal(rehearsalQuestions(FX.courses[0], FX12, 0, 'manual').length, 12);
+  assert.equal(rehearsalQuestions(FX.courses[0], FX12, 0, 'automatic').length, 11);
+  const [first] = rehearsalQuestions(FX.courses[0], FX12, 1, 'automatic');
   assert.equal(first.options[0].text, 'Nhả phanh');
   assert.equal(first.why, 'Vì số tự động');
   assert.equal(first.options[1].fault.points, null);
-  const [manual] = rehearsalQuestions(FX.course, FX12, 1, 'manual');
+  const [manual] = rehearsalQuestions(FX.courses[0], FX12, 1, 'manual');
   assert.equal(manual.options[0].text, 'Nhả côn');
   assert.equal(manual.why, 'Vì {speed}'.replace('{speed}', '24'));
   assert.equal(manual.options[0].fault, null);
@@ -76,7 +76,7 @@ test('a new attempt changes the order of every question', () => {
 });
 
 test('a rehearsal scores picks: a right one costs nothing, a wrong one its points, a đình chỉ one stops it but it goes on', () => {
-  const questions = rehearsalQuestions(FX.course, FX12, 1, 'manual');
+  const questions = rehearsalQuestions(FX.courses[0], FX12, 1, 'manual');
   let state = startRehearsal(FX12, 1, 1, () => 0.5);
   assert.deepEqual(state, { no: 1, draws: [3], i: 0, score: 100, picked: null, log: [], stopped: null, done: false });
   assert.equal(nextQuestion(state, 1), state);
@@ -109,11 +109,11 @@ const SIM = realSimModule();
 for (const rule of SIM?.simulator.rules ?? []) {
   for (const gearbox of ['manual', 'automatic']) {
     test(`real data, ${rule.id}, ${gearbox}: 11 lessons and every exercise has a question with one right option`, () => {
-      for (const e of SIM.course.exercises) {
-        const card = lesson(SIM.course, rule, e.no, gearbox);
+      for (const e of SIM.courses[0].exercises) {
+        const card = lesson(SIM.courses[0], rule, e.no, gearbox);
         assert.ok(card.steps.length && [card.goal, ...card.steps.map((s) => s.text), ...card.look].every((t) => t && !t.includes('{')), `bài ${e.no}`);
       }
-      const questions = rehearsalQuestions(SIM.course, rule, 0, gearbox);
+      const questions = rehearsalQuestions(SIM.courses[0], rule, 0, gearbox);
       for (const q of questions) {
         assert.equal(q.options.filter((o) => !o.fault).length, 1, q.scene);
         assert.ok(q.options.every((o) => o.fault !== undefined), q.scene);

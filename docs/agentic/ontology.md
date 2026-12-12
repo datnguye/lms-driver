@@ -121,7 +121,10 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Côn | `clutch` (0–1) | Bàn đạp côn số sàn có độ sâu; **Nửa côn** là vùng xe bắt đầu bò. |
 | Nửa côn | `clutch` ≈ 0,2–0,75 | Vùng côn bắt dần, nhả qua đó từ từ thì xe bò không chết máy. |
 | Bó vỉa | (ngay ngoài vạch giới hạn của `Course.route` và quanh `Exercise.bays`, `Exercise.pockets`) | Mép đường cao sơn đỏ trắng; bánh xe vượt qua là *Lên vỉa hè* (đình chỉ). |
-| Sân sát hạch | `course.json`, `Course`, `features/sim/business/course.js` | Hình học của sân (mét): làn, bó vỉa, vùng và vạch của từng bài, vị trí tình huống nguy hiểm, xe sát hạch. |
+| Sân sát hạch | `course.json`, `Course`, `Module.courses[]`, `features/sim/business/course.js` | Hình học của sân (mét): làn, bó vỉa, vùng và vạch của từng bài, vị trí tình huống nguy hiểm, xe sát hạch. |
+| Sân (chọn sân) | `simulator.courses` (`{ id, file }`), `progress.course()`, `progress.pickCourse()`, `lms:<id>:course`, `name="course"` | Một sân sát hạch của module, chọn ở nhóm **Sân** trên trang Sa hình khi module có từ hai sân; **sân đang chọn** là sân của mọi trang sa hình, nhớ theo module. |
+| Sân mặc định | `simulator.courses[0]` | Sân đầu của `courses`: sân khi chưa chọn hay sân đã chọn không còn, và sân của trang cho Google. |
+| Sân miền Đông | `mien-dong` (`b/mien-dong.json`) | Sân hạng B phỏng theo Trung tâm sát hạch lái xe miền Đông (TP.HCM): thứ tự bài theo video hướng dẫn, vị trí và kích thước là phỏng đoán. |
 | Chuồng, Chuồng thi | `Exercise.bays`, `Exercise.examBay` | Một ô đỗ của bài ghép xe; chuồng thi là ô có cảm biến được chấm. |
 | Nơi đỗ | `Exercise.bays` | Các chuồng của bài 7, 8, bên phải làn theo chiều xe chạy; chuồng thi là `examBay`. |
 | Khu ghép xe | `Exercise.zone` | Vùng của bài ghép xe (khu ghép dọc cùng các chuồng của nó, hay cả hốc ghép ngang) để xét *cả thân xe trong khu ghép*. |

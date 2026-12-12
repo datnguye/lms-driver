@@ -94,3 +94,22 @@ test('sim gives lessons, rehearsal questions and poses for the chosen gearbox an
   assert.deepEqual(voice[0], { id: 'welcome', text: voice[0].text, url: 'd/fx/voice/welcome.mp3' });
   assert.equal(voice.length, 18);
 });
+
+test('sim reads the chosen course: its lessons, rehearsal questions and course, the default until one is picked', () => {
+  const s = services({});
+  const other = structuredClone(SIM.courses[0]);
+  Object.assign(other, { id: 'mien-dong', name: 'Sân miền Đông' });
+  other.exercises[0].lesson.steps[0].text = 'Chào thầy';
+  other.rehearsal = other.rehearsal.filter((q) => q.no !== 6);
+  other.path.segments.pop();
+  const module = { ...SIM, courses: [SIM.courses[0], other] };
+  assert.equal(s.sim.course(module).id, 'mau');
+  const before = s.sim.at(module, 'end');
+  s.progress.pickCourse(module, 'mien-dong');
+  assert.equal(s.sim.course(module).name, 'Sân miền Đông');
+  assert.equal(s.sim.lesson(module, 1).steps[0].text, 'Chào thầy');
+  assert.equal(s.sim.rehearsal(module, 0).length, s.sim.rehearsal(SIM, 0).length - SIM.courses[0].rehearsal.filter((q) => q.no === 6).length);
+  assert.ok(s.sim.at(module, 'end') < before, 'the sample path is kept per module and course');
+  s.progress.pickCourse(module, 'mau');
+  assert.equal(s.sim.at(module, 'end'), before);
+});

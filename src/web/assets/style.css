@@ -270,14 +270,14 @@ dialog.consent p { margin: 0 0 12px; }
 .intro li, .guide li { margin: 6px 0; }
 .guide p { margin: 0; }
 :root, [data-theme="dark"] { --grass: #23301f; --tree: #2e4428; --building: #3b3430; --asphalt: #4a4542; --paint: #f4efe6; --slope: #6d625a; --rail: #c9c2b8; --rail-bed: #6b5a48; --sign: #3d7bd9; --hazard: #f0b43c; --car: #c8433a; --glass: #2a2f38; --tyre: #111; --light-red: #ff4b3e; }
-[data-theme="light"] { --grass: #b9cda6; --tree: #8fae78; --building: #d8ccbb; --asphalt: #5a5552; --paint: #ffffff; --slope: #7b706a; --rail: #e6e1d9; --rail-bed: #8a735c; --sign: #2f6ec4; --hazard: #e09b12; --car: #b3352c; --glass: #2a2f38; --tyre: #111; --light-red: #e0281c; }
+[data-theme="light"] { --grass: #b9cda6; --tree: #8fae78; --building: #d8ccbb; --asphalt: #5a5552; --paint: #ffffff; --slope: #7b706a; --rail: #2b2521; --rail-bed: #8a735c; --sign: #2f6ec4; --hazard: #e09b12; --car: #b3352c; --glass: #2a2f38; --tyre: #111; --light-red: #e0281c; }
 .notice .icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
 .course { display: block; width: 100%; height: auto; border-radius: 10px; background: var(--grass); }
 .gearbox { border: 0; padding: 0; margin: 12px 0 0; display: flex; gap: 8px; flex-wrap: wrap; }
 .gearbox legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
 .chip-radio { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 44px; font-weight: 600; }
 .chip-radio:has(input:checked) { border-color: var(--accent); background: var(--sel); }
-.chip-radio input { accent-color: var(--accent-fill); width: 18px; height: 18px; margin: 0; }
+.chip-radio input { accent-color: var(--accent-fill); width: 18px; height: 18px; margin: 0; flex-shrink: 0; }
 .tag.beta { border-color: var(--hazard); color: var(--hazard); vertical-align: middle; font-size: .72rem; }
 h1 .tag.beta { font-size: .8rem; }
 [data-theme="light"] .tag.beta { color: #8a4f00; border-color: #8a4f00; }

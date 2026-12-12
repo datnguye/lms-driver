@@ -1052,6 +1052,60 @@ const COURSE_B = JSON.parse(fs.readFileSync(path.join(DATA, 'b/course.json'), 'u
 const right = (q) => q.options.findIndex((o) => o.fault === null);
 const wrong = (q) => q.options.findIndex((o) => o.fault !== null);
 
+const PAINT = 'path[stroke="var(--paint)"][stroke-width="0.2"], path[stroke="#f0c419"][stroke-width="0.3"], path[stroke="#f0c419"][stroke-width=".12"], rect[fill="var(--paint)"], rect[fill="var(--rail-bed)"], circle.light, rect[stroke="#c8302a"], rect[stroke="var(--hazard)"], path[fill="var(--hazard)"]';
+const KERB_ZONE = 50;
+
+/** Exercise numbers whose centre is on the road, whose disc reaches a road edge line, or that sit on a line, crosswalk, rail deck, light, bay, pocket or hazard diamond of the map (the paint each exercise teaches); the backing-up zone of bài 7 is road, so only its centre test applies. */
+const pinsOnPaint = (page) => page.$$eval('a.ex-pin', (pins, [paint, zone]) => {
+  const svg = document.querySelector('.course-wrap svg.course');
+  const marks = [...svg.querySelectorAll(paint)].filter((el) => el.getAttribute('stroke') !== '#c8302a' || el.getBBox().width * el.getBBox().height < zone).map((el) => el.getBoundingClientRect());
+  const roads = [...svg.querySelectorAll('[fill="var(--asphalt)"]')];
+  const edges = [...svg.querySelectorAll('path[fill="var(--paint)"][stroke="var(--paint)"]')];
+  const toSvg = (x, y) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse());
+  return pins.filter((pin) => {
+    const r = pin.getBoundingClientRect();
+    const [cx, cy, radius] = [r.x + r.width / 2, r.y + r.height / 2, r.width / 2];
+    const rim = Array.from({ length: 24 }, (_, i) => toSvg(cx + radius * Math.cos((i * Math.PI) / 12), cy + radius * Math.sin((i * Math.PI) / 12)));
+    return roads.some((el) => el.isPointInFill(toSvg(cx, cy)))
+      || rim.some((p) => edges.some((el) => el.isPointInFill(p) || el.isPointInStroke(p)))
+      || marks.some((m) => Math.hypot(Math.max(m.left - cx, 0, cx - m.right), Math.max(m.top - cy, 0, cy - m.bottom)) < radius);
+  }).map((pin) => pin.textContent);
+}, [PAINT, KERB_ZONE]);
+
+/** Every question of the rehearsal shows the car inside its figure, answered with the first option until the verdict. */
+async function carInEveryFigure(page) {
+  const missing = [];
+  for (let i = 1; !(await page.locator('#h-rr').count()); i += 1) {
+    const inside = await page.$eval('.reh-fig svg', (svg) => {
+      const car = svg.querySelector('.car');
+      if (!car) return false;
+      const [box, frame] = [car.getBoundingClientRect(), svg.getBoundingClientRect()];
+      return box.left >= frame.left && box.right <= frame.right && box.top >= frame.top && box.bottom <= frame.bottom;
+    });
+    if (!inside) missing.push(i);
+    await page.click('[data-pick="0"]');
+    await page.click('#reh-next');
+  }
+  return missing;
+}
+
+/** Checked at 390 px and again at 320 px, the narrowest phone, then back at 390. */
+async function assertPinsReadable(page) {
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await pinsReadableNow(page, width);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+}
+
+async function pinsReadableNow(page, width) {
+  const [pin, slope] = await Promise.all([page.locator('a.ex-pin', { hasText: /^3$/ }).boundingBox(), page.locator('svg.course text.c-label', { hasText: 'Dốc' }).boundingBox()]);
+  assert.ok(slope.x >= pin.x + pin.width || slope.y + slope.height <= pin.y, `number 3 leaves Dốc 10% readable at ${width} px`);
+  const pins = await page.$$eval('a.ex-pin', (all) => all.map((a) => { const r = a.getBoundingClientRect(); return [a.textContent, r.x, r.y, r.width]; }));
+  const touching = pins.flatMap(([a, ax, ay, size], i) => pins.slice(i + 1).filter(([, bx, by]) => Math.hypot(ax - bx, ay - by) < size).map(([b]) => `${a}-${b}`));
+  assert.deepEqual(touching, [], `no exercise number covers another at ${width} px`);
+}
+
 async function openSim(page) {
   await page.click('a.card-link[href="#/m/b"]');
   await page.click('a.path-card[href$="/sim"]');
@@ -1083,8 +1137,7 @@ test('Sa hình: the gearbox, two steps, eleven exercises with the map, the exami
   assert.equal(await page.locator('.beta-note').count(), 0);
   assert.ok(await page.isVisible('svg.course[role="img"]'));
   assert.equal(await page.locator('a.ex-pin').count(), 11);
-  const [pin, slope] = await Promise.all([page.locator('a.ex-pin', { hasText: /^3$/ }).boundingBox(), page.locator('svg.course text.c-label', { hasText: 'Dốc' }).boundingBox()]);
-  assert.ok(slope.x >= pin.x + pin.width || slope.y + slope.height <= pin.y, 'number 3 leaves Dốc 10% readable');
+  await assertPinsReadable(page);
   assert.equal(await page.locator('.ex-links > li').count(), 11);
   assert.match(await page.textContent('main'), /Từ 01\/03\/2027 sa hình đổi: thêm 3 lỗi chung, ngã tư dừng cách vạch tới 1000 mm/);
   await page.click('.general summary');
@@ -1093,7 +1146,7 @@ test('Sa hình: the gearbox, two steps, eleven exercises with the map, the exami
   assert.equal(await page.locator('.voice-list [data-play]').count(), VOICE_COUNT);
   assert.equal(await page.locator('.voice-list li:not(:has(button.play[aria-label^="Nghe: "]))').count(), 0);
   assert.match(await page.textContent('.voice-card'), /Piper .*CC BY 4\.0/);
-  assert.equal(await page.locator('#main input:not([name="gearbox"])').count(), 0, 'nothing on the page drives the car');
+  assert.equal(await page.locator('#main input:not([name="gearbox"]):not([name="course"])').count(), 0, 'nothing on the page drives the car');
   await page.click('[data-play="start"]');
   assert.match(await page.textContent('#live'), /Bắt đầu: Bắt đầu thi\./);
   await page.click('[data-play="tut"]');
@@ -1148,6 +1201,99 @@ test('the gearbox is remembered per module and changes the steps; automatic does
   assert.match(await page.textContent('#h-faults ~ p'), /QCVN 15:2026 2\.1\.15\.11/);
   assert.equal(await page.locator('#h-traps').count(), 0);
   assert.ok(!/côn/.test(await page.textContent('.step-list')));
+  assert.deepEqual(page.errors, []);
+});
+
+test('Sân: another course keeps the gearbox, redraws the map and its note, is named on the lesson, and is remembered', { skip: MODULE_B.simulator.courses.length < 2 }, async () => {
+  const { courses } = MODULE_B.simulator;
+  const [first, second] = courses.map((c) => JSON.parse(fs.readFileSync(path.join(DATA, 'b', c.file), 'utf8')));
+  const page = await freshPage({ viewport: { width: 390, height: 844 } });
+  const consoleErrors = [];
+  page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+  await openSim(page);
+  assert.equal((await page.textContent('.course-pick legend')).trim(), 'Sân');
+  await page.check('input[name="gearbox"][value="automatic"]');
+  await page.click('a.path-card[href$="/sim/rehearse"]');
+  await page.waitForSelector('#reh-h');
+  assert.equal(await page.textContent('.reh-course'), first.name);
+  await page.click('[data-pick="0"]');
+  await page.click('#reh-next');
+  assert.match(await page.textContent('.reh-bar'), /Câu 2\//);
+  await page.click('.crumbs a[href="#/m/b/sim"]');
+  await page.waitForSelector('#h-course');
+  assert.deepEqual(await page.$$eval('.course-pick label', (all) => all.map((l) => l.textContent.trim())), [first.name, second.name]);
+  assert.ok(await page.isChecked(`input[name="course"][value="${courses[0].id}"]`));
+  assert.ok((await page.textContent('.course-note')).startsWith(first.note));
+  await page.check(`input[name="course"][value="${courses[1].id}"]`);
+  await page.waitForSelector(`input[name="course"][value="${courses[1].id}"]:checked`);
+  assert.equal(await page.evaluate(() => document.activeElement.value), courses[1].id);
+  assert.ok((await page.textContent('#live')).includes(`Đã chọn ${second.name}. Lần diễn tập đang làm đã bắt đầu lại.`));
+  assert.equal(await page.textContent('.course-now + .course-reset'), 'Lần diễn tập đang làm đã bắt đầu lại.');
+  assert.ok(await page.isChecked('input[name="gearbox"][value="automatic"]'));
+  assert.ok((await page.textContent('.course-note')).startsWith(second.note));
+  assert.equal(await page.textContent('.course-now'), `Sơ đồ, thẻ bài và diễn tập theo ${second.name}.`);
+  assert.match(await page.textContent('.course-note + .course-note'), /^Bấm số trên sơ đồ để mở bài\.\s+có thể có tình huống nguy hiểm$/);
+  await page.check(`input[name="course"][value="${courses[0].id}"]`);
+  await page.waitForSelector(`input[name="course"][value="${courses[0].id}"]:checked`);
+  assert.equal(await page.textContent('#live'), `Đã chọn ${first.name}.`, 'switching back finds no rehearsal to restart');
+  await page.click('a.path-card[href$="/sim/rehearse"]');
+  await page.waitForSelector('#reh-h');
+  assert.match(await page.textContent('.reh-bar'), /Câu 1\//, 'switching back does not resume the old rehearsal');
+  await page.click('.crumbs a[href="#/m/b/sim"]');
+  await page.waitForSelector('#h-course');
+  await page.click('a.ex-pin[href$="/sim/1"]');
+  await page.waitForSelector('#h-steps');
+  await page.click('#step-next');
+  assert.match(await page.textContent('.step-now'), /^Bước 2\//);
+  await page.click('.crumbs a[href="#/m/b/sim"]');
+  await page.waitForSelector('#h-course');
+  await page.check(`input[name="course"][value="${courses[1].id}"]`);
+  await page.waitForSelector(`input[name="course"][value="${courses[1].id}"]:checked`);
+  await page.click('a.ex-pin[href$="/sim/1"]');
+  await page.waitForSelector('#h-steps');
+  assert.match(await page.textContent('.step-now'), /^Bước 1\//, 'another course opens a lesson at its first step');
+  await page.click('.crumbs a[href="#/m/b/sim"]');
+  await page.waitForSelector('#h-course');
+  assert.equal(await page.getAttribute('.course-wrap svg.course', 'aria-label'), `Sơ đồ sân sát hạch: ${second.name}`);
+  await assertPinsReadable(page);
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.deepEqual(await pinsOnPaint(page), [], `no exercise number hides the paint of the course at ${width} px`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click('a.path-card[href$="/sim/rehearse"]');
+  await page.waitForSelector('#reh-h');
+  assert.match(await page.textContent('.reh-bar'), /Câu 1\//, 'another course starts the rehearsal again');
+  assert.equal(await page.textContent('.reh-course'), second.name);
+  assert.deepEqual(await carInEveryFigure(page), [], 'every rehearsal figure of the second course shows the car');
+  await page.click('.crumbs a[href="#/m/b/sim"]');
+  await page.waitForSelector('#h-course');
+  await page.check('input[name="gearbox"][value="manual"]');
+  await page.click('a.path-card[href$="/sim/rehearse"]');
+  await page.waitForSelector('#reh-h');
+  assert.deepEqual(await carInEveryFigure(page), [], 'every manual rehearsal figure of the second course shows the car');
+  await page.click('.crumbs a[href="#/m/b/sim"]');
+  await page.waitForSelector('#h-course');
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  assert.ok(scrollWidth <= 390, `page ${scrollWidth}px wide`);
+  await page.setViewportSize({ width: 320, height: 700 });
+  assert.deepEqual(await page.$$eval('.page-head .seg', (groups) => groups.filter((g) => g.querySelector('legend').getBoundingClientRect().bottom > g.querySelector('.chip-radio').getBoundingClientRect().top).map((g) => g.querySelector('legend').textContent)), [], 'at 320 px each group label sits above its chips');
+  assert.deepEqual(await page.$$eval('.page-head .seg input[type=radio]', (all) => [...new Set(all.map((i) => { const r = i.getBoundingClientRect(); return `${r.width}x${r.height}`; }))]), ['18x18'], 'at 320 px no chip squashes its radio circle');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await page.waitForSelector('#h-course');
+  assert.ok(await page.isChecked(`input[name="course"][value="${courses[1].id}"]`));
+  assert.equal(await page.evaluate(() => localStorage.getItem('lms:b:course')), JSON.stringify(courses[1].id));
+  await page.click('a.ex-pin[href$="/sim/1"]');
+  await page.waitForSelector('#h-steps');
+  assert.ok((await page.textContent('.facts-row')).includes(second.name));
+  assert.ok((await page.textContent('#h-look ~ p')).includes(`trên ${second.name[0].toLowerCase()}${second.name.slice(1)}.`));
+  await page.goto(`${URL}#/m/b/sim/3`);
+  await page.waitForSelector('#step-fig svg.course');
+  await page.goto(`${URL}#/m/a1/sim`);
+  await page.waitForSelector('.page-head');
+  assert.equal(await page.locator('.course-pick').count(), 0, 'a module with one course has no Sân group');
+  assert.deepEqual(consoleErrors, []);
   assert.deepEqual(page.errors, []);
 });
 

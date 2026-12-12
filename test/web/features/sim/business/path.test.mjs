@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildPath, pathIndex, poseAt } from '../../../../../src/web/features/sim/business/path.js';
+import { wrapAngle } from '../../../../../src/web/features/sim/business/course.js';
 import { lesson } from '../../../../../src/web/features/sim/business/rehearsal.js';
 import { corners, createRoad, crossedLine, inRect, tubeGap, wheelGaps } from '../../../../car-geometry.mjs';
 import { fixtureSimModule, realSimModule } from '../../../../helpers.mjs';
 
 const SIM = realSimModule();
-const sim = { skip: !SIM };
 const [TT12] = SIM?.simulator.rules ?? [];
 const FX = fixtureSimModule();
 
 test('fixture: positions resolve to a point, a segment fraction less some poses, or the end', () => {
-  const path = buildPath(FX.course);
+  const path = buildPath(FX.courses[0]);
   const near = pathIndex(path, [33, 118]);
   assert.ok(Math.abs(path.poses[near].x - 33) < 0.2);
   assert.equal(pathIndex(path, { segment: 1 }), path.marks[1]);
@@ -53,64 +53,90 @@ test('two d segments that do not join keep their own heading where they meet', (
   assert.deepEqual([path.poses[10].h, path.poses[11].h, path.poses[11].x, path.poses[11].y], [0, Math.PI / 2, 5, 5]);
 });
 
-const path = SIM ? buildPath(SIM.course) : null;
-const exercise = (no) => SIM.course.exercises.find((e) => e.no === no);
-const steps = (no, gearbox = 'manual') => lesson(SIM.course, TT12, no, gearbox).steps.map((s) => ({ ...s, pose: poseAt(path, pathIndex(path, s.at)) }));
+/** The checks every real car course passes, so the car on Thẻ bài never drives over a kerb on any of them. */
+function courseTests(course) {
+  const path = buildPath(course);
+  const exercise = (no) => course.exercises.find((e) => e.no === no);
+  const steps = (no, gearbox = 'manual') => lesson(course, TT12, no, gearbox).steps.map((s) => ({ ...s, pose: poseAt(path, pathIndex(path, s.at)) }));
 
-test('the sample path takes the front axle over every exercise start line in the course order', sim, () => {
-  const crossed = [];
-  path.poses.slice(1).forEach((pose, i) => {
-    const [a, b] = [corners(SIM.course.car, path.poses[i]).axle, corners(SIM.course.car, pose).axle];
-    for (const e of SIM.course.exercises) if (e.lines.start && crossedLine(a, b, e.lines.start) && crossed.at(-1) !== e.no) crossed.push(e.no);
+  test(`${course.id}: the sample path takes the front axle over every exercise start line in the course order`, () => {
+    const crossed = [];
+    path.poses.slice(1).forEach((pose, i) => {
+      const [a, b] = [corners(course.car, path.poses[i]).axle, corners(course.car, pose).axle];
+      for (const e of course.exercises) if (e.lines.start && crossedLine(a, b, e.lines.start) && crossed.at(-1) !== e.no) crossed.push(e.no);
+    });
+    assert.deepEqual(crossed, course.order.filter((no) => exercise(no).lines.start));
   });
-  assert.deepEqual(crossed, SIM.course.order.filter((no) => exercise(no).lines.start));
-});
 
-test('every wheel stays off the limit lines and the air tubes along the whole path', sim, () => {
-  const road = createRoad(SIM.course);
-  for (const pose of path.poses) {
-    const gaps = wheelGaps(SIM.course, road, pose);
-    for (const side of ['left', 'right']) assert.ok(gaps[side] === null || gaps[side] > 0, `${side} ${gaps[side]} at ${pose.x}, ${pose.y}`);
-    assert.ok(tubeGap(SIM.course, pose) > 0, `tube at ${pose.x}, ${pose.y}`);
-  }
-});
-
-for (const no of Array.from({ length: 11 }, (_, i) => i + 1)) {
-  test(`exercise ${no}: every lesson step sits on the path within the view, and so does every mark`, sim, () => {
-    const [x, y, w, h] = exercise(no).view;
-    const inView = ([px, py]) => px >= x && px <= x + w && py >= y && py <= y + h;
-    for (const gearbox of ['manual', 'automatic']) {
-      for (const step of steps(no, gearbox)) {
-        assert.ok(inView([step.pose.x, step.pose.y]), `${step.text} at ${step.pose.x}, ${step.pose.y}`);
-        if (Array.isArray(step.at)) assert.ok(Math.hypot(step.pose.x - step.at[0], step.pose.y - step.at[1]) < 1, `${step.text} off the path`);
-        if (step.mark) assert.ok(inView(step.mark), `mark of ${step.text}`);
-      }
+  test(`${course.id}: every wheel stays off the limit lines and the air tubes along the whole path`, () => {
+    const road = createRoad(course);
+    for (const pose of path.poses) {
+      const gaps = wheelGaps(course, road, pose);
+      for (const side of ['left', 'right']) assert.ok(gaps[side] === null || gaps[side] > 0, `${side} ${gaps[side]} at ${pose.x}, ${pose.y}`);
+      assert.ok(tubeGap(course, pose) > 0, `tube at ${pose.x}, ${pose.y}`);
     }
   });
+
+  test(`${course.id}: the rehearsal questions follow the sample path, in exam order`, () => {
+    const at = course.rehearsal.map((q) => pathIndex(path, q.at));
+    at.slice(1).forEach((index, i) => assert.ok(index >= at[i], `question ${i + 1} (bài ${course.rehearsal[i + 1].no}) sits before question ${i} on the path`));
+  });
+
+  for (const no of Array.from({ length: 11 }, (_, i) => i + 1)) {
+    test(`${course.id}: exercise ${no}: every lesson step sits on the path within the view, and so does every mark`, () => {
+      const [x, y, w, h] = exercise(no).view;
+      const inView = ([px, py]) => px >= x && px <= x + w && py >= y && py <= y + h;
+      for (const gearbox of ['manual', 'automatic']) {
+        for (const step of steps(no, gearbox)) {
+          assert.ok(inView([step.pose.x, step.pose.y]), `${step.text} at ${step.pose.x}, ${step.pose.y}`);
+          if (Array.isArray(step.at)) assert.ok(Math.hypot(step.pose.x - step.at[0], step.pose.y - step.at[1]) < 1, `${step.text} off the path`);
+          if (step.mark) assert.ok(inView(step.mark), `mark of ${step.text}`);
+        }
+      }
+    });
+  }
+
+  for (const no of [2, 3, 5, 9]) {
+    test(`${course.id}: exercise ${no}: a lesson step stops the nose under 50 cm before the stop line`, () => {
+      const line = exercise(no).lines.stop[0];
+      const [x1, y1, x2, y2] = line;
+      const gap = ({ pose }) => {
+        const front = corners(course.car, pose).front;
+        return ((x1 + x2) / 2 - front[0]) * Math.cos(pose.h) + ((y1 + y2) / 2 - front[1]) * Math.sin(pose.h) - 0.1;
+      };
+      assert.ok(steps(no).some((s) => gap(s) > 0 && gap(s) <= TT12.stopTolerance.default / 1000), steps(no).map(gap).join(', '));
+    });
+  }
+
+  for (const no of [7, 8]) {
+    test(`${course.id}: exercise ${no}: a lesson step parks wholly inside the exam bay, parallel, rear axle past the yellow line`, () => {
+      const e = exercise(no);
+      const bay = e.bays[e.examBay];
+      const [px1, py1, px2, py2] = e.lines.park[e.examBay];
+      const parked = steps(no).map((s) => s.pose).find((pose) => corners(course.car, pose).box.every((p) => inRect(p, bay)));
+      assert.ok(parked, 'never inside the exam bay');
+      const long = bay[2] - bay[0] > bay[3] - bay[1] ? 0 : Math.PI / 2;
+      assert.ok(Math.abs(Math.sin(parked.h - long)) < Math.sin((4 * Math.PI) / 180));
+      const side = ([px, py]) => Math.sign((px2 - px1) * (py - py1) - (py2 - py1) * (px - px1));
+      assert.equal(side(corners(course.car, parked).rearAxle), -side([(bay[0] + bay[2]) / 2, (bay[1] + bay[3]) / 2]));
+    });
+  }
 }
 
-for (const no of [2, 3, 5, 9]) {
-  test(`exercise ${no}: a lesson step stops the nose under 50 cm before the stop line`, sim, () => {
-    const line = exercise(no).lines.stop[0];
-    const [x1, y1, x2, y2] = line;
-    const gap = ({ pose }) => {
-      const front = corners(SIM.course.car, pose).front;
-      return ((x1 + x2) / 2 - front[0]) * Math.cos(pose.h) + ((y1 + y2) / 2 - front[1]) * Math.sin(pose.h) - 0.1;
-    };
-    assert.ok(steps(no).some((s) => gap(s) > 0 && gap(s) <= TT12.stopTolerance.default / 1000), steps(no).map(gap).join(', '));
-  });
-}
+for (const course of SIM?.courses ?? []) courseTests(course);
 
-for (const no of [7, 8]) {
-  test(`exercise ${no}: a lesson step parks wholly inside the exam bay, parallel, rear axle past the yellow line`, sim, () => {
-    const e = exercise(no);
-    const bay = e.bays[e.examBay];
-    const [px1, py1, px2, py2] = e.lines.park[e.examBay];
-    const parked = steps(no).map((s) => s.pose).find((pose) => corners(SIM.course.car, pose).box.every((p) => inRect(p, bay)));
-    assert.ok(parked, 'never inside the exam bay');
-    const long = bay[2] - bay[0] > bay[3] - bay[1] ? 0 : Math.PI / 2;
-    assert.ok(Math.abs(Math.sin(parked.h - long)) < Math.sin((4 * Math.PI) / 180));
-    const side = ([px, py]) => Math.sign((px2 - px1) * (py - py1) - (py2 - py1) * (px - px1));
-    assert.equal(side(corners(SIM.course.car, parked).rearAxle), -side([(bay[0] + bay[2]) / 2, (bay[1] + bay[3]) / 2]));
-  });
-}
+test('Sân miền Đông: the sample path crosses the signalled crossroads four times, north, west, left and right, with the hazards after the first pass and between bài 9 and bài 10, as the video shows', { skip: !SIM?.courses.some((c) => c.id === 'mien-dong') }, () => {
+  const course = SIM.courses.find((c) => c.id === 'mien-dong');
+  const inBox = (pose) => inRect([pose.x, pose.y], course.exercises.find((e) => e.no === 5).box);
+  const path = buildPath(course);
+  const { poses } = path;
+  const entries = poses.flatMap((pose, i) => (inBox(pose) && !(i && inBox(poses[i - 1])) ? [i] : []));
+  const exits = poses.flatMap((pose, i) => (inBox(pose) && !inBox(poses[i + 1] ?? {}) ? [i] : []));
+  const degrees = (h) => Math.round((wrapAngle(h) * 180) / Math.PI);
+  const APPROACH = 25;
+  assert.deepEqual(entries.map((from, k) => [degrees(poses[from - APPROACH].h), degrees(poses[exits[k] + APPROACH].h - poses[from - APPROACH].h)]), [[-90, 0], [180, 0], [90, -90], [0, 90]]);
+  const [first, second] = course.hazards.map((h) => pathIndex(path, h.at));
+  const start = (no) => pathIndex(path, course.exercises.find((e) => e.no === no).lesson.steps[0].at);
+  assert.ok(first > exits[0] && first < start(6) && first < entries[1], `hazard 1 at ${first} comes right after the first pass, before bài 6`);
+  assert.ok(second > start(9) && second < start(10), `hazard 2 at ${second} sits between bài 9 and bài 10`);
+});

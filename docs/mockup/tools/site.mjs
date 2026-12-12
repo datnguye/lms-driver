@@ -16,7 +16,7 @@ const { site } = config;
 const read = (...parts) => JSON.parse(fs.readFileSync(path.join(DATA, ...parts), 'utf8'));
 const entries = read('index.json').map((id) => {
   const module = read(id, 'module.json');
-  return { id, module, questions: read(module.bank ?? id, 'questions.json'), course: module.simulator ? read(id, module.simulator.course) : null };
+  return { id, module, questions: read(module.bank ?? id, 'questions.json'), courses: module.simulator ? (module.simulator.courses ?? []).map((c) => read(id, c.file)) : [] };
 });
 const catalog = buildCatalog({ classes: read('classes.json'), entries });
 if (catalog.refused.length) throw new Error(`lms-data refused: ${JSON.stringify(catalog.refused)}`);

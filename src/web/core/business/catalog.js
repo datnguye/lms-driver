@@ -1,6 +1,7 @@
 /** Check one module's data against the spec; every problem is a Vietnamese sentence for the page, an empty list means well-formed. */
 import { NO_CLASSES, classProblems, isText } from './classes.js';
 import { isAbsolutePath, samplePath } from '../../features/sim/business/course.js';
+import { buildPath, pathIndex } from '../../features/sim/business/path.js';
 import { stepPool } from './exam.js';
 import { roadProblems } from '../../features/game/business/road-test.js';
 
@@ -220,7 +221,18 @@ function isPosition(at, { segments }) {
   return Boolean(segments[segment]) && frac >= 0 && frac <= 1 && Number.isInteger(back) && back >= 0;
 }
 
-function lessonProblems(e, clips, path) {
+const PATH_REACH = 1;
+const viewsOf = (course) => Object.fromEntries(course.exercises.filter((e) => isRect(e.view)).map((e) => [e.no, e.view]));
+const inRect = ({ x, y }, [left, top, width, height]) => x >= left && x <= left + width && y >= top && y <= top + height;
+
+/** Where a well-formed position fails the figure: a point more than 1 m off the sample path (the car would snap elsewhere), or a pose outside the exercise's `view`. */
+function placeProblem(at, built, view) {
+  const pose = built.poses[Math.max(0, Math.min(built.poses.length - 1, pathIndex(built, at)))];
+  if (isPoint(at) && Math.hypot(pose.x - at[0], pose.y - at[1]) > PATH_REACH) return [`at cách đường đi mẫu quá ${PATH_REACH} m`];
+  return view && !inRect(pose, view) ? ['xe ở at nằm ngoài khung hình view của bài'] : [];
+}
+
+function lessonProblems(e, clips, path, built) {
   const where = `sân, bài ${e.no}`;
   const problems = isRect(e.view) ? [] : [`${where}: view phải là [x, y, rộng, cao]`];
   const { goal, steps, look, traps } = e.lesson ?? {};
@@ -229,6 +241,7 @@ function lessonProblems(e, clips, path) {
   steps.forEach((step, i) => {
     const at = `${where}, bước ${i + 1}`;
     if (!isText(step.text) || !isPosition(step.at, path)) problems.push(`${at}: cần text và at (một vị trí trên đường đi mẫu)`);
+    else problems.push(...placeProblem(step.at, built, isRect(e.view) && e.view).map((p) => `${at}: ${p}`));
     if (!optionalText(step.auto)) problems.push(`${at}: auto phải là chữ`);
     if (step.mark !== undefined && !isPoint(step.mark)) problems.push(`${at}: mark phải là một điểm`);
     if (step.sound !== undefined && !SOUNDS.includes(step.sound)) problems.push(`${at}: sound phải là chime hoặc tut`);
@@ -239,10 +252,11 @@ function lessonProblems(e, clips, path) {
   return problems;
 }
 
-function rehearsalProblems(q, i, rules, clips, path) {
+function rehearsalProblems(q, i, rules, clips, path, built, views) {
   const where = `câu diễn tập ${i + 1}`;
   const problems = Number.isInteger(q.no) && q.no >= 0 && q.no <= 11 && isText(q.scene) && isText(q.why) ? [] : [`${where}: cần no từ 0 tới 11, scene và why`];
   if (!isPosition(q.at, path)) problems.push(`${where}: at không phải một vị trí trên đường đi mẫu`);
+  else problems.push(...placeProblem(q.at, built, views[q.no]).map((p) => `${where}: ${p}`));
   if (q.rule !== undefined) problems.push(`${where}: sân ô tô không có câu diễn tập theo bộ luật (rule)`);
   if (!optionalText(q.whyAuto)) problems.push(`${where}: whyAuto phải là chữ`);
   if (q.hear !== null && !HEARS.includes(q.hear) && !clips.includes(q.hear)) problems.push(`${where}: hear ${q.hear} không phải một câu của voice hay chime, tut, siren`);
@@ -257,22 +271,22 @@ function rehearsalProblems(q, i, rules, clips, path) {
 }
 
 /** What the page reads only on the lesson and rehearsal pages, so the other checks never touch it: checked here so a broken course is refused on loading. */
-function shapeProblems(simulator, course) {
+function shapeProblems(course) {
   const problems = [];
   if (!Array.isArray(course.path?.segments) || !isTable(course.path.trajectories)) problems.push('sân: path cần segments là danh sách, trajectories là bảng');
   if (!Array.isArray(course.rehearsal)) problems.push('sân: rehearsal phải là danh sách');
-  for (const rule of simulator.rules) {
-    if (!isTable(rule.automatic)) problems.push(`bộ luật sa hình ${rule.id}: automatic phải là bảng`);
-  }
   return problems;
 }
 
 /** Lessons and rehearsal questions, checked once the rule sets are sound, since a question's fault must be in every one of them. */
 function lessonsProblems(simulator, course) {
   const clips = voiceCatalogue(simulator, course.car).map((c) => c.id);
+  // lazy: every course's path is built here on load and again by services.sim; reuse it, or check only in the lms-data tests, once load time matters.
+  const built = buildPath(course);
+  const views = viewsOf(course);
   return [
-    ...course.exercises.flatMap((e) => lessonProblems(e, clips, course.path)),
-    ...course.rehearsal.flatMap((q, i) => rehearsalProblems(q, i, simulator.rules, clips, course.path)),
+    ...course.exercises.flatMap((e) => lessonProblems(e, clips, course.path, built)),
+    ...course.rehearsal.flatMap((q, i) => rehearsalProblems(q, i, simulator.rules, clips, course.path, built, views)),
     ...NOS.filter((n) => !course.rehearsal.some((q) => q.no === n)).map((no) => `sân: bài ${no} chưa có câu diễn tập nào`),
   ];
 }
@@ -293,7 +307,7 @@ function journeyProblems({ journey, simulator }) {
 }
 
 /** A module whose sa hình is the motorbike course (A1, A): drawn from its marks, a sample path of SVG pieces, no voice, no gearbox. */
-export const isMotorbike = (module) => module.course?.kind === 'motorbike';
+export const isMotorbike = (module) => module.courses?.[0]?.kind === 'motorbike';
 
 const PATH_STEP = 0.2;
 const isMotorbikePath = (path) => Array.isArray(path?.segments) && path.segments.every((s) => [1, -1].includes(s?.dir) && Array.isArray(s.pieces) && s.pieces.length && s.pieces.every((p) => isText(p?.d)));
@@ -301,10 +315,11 @@ const isMotorbikeStep = (ruleIds, path) => (step) => isText(step?.text) && isPos
 const isMotorbikeLesson = ({ at, view, lesson }, ruleIds, path) => isPoint(at) && isRect(view) && isText(lesson?.goal) && Array.isArray(lesson.steps) && ruleIds.every((id) => lesson.steps.some((step) => !step.rule || step.rule === id)) && lesson.steps.every(isMotorbikeStep(ruleIds, path)) && isTexts(lesson.look) && isPairs(lesson.traps);
 const isLabel = (label) => isText(label?.text) && isPoint(label.at) && label.size > 0;
 
-function motorbikeQuestionProblems(q, i, rules, nos, path) {
+function motorbikeQuestionProblems(q, i, rules, nos, path, built, views) {
   const where = `câu diễn tập ${i + 1}`;
   const problems = nos.includes(q.no) && isText(q.scene) && isText(q.why) ? [] : [`${where}: cần no từ 1 tới ${nos.length}, scene và why`];
   if (!isPosition(q.at, path)) problems.push(`${where}: at không phải một vị trí trên đường đi mẫu`);
+  else problems.push(...placeProblem(q.at, built, views[q.no]).map((p) => `${where}: ${p}`));
   if (q.hear !== undefined) problems.push(`${where}: sân xe mô tô không có khẩu lệnh, bỏ hear`);
   if (q.rule !== undefined && !rules.some((rule) => rule.id === q.rule)) return [...problems, `${where}: rule ${q.rule} không phải id một bộ luật sa hình`];
   if (!Array.isArray(q.options) || q.options.length < 2 || q.options.length > 3) return [...problems, `${where}: cần 2 hoặc 3 lựa chọn`];
@@ -317,12 +332,18 @@ function motorbikeQuestionProblems(q, i, rules, nos, path) {
   return problems;
 }
 
-/** The motorbike course: its rule sets for as many exercises as it draws, its marks and lessons, then (once those are sound) its rehearsal questions. */
-function motorbikeProblems(simulator, theoryRules, course) {
-  if (![course.marks, course.texts, course.exercises, course.rehearsal].every(Array.isArray)) return ['sa hình: sân xe mô tô cần marks, texts, exercises và rehearsal là danh sách'];
-  const nos = upTo(course.exercises.length);
-  const problems = simulator.voice === null ? [] : ['sa hình: sân xe mô tô không có khẩu lệnh, voice phải là null'];
-  problems.push(...simRuleProblems(simulator.rules, theoryRules, nos));
+/** The motorbike courses: the module's voice and rule sets once (for as many exercises as the default course draws), then each course, its problems led by its file. */
+function motorbikeProblems({ simulator, rules: theoryRules }, courses, inFile) {
+  const lists = courses.flatMap((course, i) => inFile(i, [course.marks, course.texts, course.exercises, course.rehearsal].every(Array.isArray) ? [] : ['sa hình: sân xe mô tô cần marks, texts, exercises và rehearsal là danh sách']));
+  if (lists.length) return lists;
+  const nos = upTo(courses[0].exercises.length);
+  const rules = [...(simulator.voice === null ? [] : ['sa hình: sân xe mô tô không có khẩu lệnh, voice phải là null']), ...simRuleProblems(simulator.rules, theoryRules, nos)];
+  return [...rules, ...courses.flatMap((course, i) => inFile(i, motorbikeCourseProblems(simulator, nos, course, rules.length > 0)))];
+}
+
+/** One motorbike course: its marks and lessons, then (once those and the rule sets are sound) its rehearsal questions. */
+function motorbikeCourseProblems(simulator, nos, course, rulesBroken) {
+  const problems = [];
   if (!(isPoint(course.size) && course.size.every((v) => v > 0))) problems.push('sân: size phải là [rộng, cao] lớn hơn 0');
   problems.push(...course.texts.filter((label) => !isLabel(label)).map((label) => `sân: chữ ${label?.text} cần text, at và size lớn hơn 0`));
   if (course.exercises.map((e) => e.no).join() !== nos.join()) problems.push(`sân: cần ${nos.length} bài, no từ 1 tới ${nos.length}`);
@@ -332,21 +353,41 @@ function motorbikeProblems(simulator, theoryRules, course) {
   problems.push(...path.segments.flatMap((s, n) => s.pieces.flatMap((p, i) => (isAbsolutePath(p.d, PATH_STEP) ? [] : [`sân: path, mảnh ${i + 1} của đoạn ${n + 1}: d phải là path SVG tuyệt đối (M, L, H, V, A, C, S, Q)`]))));
   const ruleIds = simulator.rules.map((rule) => rule.id);
   problems.push(...course.exercises.filter((e) => !isMotorbikeLesson(e, ruleIds, path)).map((e) => `sân, bài ${e.no}: cần at, view, lesson với goal, steps (mỗi bước có text, at là một vị trí trên đường đi mẫu, mark là một điểm, rule là id một bộ luật; mỗi bộ luật ít nhất một bước), look và traps`));
-  if (problems.length) return problems;
+  if (problems.length || rulesBroken) return problems;
+  const built = buildPath(course);
+  const views = viewsOf(course);
   return [
-    ...course.rehearsal.flatMap((q, i) => motorbikeQuestionProblems(q, i, simulator.rules, nos, path)),
+    ...course.exercises.flatMap((e) => e.lesson.steps.flatMap((step, i) => placeProblem(step.at, built, e.view).map((p) => `sân, bài ${e.no}, bước ${i + 1}: ${p}`))),
+    ...course.rehearsal.flatMap((q, i) => motorbikeQuestionProblems(q, i, simulator.rules, nos, path, built, views)),
     ...course.rehearsal.filter((q, i) => i && q.no < course.rehearsal[i - 1].no).map((q) => `sân: câu diễn tập phải theo thứ tự thi, câu bài ${q.no} đứng sau câu bài lớn hơn`),
     ...nos.filter((no) => !course.rehearsal.some((q) => q.no === no)).map((no) => `sân: bài ${no} chưa có câu diễn tập nào`),
   ];
 }
 
-function simulatorProblems(module, course) {
+/** The car courses: the module's rule sets and voice once, then each course, its problems led by its file. */
+function carProblems({ simulator, rules: theoryRules }, courses, inFile) {
+  const automatic = simulator.rules.filter((rule) => !isTable(rule.automatic)).map((rule) => `bộ luật sa hình ${rule.id}: automatic phải là bảng`);
+  const shapes = courses.flatMap((course, i) => inFile(i, shapeProblems(course)));
+  if (automatic.length || shapes.length) return [...automatic, ...shapes];
+  const rules = [...simRuleProblems(simulator.rules, theoryRules), ...simulator.rules.flatMap((rule) => carRuleProblems(`bộ luật sa hình ${rule.id}`, rule))];
+  return [...rules, ...voiceProblems(simulator), ...courses.flatMap((course, i) => inFile(i, [...courseProblems(course), ...(rules.length ? [] : lessonsProblems(simulator, course))]))];
+}
+
+const COURSE_ID = /^[a-z0-9-]+$/;
+const COURSE_FILE = /^[a-z0-9-]+\.json$/;
+const isCourseList = (list) => Array.isArray(list) && list.length > 0 && list.every((c) => isText(c?.id) && COURSE_ID.test(c.id) && isText(c.file) && COURSE_FILE.test(c.file)) && new Set(list.map((c) => c.id)).size === list.length;
+
+/** Every course of `simulator.courses`, each problem led by its file; every car course shares the module's voice files, so the car number of the default one. */
+function simulatorProblems(module, courses) {
   if (!module.simulator) return [];
-  if (isMotorbike({ course })) return motorbikeProblems(module.simulator, module.rules, course);
-  const shape = shapeProblems(module.simulator, course);
-  if (shape.length) return shape;
-  const rules = [...simRuleProblems(module.simulator.rules, module.rules), ...module.simulator.rules.flatMap((rule) => carRuleProblems(`bộ luật sa hình ${rule.id}`, rule))];
-  return [...rules, ...voiceProblems(module.simulator), ...courseProblems(course), ...(rules.length ? [] : lessonsProblems(module.simulator, course))];
+  const listed = module.simulator.courses;
+  if (!isCourseList(listed)) return ['sa hình: courses cần ít nhất một sân { id, file }, id là chữ thường, số, gạch ngang, không trùng, file là tên tệp .json cùng thư mục'];
+  const inFile = (i, problems) => problems.map((p) => `${listed[i].file}: ${p}`);
+  const motorbike = courses[0].kind === 'motorbike';
+  const number = courses[0].car?.number;
+  const own = courses.flatMap((course, i) => inFile(i, [...(isText(course.name) && isText(course.note) ? [] : ['sân: cần name và note là chữ']), ...(motorbike || course.car?.number === number ? [] : [`sân: car.number phải là ${number} như sân mặc định (chung khẩu lệnh)`])]));
+  if (motorbike) return [...own, ...motorbikeProblems(module, courses, inFile)];
+  return [...own, ...carProblems(module, courses, inFile)];
 }
 
 /** A module's own questions out of the bank it reads: only those in `pool` when given, critical exactly when in `critical` when given. */
@@ -364,17 +405,17 @@ function poolProblems({ bank, pool, critical }, questions) {
   return [...(pool ?? []).filter((id) => !ids.has(id)).map((id) => `pool có câu ${id}, bộ câu không có`), ...(critical ?? []).filter((id) => !own.has(id)).map((id) => `critical có câu ${id}, không có trong câu của module`)];
 }
 
-/** `questions` is the bank the module reads (its own, or `bank`'s); `imageNames` is null in the browser, which cannot list a folder and may hold files of different ages; the tests pass the real list, which also makes sign groups strict. `course` is the module's course.json when it has a simulator. */
-export function moduleProblems(module, questions, imageNames, course = null) {
+/** `questions` is the bank the module reads (its own, or `bank`'s); `imageNames` is null in the browser, which cannot list a folder and may hold files of different ages; the tests pass the real list, which also makes sign groups strict. `courses` are the files of `simulator.courses`, in order, when it has a simulator. */
+export function moduleProblems(module, questions, imageNames, courses = []) {
   const pool = poolProblems(module, questions);
   if (pool.length) return pool;
-  return [...questionProblems(module, questions, imageNames), ...ruleProblems(module.rules, ownQuestions(module, questions)), ...dayProblems(module.day), ...journeyProblems(module), ...simulatorProblems(module, course)];
+  return [...questionProblems(module, questions, imageNames), ...ruleProblems(module.rules, ownQuestions(module, questions)), ...dayProblems(module.day), ...journeyProblems(module), ...simulatorProblems(module, courses)];
 }
 
 /** A module whose data has the wrong shape somewhere the checks read is refused, not the whole catalog. */
-function checked({ module, questions, course }) {
+function checked({ module, questions, courses }) {
   try {
-    return moduleProblems(module, questions, null, course);
+    return moduleProblems(module, questions, null, courses);
   } catch (error) {
     if (!(error instanceof TypeError)) throw error;
     return [`dữ liệu sai cấu trúc: ${error.message}`];
@@ -396,7 +437,7 @@ export function buildCatalog(dataset) {
   for (const entry of dataset.entries) {
     const problems = entry.error ? [entry.error] : checked(entry);
     if (problems.length) refused.push({ id: entry.id, problems });
-    else modules.push({ ...entry.module, chapters: matchedChapters(entry.module, entry.questions), id: entry.id, questions: ownQuestions(entry.module, entry.questions), course: entry.course ?? null });
+    else modules.push({ ...entry.module, chapters: matchedChapters(entry.module, entry.questions), id: entry.id, questions: ownQuestions(entry.module, entry.questions), courses: entry.module.simulator ? entry.module.simulator.courses.map((c, i) => ({ ...entry.courses[i], id: c.id })) : [] });
   }
   const problems = classProblems(dataset.classes);
   if (problems.length) refused.push({ id: 'classes.json', problems });

@@ -7,7 +7,7 @@ import { dataIds, readData } from '../../../../helpers.mjs';
 
 const courses = dataIds.flatMap((id) => {
   const { simulator } = readData(id, 'module.json');
-  const course = simulator?.course && readData(id, simulator.course);
+  const course = simulator && readData(id, simulator.courses[0].file);
   return course?.kind === 'motorbike' ? [{ id, rules: simulator.rules, course }] : [];
 });
 const view = ([x, y, w, h]) => [x, y, x + w, y + h];

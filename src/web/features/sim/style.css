@@ -21,6 +21,9 @@
   .ex-pin { width: 24px; height: 24px; min-height: 24px; margin: -12px 0 0 -12px; font-size: .72rem; }
   .fault-table { margin-left: 0; width: 100%; }
 }
+@media (max-width: 400px) {
+  .ex-pin { width: 20px; height: 20px; min-height: 20px; margin: -10px 0 0 -10px; font-size: .66rem; }
+}
 .fig .arrows { opacity: .35; }
 .lights-green .light { fill: #2fbf55; }
 .ex-links { list-style: none; padding: 0; margin: 0; }
@@ -66,6 +69,7 @@
 .reh-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
 .reh-where { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; }
 .reh-fig .course { max-height: 40vh; }
+.reh-course { margin: 8px 0 0; }
 .reh-q h2 { font-size: 1.1rem; margin: 12px 0 8px; }
 .reh-scene { font-size: 1.05rem; margin: 0; }
 .heard { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 8px; font-style: italic; }
@@ -91,8 +95,12 @@
 .voice-card > summary .muted { font-size: .85rem; }
 .page-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .page-head h1 { margin: 0; }
-.gearbox.seg { margin: 0; align-items: center; }
-.gearbox.seg legend { float: left; margin: 0 8px 0 0; font-size: .85rem; color: var(--muted); font-weight: 600; line-height: 44px; }
+.sim-picks { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.page-head .seg { border: 0; padding: 0; margin: 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.page-head .seg legend { float: left; margin: 0 8px 0 0; padding: 0; font-size: .85rem; color: var(--muted); font-weight: 600; line-height: 44px; }
+@media (max-width: 600px) {
+  .page-head .seg legend { float: none; line-height: 1.4; margin: 0 0 4px; }
+}
 .ex-links a { gap: 12px; }
 .ex-links .ex-name { display: flex; flex-direction: column; font-weight: 600; }
 .ex-sub { display: inline-flex; gap: 4px; align-items: center; font-size: .8rem; font-weight: 500; color: var(--muted); }

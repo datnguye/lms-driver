@@ -6,7 +6,7 @@ export const BACKUP_KIND = 'on-thi-bang-lai';
 const VERSION = 1;
 
 /** A key a backup carries: progress the page knows, not the ad choice (that browser's own) nor the exam being taken. */
-const carried = (key) => /^lms:(pins|theme)$/.test(key) || /^lms:[\w-]+:(history|drill|sim|study|pick|gearbox|game)$/.test(key);
+const carried = (key) => /^lms:(pins|theme)$/.test(key) || /^lms:[\w-]+:(history|drill|sim|study|pick|gearbox|course|game)$/.test(key);
 const list = (value) => (Array.isArray(value) ? value : []);
 const table = (value) => (isTable(value) ? value : {});
 const num = Number.isFinite;

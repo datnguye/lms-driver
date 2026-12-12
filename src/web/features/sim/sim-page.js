@@ -28,6 +28,8 @@ export function pointsText(fault) {
 
 /** The fault table of an exercise or the general faults: name and points, Đình chỉ marked. */
 export const faultTable = (faults) => `<table class="fault-table"><tbody>${faults.map((f) => `<tr><td>${esc(f.text)}</td><td class="num${f.points === null ? ' stop' : ''}">${pointsText(f)}</td></tr>`).join('')}</tbody></table>`;
+/** The line under the car course's reference points, naming the course they were taken on. */
+export const lookNote = ({ name }) => `Mốc theo cách các trường hay dạy, trên ${esc(name[0].toLowerCase() + name.slice(1))}. Mỗi xe, mỗi sân lệch một chút: hỏi thầy mốc của đúng xe bạn thi.`;
 const emptySim = (m, text) => `<div class="empty">${text} <a class="btn" href="#/m/${m.id}/sim">${ICON.back}Về sa hình</a></div>`;
 
 /** What the next simulator rule set changes, in words, from its own numbers. */
@@ -43,24 +45,29 @@ function upcomingNotice(m, rule, today) {
 }
 
 function baseSvg(ctx, m) {
-  const label = `Sơ đồ sân sát hạch: ${m.course.name}`;
-  if (!maps.has(m.id)) maps.set(m.id, isMotorbike(m) ? motorbikeSvg(m.course, label) : courseSvg(m.course, ctx.sim.roads(m), label));
-  return maps.get(m.id);
+  const course = ctx.sim.course(m);
+  const at = `${m.id} ${course.id}`;
+  const label = `Sơ đồ sân sát hạch: ${course.name}`;
+  if (!maps.has(at)) maps.set(at, isMotorbike(m) ? motorbikeSvg(course, label) : courseSvg(course, ctx.sim.roads(m), label));
+  return maps.get(at);
 }
 
 /** The course cropped to `view` with the car at path position `at`, the step's mark and light. */
 function figure(ctx, m, view, { at, mark, light, label }) {
-  const pose = m.course.path && ctx.sim.pose(m, ctx.sim.at(m, at));
-  const vehicle = !pose ? '' : isMotorbike(m) ? bikeGlyph(pose) : carGlyph(m.course.car, pose);
+  const course = ctx.sim.course(m);
+  const pose = course.path && ctx.sim.pose(m, ctx.sim.at(m, at));
+  const vehicle = !pose ? '' : isMotorbike(m) ? bikeGlyph(pose) : carGlyph(course.car, pose);
   return figureSvg(baseSvg(ctx, m), view, { label, light, overlay: `${mark ? markRing(mark) : ''}${vehicle}` });
 }
 
 function courseMap(ctx, m, rule) {
-  const [W, H] = m.course.size;
-  const pins = m.course.exercises.map((e) => `<a class="ex-pin" style="left:${(e.at[0] / W) * 100}%;top:${(e.at[1] / H) * 100}%" href="#/m/${m.id}/sim/${e.no}" aria-label="Bài ${e.no}: ${esc(rule.exercises.find((x) => x.no === e.no).name)}">${e.no}</a>`).join('');
+  const course = ctx.sim.course(m);
+  const [W, H] = course.size;
+  const pins = course.exercises.map((e) => `<a class="ex-pin" style="left:${(e.at[0] / W) * 100}%;top:${(e.at[1] / H) * 100}%" href="#/m/${m.id}/sim/${e.no}" aria-label="Bài ${e.no}: ${esc(rule.exercises.find((x) => x.no === e.no).name)}">${e.no}</a>`).join('');
   const glyph = (inner) => `<svg class="lg" viewBox="-1.8 -1.8 3.6 3.6" aria-hidden="true">${inner}</svg>`;
   return `<div class="course-wrap">${baseSvg(ctx, m)}${pins}</div>
-    <p class="muted course-note">${esc(m.course.note)} Bấm số trên sơ đồ để mở bài.${isMotorbike(m) ? '' : ` <span class="legend-inline">${glyph(hazardGlyph(0, 0))} có thể có tình huống nguy hiểm</span>`}</p>`;
+    <p class="muted course-note">${esc(course.note)}</p>
+    <p class="muted course-note">Bấm số trên sơ đồ để mở bài.${isMotorbike(m) ? '' : ` <span class="legend-inline">${glyph(hazardGlyph(0, 0))} có thể có tình huống nguy hiểm</span>`}</p>`;
 }
 
 function voiceCard(ctx, m) {
@@ -75,12 +82,23 @@ function ruleLine(ctx, m, text, pick) {
   return `<div class="row rule-line"><p class="muted">${esc(ctx.progress.selectedRule(m).name)} · ${text}</p>${pick}</div>`;
 }
 
-/** Sa hình `#/m/<id>/sim`: the gearbox, the two steps (lessons, rehearsal), the eleven exercises with the map, the examiner's lines. */
+/** Sân: one choice per course, only when the module has two or more. */
+function coursePick(ctx, m) {
+  const { courses } = m;
+  if (courses.length < 2) return '';
+  const now = ctx.sim.course(m).id;
+  return `<fieldset class="seg course-pick"><legend>Sân</legend>${courses.map((c) => `<label class="chip-radio"><input type="radio" name="course" value="${esc(c.id)}"${c.id === now ? ' checked' : ''}> ${esc(c.name)}</label>`).join('')}</fieldset>`;
+}
+
+/** Under the picks, so a phone shows which course the map far below now follows. */
+const courseNow = (ctx, m) => (m.courses.length < 2 ? '' : `<p class="muted small course-now">Sơ đồ, thẻ bài và diễn tập theo ${esc(ctx.sim.course(m).name)}.</p>`);
+
+/** Sa hình `#/m/<id>/sim`: the gearbox and the course, the two steps (lessons, rehearsal), the eleven exercises with the map, the examiner's lines. */
 export function simView(ctx, m, pick) {
   const rule = ctx.sim.rule(m);
   const gearbox = ctx.sim.gearbox(m);
   const { seen, rehearsal } = ctx.progress.sim(m);
-  const total = m.course.exercises.length;
+  const total = ctx.sim.course(m).exercises.length;
   const next = ctx.progress.unseen(m)[0] ?? 1;
   const done = seen.length;
   const moto = isMotorbike(m);
@@ -91,7 +109,7 @@ export function simView(ctx, m, pick) {
     return `<li><a href="#/m/${m.id}/sim/${e.no}" id="ex-${e.no}"><span class="ex-no${learnt ? ' seen' : ''}" aria-hidden="true">${learnt ? '✓' : e.no}</span><span class="ex-name">${learnt ? '<span class="sr-only">Đã học, </span>' : ''}Bài ${e.no} · ${esc(e.name)}${sub ? `<span class="ex-sub">${sub}</span>` : ''}</span>${ICON.chev}</a></li>`;
   }).join('');
   return `<div class="page-head"><h1>Sa hình · ${esc(m.short)} ${betaTag(m)}</h1>
-      ${moto ? '' : `<fieldset class="gearbox seg"><legend>Xe bạn thi</legend>${radio('manual', 'Số sàn')}${radio('automatic', 'Số tự động')}</fieldset>`}</div>
+      <div class="sim-picks">${moto ? '' : `<fieldset class="gearbox seg"><legend>Xe bạn thi</legend>${radio('manual', 'Số sàn')}${radio('automatic', 'Số tự động')}</fieldset>`}${coursePick(ctx, m)}</div></div>${courseNow(ctx, m)}
     ${ruleLine(ctx, m, `${rule.exercises.length} bài · ${rule.minutes} phút · đạt từ ${rule.passMark}/${rule.start}`, pick)}
     ${upcomingNotice(m, rule, ctx.progress.today())}
     <div class="grid-2 paths">
@@ -127,11 +145,11 @@ export function exerciseView(ctx, m, no) {
   const moto = isMotorbike(m);
   const skip = gearbox === 'automatic' && rule.automatic?.[no];
   const stops = exercise.faults.filter((f) => f.points === null).length;
-  const last = m.course.exercises.length;
-  const course = m.course.exercises.find((e) => e.no === no);
-  const fig = figure(ctx, m, course.view, { ...step, label: `Bài ${no}, bước ${at + 1}: ${step.text}` });
+  const course = ctx.sim.course(m);
+  const last = course.exercises.length;
+  const fig = figure(ctx, m, course.exercises.find((e) => e.no === no).view, { ...step, label: `Bài ${no}, bước ${at + 1}: ${step.text}` });
   const tones = [...new Set(steps.map((s) => s.sound).filter(Boolean))];
-  const facts = `${exercise.limitSeconds ? `<li>${ICON.clock}${limitText(exercise.limitSeconds)}</li>` : ''}${moto ? '' : `<li>${gearbox === 'automatic' ? 'Số tự động' : 'Số sàn'}</li>`}${stops && !skip ? `<li class="bad-t">${stops} lỗi đình chỉ</li>` : ''}${skip ? '<li><span class="tag">Không chấm với xe số tự động</span></li>' : ''}`;
+  const facts = `${exercise.limitSeconds ? `<li>${ICON.clock}${limitText(exercise.limitSeconds)}</li>` : ''}${moto ? '' : `<li>${gearbox === 'automatic' ? 'Số tự động' : 'Số sàn'}</li>`}${m.courses.length > 1 ? `<li>${esc(course.name)}</li>` : ''}${stops && !skip ? `<li class="bad-t">${stops} lỗi đình chỉ</li>` : ''}${skip ? '<li><span class="tag">Không chấm với xe số tự động</span></li>' : ''}`;
   return `<div class="ex-head"><h1><span class="ex-no big" aria-hidden="true">${no}</span>Bài ${no} · ${esc(exercise.name)}</h1><div class="row">${no > 1 ? `<a class="btn" href="#/m/${m.id}/sim/${no - 1}" aria-label="Bài trước: bài ${no - 1}">${ICON.left}Bài ${no - 1}</a>` : ''}${no < last ? `<a class="btn" href="#/m/${m.id}/sim/${no + 1}" aria-label="Bài sau: bài ${no + 1}">Bài ${no + 1}${ICON.right}</a>` : ''}</div></div>
     <p class="lead">${esc(card.goal)}</p>
     ${facts ? `<ul class="facts-row">${facts}</ul>` : ''}
@@ -147,7 +165,7 @@ export function exerciseView(ctx, m, no) {
       </section>
     </div>
     <div class="ex-grid" style="margin-top:16px">
-      <section class="panel" aria-labelledby="h-look"><h2 id="h-look">${moto ? 'Cách đi tham khảo' : 'Mốc căn tham khảo'}</h2><ul class="tick-list">${(skip ? [`Xe số tự động: thông tư không nói máy chấm bài này ra sao. Thường chỉ cần tăng quá ${rule.speedLimit} km/h rồi giảm dưới ${rule.speedLimit} km/h (chưa kiểm chứng); hỏi trung tâm bạn thi.`] : card.look).map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted small">${moto ? 'Theo cách các trường hay dạy, trên sân mẫu.' : 'Mốc theo cách các trường hay dạy, trên sân mẫu. Mỗi xe, mỗi sân lệch một chút: hỏi thầy mốc của đúng xe bạn thi.'}</p></section>
+      <section class="panel" aria-labelledby="h-look"><h2 id="h-look">${moto ? 'Cách đi tham khảo' : 'Mốc căn tham khảo'}</h2><ul class="tick-list">${(skip ? [`Xe số tự động: thông tư không nói máy chấm bài này ra sao. Thường chỉ cần tăng quá ${rule.speedLimit} km/h rồi giảm dưới ${rule.speedLimit} km/h (chưa kiểm chứng); hỏi trung tâm bạn thi.`] : card.look).map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted small">${moto ? 'Theo cách các trường hay dạy, trên sân mẫu.' : lookNote(course)}</p></section>
       ${skip ? '' : `<section class="panel" aria-labelledby="h-traps"><h2 id="h-traps">Hay sai và cách tránh</h2><dl class="traps">${card.traps.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${moto ? '<p class="muted small">Theo cách các trường hay dạy, trên sân mẫu.</p>' : ''}</section>`}
     </div>
     ${moto ? `<section class="panel" style="margin-top:16px" aria-labelledby="h-faults"><h2 id="h-faults">Lỗi bị trừ (cả lượt thi)</h2>${faultTable([...rule.general, ...rule.extra])}</section>` : `<section class="panel" style="margin-top:16px" aria-labelledby="h-faults"><h2 id="h-faults">Lỗi bị trừ ở bài ${no}</h2>${skip ? `<p class="muted">${esc(skip)}</p>` : faultTable(exercise.faults)}
@@ -174,11 +192,12 @@ function rehearsalResult(ctx, m, state, questions, rule, title) {
 export function rehearsalView(ctx, m, questions, state) {
   if (!state) return emptySim(m, 'Không có câu diễn tập cho bài này.');
   const rule = ctx.sim.rule(m);
-  const title = state.no ? `Diễn tập bài ${state.no}` : `Diễn tập ${m.course.exercises.length} bài`;
+  const course = ctx.sim.course(m);
+  const title = state.no ? `Diễn tập bài ${state.no}` : `Diễn tập ${course.exercises.length} bài`;
   if (state.done) return rehearsalResult(ctx, m, state, questions, rule, title);
   const q = questions[state.i];
   const name = q.no ? rule.exercises.find((e) => e.no === q.no).name : '';
-  const view = q.no ? m.course.exercises.find((e) => e.no === q.no).view : null;
+  const view = q.no ? course.exercises.find((e) => e.no === q.no).view : null;
   const label = q.no ? `Bài ${q.no}: ${name}` : 'Tình huống nguy hiểm';
   const hazardView = () => {
     const pose = ctx.sim.pose(m, ctx.sim.at(m, q.at));
@@ -198,7 +217,7 @@ export function rehearsalView(ctx, m, questions, state) {
     <div class="row"><button id="reh-next" class="primary">${state.i + 1 < questions.length ? 'Câu tiếp' : 'Xem kết quả'}${ICON.right}</button>${q.no ? `<a class="btn" href="#/m/${m.id}/sim/${q.no}">${ICON.cap}Xem lại bài ${q.no}</a>` : ''}</div></div>`;
   return `<div class="reh-bar"><h1>${title}</h1><span class="muted">Câu ${state.i + 1}/${questions.length}</span>${state.stopped ? '<span class="tag bad">✕ Đã bị đình chỉ</span>' : ''}<b class="reh-score${low ? ' low' : ''}"><small>Điểm </small>${state.score}<small>/${rule.start}</small></b></div>
     <div class="reh-grid">
-      <div class="panel reh-fig"><p class="reh-where">${q.no ? `<span class="ex-no" aria-hidden="true">${q.no}</span><span><b>Bài ${q.no}</b> · ${esc(name)}</span>` : '<b class="bad-t">⚠ Tình huống nguy hiểm</b>'}</p>${fig}</div>
+      <div class="panel reh-fig"><p class="reh-where">${q.no ? `<span class="ex-no" aria-hidden="true">${q.no}</span><span><b>Bài ${q.no}</b> · ${esc(name)}</span>` : '<b class="bad-t">⚠ Tình huống nguy hiểm</b>'}</p>${fig}${m.courses.length > 1 ? `<p class="muted small reh-course">${esc(course.name)}</p>` : ''}</div>
       <section class="panel reh-q" aria-labelledby="reh-h">
         ${q.hear ? `<p class="heard">${ICON.sound}<span>${esc(heardText(ctx, m, q.hear))}</span><button class="btn-sm" data-play="${esc(q.hear)}" aria-label="Nghe lại">${ICON.play}Nghe lại</button></p>` : ''}
         <p class="reh-scene">${esc(q.scene)}</p>

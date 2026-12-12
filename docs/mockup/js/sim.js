@@ -17,9 +17,9 @@ const CAR = { length: 4.4, width: 1.7, wheelbase: 2.6, track: 1.5 };
 const COURSE_SIZE = [172, 128];
 const ROUTE = 'M20 118 H154 A6 6 0 0 0 160 112 V91.2 H151.2 V68 A6 6 0 0 0 145.2 62 H110 C104 50 98 50 95 62 S86 74 80 62 H18 A6 6 0 0 1 12 56 V25 A6 6 0 0 1 18 19 H129 A6 6 0 0 1 135 25 V89 A6 6 0 0 1 129 95 H18 A6 6 0 0 0 12 101 V110 Q12 118 20 118';
 const EXERCISES = [
-  { no: 1, name: 'Xuất phát', at: [27, 118], mark: [27, 126] },
-  { no: 2, name: 'Dừng xe nhường đường cho người đi bộ', at: [40, 118], mark: [40, 126] },
-  { no: 3, name: 'Dừng và khởi hành xe ngang dốc', at: [66, 118], mark: [66, 126] },
+  { no: 1, name: 'Xuất phát', at: [23.5, 118], mark: [23.5, 126] },
+  { no: 2, name: 'Dừng xe nhường đường cho người đi bộ', at: [40, 118], mark: [42.5, 126] },
+  { no: 3, name: 'Dừng và khởi hành xe ngang dốc', at: [64, 118], mark: [64, 126] },
   { no: 4, name: 'Qua vệt bánh xe và đường vòng vuông góc', at: [156, 100], mark: [168, 100] },
   { no: 5, name: 'Qua ngã tư có tín hiệu điều khiển giao thông', at: [135, 62], mark: [146, 71] },
   { no: 6, name: 'Qua đường vòng quanh co', at: [95, 62], mark: [95, 42] },
@@ -36,7 +36,7 @@ const START_LINES = { 2: [34.5, 116.05, 34.5, 119.95], 3: [54.5, 116.05, 54.5, 1
 const YELLOW = Object.fromEntries(Object.entries(START_LINES).filter(([no]) => no !== '4' && no !== '10'));
 const BEEP_LINES = { 7: (b) => [b[0], b[3] - 1.8, b[2], b[3] - 1.8], 8: (b) => [b[0] + 1.9, b[1], b[0] + 1.9, b[3]] };
 const TUBES = [...DOC_BAYS, ...NGANG_POCKETS];
-const HAZARDS = [[151.2, 74, 149.25, 74, 153.15, 74], [50, 62, 50, 60.05, 50, 67.85], [12, 35, 6.05, 35, 13.95, 35]];
+const HAZARDS = [[151.2, 74, 149.25, 74, 153.15, 74], [50, 62, 50, 60.05, 50, 67.85], [12, 40, 6.05, 40, 13.95, 40]];
 const SIM_RULES = {
   'tt12-2025': { name: 'Thông tư 12/2025/TT-BCA', minutes: 18, crossTol: 500, general: [
     ['Chết máy', '−5 mỗi lần'], ['Vòng tua trên 4000 vòng/phút', '−5 mỗi lần'], ['Quá 24 km/h', '−1 mỗi 3 giây (không tính ở bài 10)'],
@@ -161,7 +161,7 @@ function motoSimView(m) {
     <div class="sim-grid list-first" style="margin-top:16px">
       <section class="panel" aria-labelledby="h-ex"><h2 id="h-ex">${n} bài sát hạch</h2><ol class="ex-links">${r.exercises.map((e) => `<li><a href="#/m/${m.id}/sim/${e.no}"><span class="ex-no" aria-hidden="true">${e.no}</span><span class="ex-name">Bài ${e.no} · ${esc(e.name)}</span>${ICON.chev}</a></li>`).join('')}</ol>
         <details class="general"><summary>Lỗi chung (mọi nơi trên sân) ${ICON.down}</summary>${motoFaults(r)}</details></section>
-      <section class="panel" aria-labelledby="h-course"><h2 id="h-course">Sơ đồ sân</h2><div class="course-wrap">${motoSvg(m, null, `Sơ đồ sân sát hạch: ${m.course.name}`)}${pins}</div><p class="muted course-note">${esc(m.course.note)} Bấm số trên sơ đồ để mở bài.</p></section>
+      <section class="panel" aria-labelledby="h-course"><h2 id="h-course">Sơ đồ sân</h2><div class="course-wrap">${motoSvg(m, null, `Sơ đồ sân sát hạch: ${m.course.name}`)}${pins}</div><p class="muted course-note">${esc(m.course.note)}</p><p class="muted course-note">Bấm số trên sơ đồ để mở bài.</p></section>
     </div>`;
 }
 function motoExView(m, no) {
@@ -201,6 +201,16 @@ function motoRehView(m) {
 }
 const BETA = '<span class="tag beta" title="Đang thử nghiệm">Beta</span>';
 function gearbox(m) { return S.gearbox?.[m.id] ?? 'manual'; }
+/** The courses of a car module (simulator.courses, from data/modules.js); the first is the default, drawn by this file, every other one drawn from its own file by mockup-data. */
+const carCourses = (m) => window.LMS_CAR_COURSES?.[m.id] ?? [];
+const lowerFirst = (text) => text[0].toLowerCase() + text.slice(1);
+function courseOf(m) { return carCourses(m).find((c) => c.id === S.course?.[m.id]) ?? carCourses(m)[0]; }
+/** Sân: one chip per course, only when the module has two or more (sim-page.js `coursePick`). */
+function coursePick(m) {
+  if (carCourses(m).length < 2) return '';
+  const now = courseOf(m).id;
+  return `<fieldset class="seg course-pick"><legend>Sân</legend>${carCourses(m).map((c) => `<label class="chip-radio"><input type="radio" name="course" value="${c.id}"${c.id === now ? ' checked' : ''}> ${esc(c.name)}</label>`).join('')}</fieldset>`;
+}
 function signGlyph(x, y, kind) {
   if (kind === 'stop') return `<path d="${Array.from({ length: 8 }, (_, i) => { const a = Math.PI / 8 + (i * Math.PI) / 4; return `${i ? 'L' : 'M'}${x + Math.cos(a) * 1.3} ${y + Math.sin(a) * 1.3}`; }).join(' ')}Z" fill="#d8231a" stroke="#fff" stroke-width=".25"/>`;
   if (kind === 'straight') return `<circle cx="${x}" cy="${y}" r="1.3" fill="#1f5fb0" stroke="#fff" stroke-width=".25"/><path d="M${x} ${y + 0.8} v-1.5 m-.6 .6 l.6 -.6 .6 .6" stroke="#fff" stroke-width=".3" fill="none"/>`;
@@ -213,7 +223,9 @@ let ROAD_SVG = null;
 function roadSvg() {
   if (ROAD_SVG) return ROAD_SVG;
   const roads = roadPaths(1).map(({ pts, ext }) => {
-    const n = (i) => { const q = pts[Math.min(i + 1, pts.length - 1)]; const r = pts[Math.max(i - 1, 0)]; const l = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1; return [-(q[1] - r[1]) / l, (q[0] - r[0]) / l]; };
+    const unit = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l]; };
+    const last = pts.length - 1;
+    const n = (i) => { const a = unit(pts[Math.max(i - 1, 0)], pts[Math.max(i, 1)]); const b = unit(pts[Math.min(i, last - 1)], pts[Math.min(i + 1, last)]); const s = [a[0] + b[0], a[1] + b[1]]; const k = 2 / Math.max(s[0] ** 2 + s[1] ** 2, 1); return [s[0] * k, s[1] * k]; };
     const at = (i, o) => `${(pts[i][0] + n(i)[0] * o).toFixed(2)} ${(pts[i][1] + n(i)[1] * o).toFixed(2)}`;
     const poly = `M${pts.map((p, i) => at(i, -(2 + ext[i]))).join(' L')} L${pts.map((p, i) => at(i, 2)).reverse().join(' L')}Z`;
     const runs = []; let cur = []; pts.forEach((p, i) => { if (ext[i] > 3.5) cur.push(at(i, -1.95)); else { if (cur.length > 1) runs.push(cur); cur = []; } }); if (cur.length > 1) runs.push(cur);
@@ -225,6 +237,12 @@ function roadSvg() {
     + Object.values(YELLOW).map(([x1, y1, x2, y2]) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#f0c419" stroke-width=".3"/>`).join('');
   return ROAD_SVG;
 }
+/** The exam car from above at [x, y, heading in degrees]. */
+const carMark = (car) => `<g transform="translate(${car[0]} ${car[1]}) rotate(${car[2]})" class="car"><rect x="-2.2" y="-.85" width="4.4" height="1.7" rx=".45" fill="var(--car)"/><rect x=".55" y="-.7" width=".9" height="1.4" rx=".2" fill="var(--glass)"/><rect x="-1.75" y="-.7" width=".7" height="1.4" rx=".2" fill="var(--glass)"/>${[[1.3, -.75], [1.3, .75], [-1.3, -.75], [-1.3, .75]].map(([x, y]) => `<rect x="${x - 0.33}" y="${y - 0.12}" width=".66" height=".24" rx=".08" fill="var(--tyre)"/>`).join('')}<path d="M1.9 -.5 2.2 0 1.9 .5" fill="none" stroke="var(--paint)" stroke-width=".12"/></g>`;
+/** A course drawn from data (`svg`) cropped to `view`, with the step's mark and the car on top, like the page's figureSvg. */
+function drawnFigure(c, view, { car, mark, light, label }) {
+  return c.svg.replace(/viewBox="[^"]*"/, `viewBox="${view.join(' ')}"`).replace('class="course"', `class="course fig${light === 'green' ? ' lights-green' : ''}"`).replace(/aria-label="[^"]*"/, `aria-label="${esc(label)}"`).replace(/<\/svg>\s*$/, `${mark ? markRing(mark) : ''}${car ? carMark(car) : ''}</svg>`);
+}
 function courseSvg({ view, car, faults = [], label, light }) {
   const [W, H] = COURSE_SIZE;
   const vb = view ? view.join(' ') : faults.length ? `-8 -8 ${W + 16} ${H + 16}` : `0 0 ${W} ${H}`;
@@ -235,7 +253,7 @@ function courseSvg({ view, car, faults = [], label, light }) {
   const stations = `<rect x="${ba}" y="${bb}" width="${bc - ba}" height="${be - bb}" fill="var(--asphalt)" stroke="#c8302a" stroke-width=".3"/>` + DOC_BAYS.map(([p, q, r, t], i) => `<rect x="${p}" y="${q - 0.2}" width="${r - p}" height="${t - q + 0.2}" fill="var(--asphalt)" stroke="#c8302a" stroke-width=".3"/>${bay2d([p, q, r, t], 7)}${i === 1 ? `<rect x="${p + 0.15}" y="${q + 0.15}" width="${r - p - 0.3}" height="${t - q - 0.3}" fill="none" stroke="var(--hazard)" stroke-width=".3"/>` : ''}`).join('') + `<rect x="${ba}" y="${bb + 0.2}" width="${bc - ba}" height="${be - bb + 0.5}" fill="var(--asphalt)"/><rect x="57.9" y="${bb}" width=".2" height="${be - bb}" fill="var(--paint)"/>`
     + NGANG_CX.map((x, i) => { const [a, b, c, e] = NGANG_POCKETS[i]; const [p, q, r, t] = NGANG_BAYS[i]; return `<path d="M${a} ${b} V${e} H${c} V${b}" fill="var(--asphalt)" stroke="#c8302a" stroke-width=".3"/>${bay2d([p, q, r, t], 8)}${i === 1 ? `<rect x="${p + 0.15}" y="${q + 0.15}" width="${r - p - 0.3}" height="${t - q - 0.3}" fill="none" stroke="var(--hazard)" stroke-width=".3"/>` : ''}`; }).join('');
   const dot = car && !view ? `<g><circle cx="${car[0]}" cy="${car[1]}" r="6" fill="var(--car)" stroke="var(--paint)" stroke-width="2"/><path d="M${car[0]} ${car[1]} l${Math.cos(car[2] * Math.PI / 180) * 11} ${Math.sin(car[2] * Math.PI / 180) * 11}" stroke="var(--paint)" stroke-width="2.4"/></g>` : '';
-  const carSvg = car && view ? `<g transform="translate(${car[0]} ${car[1]}) rotate(${car[2]})" class="car"><rect x="-2.2" y="-.85" width="4.4" height="1.7" rx=".45" fill="var(--car)"/><rect x=".55" y="-.7" width=".9" height="1.4" rx=".2" fill="var(--glass)"/><rect x="-1.75" y="-.7" width=".7" height="1.4" rx=".2" fill="var(--glass)"/>${[[1.3, -.75], [1.3, .75], [-1.3, -.75], [-1.3, .75]].map(([x, y]) => `<rect x="${x - 0.33}" y="${y - 0.12}" width=".66" height=".24" rx=".08" fill="var(--tyre)"/>`).join('')}<path d="M1.9 -.5 2.2 0 1.9 .5" fill="none" stroke="var(--paint)" stroke-width=".12"/></g>` : '';
+  const carSvg = car && view ? carMark(car) : '';
   return `<svg class="course" viewBox="${vb}" preserveAspectRatio="xMidYMid ${view ? 'slice' : 'meet'}" role="img" aria-label="${esc(label ?? 'Sơ đồ sân sát hạch mẫu')}">
     <rect width="${W}" height="${H}" fill="var(--grass)"/>
     ${trees}
@@ -264,7 +282,9 @@ function courseSvg({ view, car, faults = [], label, light }) {
   </svg>`;
 }
 
-function courseMap(interactive) {
+function courseMap(m, interactive) {
+  const c = courseOf(m);
+  if (c?.svg) return `<div class="course-wrap">${c.svg}${c.pins.map(([no, [x, y]]) => `<button class="ex-pin ${S.simFocus === no ? 'focus' : ''}" style="left:${(x / c.size[0]) * 100}%;top:${(y / c.size[1]) * 100}%" ${interactive ? `data-ex="${no}"` : 'tabindex="-1"'} aria-label="Bài ${no}: ${esc(EXERCISES[no - 1].name)}">${no}</button>`).join('')}</div>`;
   return `<div class="course-wrap">${courseSvg({})}${EXERCISES.map((e) => `<button class="ex-pin ${S.simFocus === e.no ? 'focus' : ''}" style="left:${(e.mark[0] / COURSE_SIZE[0]) * 100}%;top:${(e.mark[1] / COURSE_SIZE[1]) * 100}%" ${interactive ? `data-ex="${e.no}"` : 'tabindex="-1"'} aria-label="Bài ${e.no}: ${esc(e.name)}">${e.no}</button>`).join('')}</div>`;
 }
 
@@ -480,10 +500,13 @@ function poseAt(i) {
 }
 const fillTol = (m, t) => t.replace('{tol}', SIM_RULES[simRuleId(m)]?.crossTol / 10 || 50);
 const stepText = (m, s) => fillTol(m, gearbox(m) === 'automatic' && s.a ? s.a : s.t);
-function exSteps(m, no) { if (isMoto(m)) return motoSteps(m, no); return EX_CARDS[no].steps.filter((s, i, all) => gearbox(m) !== 'automatic' || no !== 10 || i === 0 || s.a !== all[0].a); }
+/** The lesson of exercise `no` on a drawn course, for the rule set and gearbox in use; null on the default course. */
+function drawnCard(m, no) { const c = courseOf(m); return c?.cards ? (c.cards[simRuleId(m)] ?? Object.values(c.cards)[0])[gearbox(m)][no] : null; }
+function exSteps(m, no) { if (isMoto(m)) return motoSteps(m, no); if (drawnCard(m, no)) return drawnCard(m, no).steps; return EX_CARDS[no].steps.filter((s, i, all) => gearbox(m) !== 'automatic' || no !== 10 || i === 0 || s.a !== all[0].a); }
 function markRing([x, y]) { return `<g class="mark-ring" aria-hidden="true"><circle cx="${x}" cy="${y}" r="1.6" fill="none" stroke="#f0c419" stroke-width=".35"/><circle cx="${x}" cy="${y}" r=".35" fill="#f0c419"/></g>`; }
 function stepFigure(m, no, i) {
   const s = exSteps(m, no)[i];
+  if (s.pose) return drawnFigure(courseOf(m), courseOf(m).views[no], { car: s.pose, mark: s.mark, light: s.light, label: `Bài ${no}, bước ${i + 1}: ${s.t}` });
   const car = poseAt(stepIdx(s.at));
   const svg = courseSvg({ view: EX_VIEW[no], car, light: s.light, label: `Bài ${no}, bước ${i + 1}: ${stepText(m, s)}` });
   return svg.replace('</svg>', `${s.mark ? markRing(s.mark) : ''}</svg>`).replace('preserveAspectRatio="xMidYMid slice"', 'preserveAspectRatio="xMidYMid meet"');
@@ -499,10 +522,10 @@ function simView(m) {
   const general = [...SIM_RULES['tt12-2025'].general, ...(r.extra ?? [])];
   const clips = voiceClips();
   return `<div class="page-head"><h1>Sa hình · ${esc(m.short)} ${BETA}</h1>
-      <fieldset class="gearbox seg"><legend>Xe bạn thi</legend>
+      <div class="sim-picks"><fieldset class="gearbox seg"><legend>Xe bạn thi</legend>
         <label class="chip-radio"><input type="radio" name="gearbox" value="manual" ${gb === 'manual' ? 'checked' : ''}> Số sàn</label>
         <label class="chip-radio"><input type="radio" name="gearbox" value="automatic" ${gb === 'automatic' ? 'checked' : ''}> Số tự động</label>
-      </fieldset></div>
+      </fieldset>${coursePick(m)}</div></div>${carCourses(m).length < 2 ? '' : `<p class="muted small course-now">Sơ đồ, thẻ bài và diễn tập theo ${esc(courseOf(m).name)}.</p>`}
     ${ruleLine(m, true)}
     ${upcoming ? `<p class="notice" role="note">${ICON.clock}Từ <b>01/03/2027</b> sa hình đổi: thêm 3 lỗi chung, ngã tư dừng cách vạch tới 1000 mm, đèn vàng mà chưa tới vạch dừng thì phải dừng (Thông tư 108/2026/TT-BCA).</p>` : ''}
     <div class="grid-2 paths">
@@ -521,8 +544,9 @@ function simView(m) {
         <details class="general"><summary>Lỗi chung (mọi nơi trên sân) ${ICON.down}</summary><table class="fault-table"><tbody>${general.map(([t, p]) => `<tr><td>${esc(t)}</td><td class="num ${p.includes('Đình chỉ') ? 'stop' : ''}">${esc(p)}</td></tr>`).join('')}</tbody></table></details>
       </section>
       <section class="panel" aria-labelledby="h-course"><h2 id="h-course">Sơ đồ sân</h2>
-        ${courseMap(true)}
-        <p class="muted course-note">Sân mẫu loại 2 theo QCVN 15:2026, không phải sơ đồ của một trung tâm cụ thể. Bấm số trên sơ đồ để mở bài. <span class="legend-inline"><svg class="lg" viewBox="-1.8 -1.8 3.6 3.6" aria-hidden="true"><path d="M0 -1.6 l1.6 1.6 -1.6 1.6 -1.6 -1.6z" fill="var(--hazard)" stroke="#111" stroke-width=".3"/></svg> có thể có tình huống nguy hiểm</span></p>
+        ${courseMap(m, true)}
+        <p class="muted course-note">${esc(courseOf(m).note)}</p>
+        <p class="muted course-note">Bấm số trên sơ đồ để mở bài. <span class="legend-inline"><svg class="lg" viewBox="-1.8 -1.8 3.6 3.6" aria-hidden="true"><path d="M0 -1.6 l1.6 1.6 -1.6 1.6 -1.6 -1.6z" fill="var(--hazard)" stroke="#111" stroke-width=".3"/></svg> có thể có tình huống nguy hiểm</span></p>
       </section>
     </div>
     <details class="panel voice-card" style="margin-top:16px"><summary>${ICON.sound}<span><b>Nghe khẩu lệnh máy chấm</b><span class="muted">${clips.length} câu và tiếng máy sẽ phát, nghe trước để không bỡ ngỡ</span></span>${ICON.down}</summary>
@@ -532,7 +556,7 @@ function simView(m) {
 function exView(m, no) {
   const e = EXERCISES[no - 1]; if (!e) return `<div class="empty">Không có bài này. <a href="#/m/${m.id}/sim">Về sa hình</a></div>`;
   const auto = gearbox(m) === 'automatic';
-  const card = EX_CARDS[no]; const steps = exSteps(m, no);
+  const card = drawnCard(m, no) ?? EX_CARDS[no]; const steps = exSteps(m, no);
   const at = Math.min(S.card?.no === no ? S.card.step : 0, steps.length - 1);
   const r = SIM_RULES[simRuleId(m)] ?? SIM_RULES['tt12-2025'];
   const faults = FAULTS(r.crossTol)[no];
@@ -542,7 +566,7 @@ function exView(m, no) {
   const next = no < 11 ? `<a class="btn" href="#/m/${m.id}/sim/${no + 1}" aria-label="Bài sau: bài ${no + 1}">Bài ${no + 1}${ICON.right}</a>` : '';
   return `<div class="ex-head"><h1><span class="ex-no big" aria-hidden="true">${no}</span>Bài ${no} · ${esc(e.name)}</h1><div class="row">${prev}${next}</div></div>
     <p class="lead">${esc(fillTol(m, card.goal))}</p>
-    <ul class="facts-row">${LIMITS[no] ? `<li>${ICON.clock}${LIMITS[no]}</li>` : ''}<li>${auto ? 'Số tự động' : 'Số sàn'}</li>${stops && !skip ? `<li class="bad-t">${stops} lỗi đình chỉ</li>` : ''}${auto && no === 10 ? '<li><span class="tag">Không chấm với xe số tự động</span></li>' : ''}</ul>
+    <ul class="facts-row">${LIMITS[no] ? `<li>${ICON.clock}${LIMITS[no]}</li>` : ''}<li>${auto ? 'Số tự động' : 'Số sàn'}</li>${carCourses(m).length > 1 ? `<li>${esc(courseOf(m).name)}</li>` : ''}${stops && !skip ? `<li class="bad-t">${stops} lỗi đình chỉ</li>` : ''}${auto && no === 10 ? '<li><span class="tag">Không chấm với xe số tự động</span></li>' : ''}</ul>
     <div class="ex-grid">
       <section class="panel" aria-labelledby="h-watch"><h2 id="h-watch">Xem từng bước</h2>
         <div class="step-fig" id="step-fig">${stepFigure(m, no, at)}</div>
@@ -555,7 +579,7 @@ function exView(m, no) {
       </section>
     </div>
     <div class="ex-grid" style="margin-top:16px">
-      <section class="panel" aria-labelledby="h-look"><h2 id="h-look">Mốc căn tham khảo</h2><ul class="tick-list">${(skip ? ['Xe số tự động: thông tư không nói máy chấm bài này ra sao. Thường chỉ cần tăng quá 24 km/h rồi giảm dưới 24 km/h (chưa kiểm chứng); hỏi trung tâm bạn thi.'] : card.look).map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted small">Mốc theo cách các trường hay dạy, trên sân mẫu. Mỗi xe, mỗi sân lệch một chút: hỏi thầy mốc của đúng xe bạn thi.</p></section>
+      <section class="panel" aria-labelledby="h-look"><h2 id="h-look">Mốc căn tham khảo</h2><ul class="tick-list">${(skip ? ['Xe số tự động: thông tư không nói máy chấm bài này ra sao. Thường chỉ cần tăng quá 24 km/h rồi giảm dưới 24 km/h (chưa kiểm chứng); hỏi trung tâm bạn thi.'] : card.look).map((t) => `<li>${esc(t)}</li>`).join('')}</ul><p class="muted small">Mốc theo cách các trường hay dạy, trên ${esc(lowerFirst(courseOf(m).name))}. Mỗi xe, mỗi sân lệch một chút: hỏi thầy mốc của đúng xe bạn thi.</p></section>
       ${skip ? '' : `<section class="panel" aria-labelledby="h-traps"><h2 id="h-traps">Hay sai và cách tránh</h2><dl class="traps">${card.traps.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></section>`}
     </div>
     <section class="panel" style="margin-top:16px" aria-labelledby="h-faults"><h2 id="h-faults">Lỗi bị trừ ở bài ${no}</h2>${skip ? `<p class="muted">${AUTO_SKIP}</p>` : ''}<table class="fault-table" ${skip ? 'hidden' : ''}><tbody>${faults.map(([t, p]) => `<tr><td>${esc(t)}</td><td class="num ${p.includes('Đình chỉ') ? 'stop' : ''}">${esc(p)}</td></tr>`).join('')}</tbody></table>
@@ -564,11 +588,12 @@ function exView(m, no) {
     ${adSlot()}`;
 }
 const pts = (p) => (p === 'Đình chỉ' ? Infinity : Number(p.replace('−', '')) || 0);
-function rehearsalList(no, auto) { return REHEARSAL.filter((q) => (!no || q.no === no) && !(auto && q.manual)); }
+function rehearsalOrder(m) { const drawn = courseOf(m)?.rehearsal; if (!drawn) return REHEARSAL; return drawn.map((d) => ({ ...d, opts: d.opts[simRuleId(m)] ?? Object.values(d.opts)[0], drawn: d })); }
+function rehearsalList(m, no, auto) { return rehearsalOrder(m).filter((q) => (!no || q.no === no) && !(auto && q.manual)); }
 function newRehearsal(no, seed = Math.floor(Math.random() * 3)) { S.reh = { no, seed, i: 0, score: 100, picked: null, log: [], stopped: null, done: false }; }
 function rehearsalView(m, no) {
   const R = S.reh?.no === no ? S.reh : (newRehearsal(no), S.reh);
-  const auto = gearbox(m) === 'automatic'; const list = rehearsalList(no, auto);
+  const auto = gearbox(m) === 'automatic'; const list = rehearsalList(m, no, auto);
   const title = no ? `Diễn tập bài ${no}` : 'Diễn tập 11 bài';
   if (R.done) {
     const pass = R.score >= 80 && !R.stopped;
@@ -578,15 +603,16 @@ function rehearsalView(m, no) {
       <div class="row"><button id="reh-again" class="primary">${ICON.refresh}Diễn tập lại</button><a class="btn" href="#/m/${m.id}/sim">${ICON.back}Về sa hình</a></div></section>`;
   }
   const q = list[R.i]; const ex = q.no ? EXERCISES[q.no - 1] : null;
-  const car = poseAt(stepIdx(q.at));
-  const view = q.no ? EX_VIEW[q.no] : [40, 50, 30, 24];
-  const fig = courseSvg({ view, car, light: q.light, label: q.no ? `Bài ${q.no}: ${ex.name}` : 'Tình huống nguy hiểm' }).replace('preserveAspectRatio="xMidYMid slice"', 'preserveAspectRatio="xMidYMid meet"');
+  const drawn = q.drawn;
+  const car = drawn ? drawn.pose : poseAt(stepIdx(q.at));
+  const view = drawn ? drawn.view : q.no ? EX_VIEW[q.no] : [40, 50, 30, 24];
+  const fig = drawn ? drawnFigure(courseOf(m), view, { car, light: q.light, label: q.no ? `Bài ${q.no}: ${ex.name}` : 'Tình huống nguy hiểm' }) : courseSvg({ view, car, light: q.light, label: q.no ? `Bài ${q.no}: ${ex.name}` : 'Tình huống nguy hiểm' }).replace('preserveAspectRatio="xMidYMid slice"', 'preserveAspectRatio="xMidYMid meet"');
   const picked = R.picked; const answered = picked !== null;
   const opt = (o, k) => fillTol(m, auto && o[2] ? o[2] : o[0]);
   const res = answered ? q.opts[picked] : null;
   return `<div class="reh-bar"><h1>${title}</h1><span class="muted">Câu ${R.i + 1}/${list.length}</span>${R.stopped ? '<span class="tag bad">✕ Đã bị đình chỉ</span>' : ''}<b class="reh-score ${R.score < 80 || R.stopped ? 'low' : ''}"><small>Điểm </small>${R.score}<small>/100</small></b></div>
     <div class="reh-grid">
-      <div class="panel reh-fig"><p class="reh-where">${q.no ? `<span class="ex-no" aria-hidden="true">${q.no}</span><span><b>Bài ${q.no}</b> · ${esc(ex.name)}</span>` : '<b class="bad-t">⚠ Tình huống nguy hiểm</b>'}</p>${fig}</div>
+      <div class="panel reh-fig"><p class="reh-where">${q.no ? `<span class="ex-no" aria-hidden="true">${q.no}</span><span><b>Bài ${q.no}</b> · ${esc(ex.name)}</span>` : '<b class="bad-t">⚠ Tình huống nguy hiểm</b>'}</p>${fig}${carCourses(m).length > 1 ? `<p class="muted small reh-course">${esc(courseOf(m).name)}</p>` : ''}</div>
       <section class="panel reh-q" aria-labelledby="reh-h">
         ${q.hear ? `<p class="heard">${ICON.sound}<span>${q.hear === 'chime' ? 'Tính tong' : q.hear === 'tut' ? 'Tút' : q.hear === 'siren' ? 'Còi hú' : esc(VOICE[q.hear])}</span><button class="btn-sm" data-play="${q.hear}" aria-label="Nghe lại">${ICON.play}Nghe lại</button></p>` : ''}
         <p class="reh-scene">${esc(fillTol(m, q.scene))}</p>
@@ -630,7 +656,9 @@ let carAnim = 0;
 function moveCar(m, no, from, to) {
   if (isMoto(m)) { moveBike(m, no, from, to); return; }
   const fig = document.getElementById('step-fig'); if (!fig) return;
-  const s = exSteps(m, no); const a = stepIdx(s[from].at); const b = stepIdx(s[to].at);
+  const s = exSteps(m, no);
+  if (s[to].pose) return;
+  const a = stepIdx(s[from].at); const b = stepIdx(s[to].at);
   const g = fig.querySelector('.car'); const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   cancelAnimationFrame(carAnim);
   if (!g || reduce || a === b) return;
@@ -662,11 +690,11 @@ function simClick(t) {
   if (t.dataset.step) { goStep(m, no, Number(t.dataset.step), `[data-step="${t.dataset.step}"]`); if (matchMedia('(max-width: 900px)').matches) document.getElementById('step-fig')?.scrollIntoView({ block: 'nearest' }); return true; }
   if (t.id === 'step-play') { S.cardPlay = !S.cardPlay; if (S.cardPlay && (S.card?.no === no ? S.card.step : 0) >= exSteps(m, no).length - 1) S.card = { no, step: 0 }; custom(); render(); document.getElementById('step-play').focus(); autoStep(); return true; }
   if (t.dataset.pick && S.reh) {
-    const R = S.reh; const q = rehearsalList(R.no, gearbox(m) === 'automatic')[R.i]; const k = Number(t.dataset.pick); R.picked = k; const f = q.opts[k][1];
+    const R = S.reh; const q = rehearsalList(m, R.no, gearbox(m) === 'automatic')[R.i]; const k = Number(t.dataset.pick); R.picked = k; const f = q.opts[k][1];
     if (f) { R.score = Math.max(0, R.score - (pts(f[1]) === Infinity ? 0 : pts(f[1]))); R.log.push({ no: q.no, fault: f[0], p: f[1] }); if (f[1] === 'Đình chỉ' && !R.stopped) R.stopped = f[0]; const clip = Object.entries(VOICE.faults).find(([key]) => f[0].startsWith(key)); if (clip) say(clip[1], true, FAULT_IDS[clip[1]]); }
     custom(); render(); document.getElementById('reh-next')?.focus(); announce(f ? `Sai. Máy chấm ${f[1]}: ${f[0]}` : 'Đúng'); return true;
   }
-  if (t.id === 'reh-next' && S.reh) { const R = S.reh; R.i += 1; R.picked = null; if (R.i >= rehearsalList(R.no, gearbox(m) === 'automatic').length) { R.done = true; if (!R.no) S.rehLast = { score: R.score, pass: R.score >= 80 && !R.stopped }; say(VOICE[R.score >= 80 && !R.stopped ? 'pass' : 'fail'], true, R.score >= 80 && !R.stopped ? 'pass' : 'fail'); } custom(); render(); const q = rehearsalList(R.no, gearbox(m) === 'automatic')[R.i]; if (q?.hear) playClip(q.hear); document.querySelector(R.done ? '#h-rr' : '#reh-h')?.setAttribute('tabindex', '-1'); document.querySelector(R.done ? '#h-rr' : '#reh-h')?.focus(); return true; }
+  if (t.id === 'reh-next' && S.reh) { const R = S.reh; R.i += 1; R.picked = null; if (R.i >= rehearsalList(m, R.no, gearbox(m) === 'automatic').length) { R.done = true; if (!R.no) S.rehLast = { score: R.score, pass: R.score >= 80 && !R.stopped }; say(VOICE[R.score >= 80 && !R.stopped ? 'pass' : 'fail'], true, R.score >= 80 && !R.stopped ? 'pass' : 'fail'); } custom(); render(); const q = rehearsalList(m, R.no, gearbox(m) === 'automatic')[R.i]; if (q?.hear) playClip(q.hear); document.querySelector(R.done ? '#h-rr' : '#reh-h')?.setAttribute('tabindex', '-1'); document.querySelector(R.done ? '#h-rr' : '#reh-h')?.focus(); return true; }
   if (t.id === 'reh-again') { newRehearsal(S.reh?.no ?? 0); custom(); render(); document.getElementById('reh-h')?.focus(); return true; }
   return false;
 }

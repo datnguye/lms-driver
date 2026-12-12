@@ -90,6 +90,7 @@ test('a file keeps only items in the shape the page writes: hostile or odd ones 
     'lms:b:sim': { seen: [1, 'x', 2.5], rehearsal: { at: 1, score: '9', pass: true }, checks: { a: true, b: 'y' } },
     'lms:theme': { evil: true },
     'lms:b:gearbox': 'automatic',
+    'lms:b:course': 'mien-dong',
     'lms:b:game': { best: '9999', muted: 'yes', untimed: true, extra: 1, maps: { 'nga-tu': { best: '<b>', cleared: true } } },
   }));
   assert.deepEqual(data, {
@@ -99,6 +100,7 @@ test('a file keeps only items in the shape the page writes: hostile or odd ones 
     'lms:b:study': { 1: 12 },
     'lms:b:sim': { seen: [1], rehearsal: null, checks: { a: true } },
     'lms:b:gearbox': 'automatic',
+    'lms:b:course': 'mien-dong',
     'lms:b:game': { best: 0, right: 0, muted: false, untimed: true, maps: {} },
   });
   assert.deepEqual(readBackup(file({ 'lms:b:sim': { rehearsal: { at: 1, score: 90, pass: true } } }))['lms:b:sim'].rehearsal, { at: 1, score: 90, pass: true }, 'a good rehearsal is kept');

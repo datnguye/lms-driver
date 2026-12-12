@@ -3,7 +3,7 @@ import { feedbackUrl } from '../web/core/business/ask.js';
 import { isMotorbike } from '../web/core/business/catalog.js';
 import { CREDIT, ICON, betaTag, esc, fmtDate } from '../web/core/presentation/format.js';
 import { lesson } from '../web/features/sim/business/rehearsal.js';
-import { faultTable } from '../web/features/sim/sim-page.js';
+import { faultTable, lookNote } from '../web/features/sim/sim-page.js';
 
 /** The module that holds the 600 bank and its pictures. */
 export const BANK = 'b';
@@ -245,7 +245,7 @@ function perRule(rules, render, level) {
 
 /** An exercise's goal when every rule set that has it words it the same, else null (the exercise page shows each). */
 function sameGoal(module, no) {
-  const goals = module.simulator.rules.filter((r) => r.exercises.some((e) => e.no === no)).map((r) => lesson(module.course, r, no, 'manual').goal);
+  const goals = module.simulator.rules.filter((r) => r.exercises.some((e) => e.no === no)).map((r) => lesson(module.courses[0], r, no, 'manual').goal);
   return goals.every((g) => g === goals[0]) ? goals[0] : null;
 }
 
@@ -276,14 +276,14 @@ const steps = (h, title, card) => `<h${h}>${title}</h${h}><ol class="steps">${ca
 function exerciseBlock(module, rule, no, h) {
   if (!rule.exercises.some((e) => e.no === no)) return null;
   const moto = isMotorbike(module);
-  const manual = lesson(module.course, rule, no, 'manual');
-  const auto = lesson(module.course, rule, no, 'automatic');
+  const manual = lesson(module.courses[0], rule, no, 'manual');
+  const auto = lesson(module.courses[0], rule, no, 'automatic');
   const autoNote = rule.automatic?.[no];
   const autoSteps = moto || JSON.stringify(auto.steps) === JSON.stringify(manual.steps) ? '' : steps(h, 'Các bước (số tự động)', auto);
   const faults = rule.exercises.find((e) => e.no === no).faults;
   return `<p>${esc(manual.goal)}</p>
 ${steps(h, moto ? 'Các bước' : 'Các bước (số sàn)', manual)}${autoNote ? `<p class="muted"><b>Xe số tự động:</b> ${esc(autoNote)}</p>` : autoSteps}
-<h${h}>${moto ? 'Cách đi tham khảo' : 'Mốc căn tham khảo'}</h${h}>${plainList(manual.look)}<p class="muted">${moto ? 'Theo cách các trường hay dạy, trên sân mẫu.' : 'Mốc theo cách các trường hay dạy, trên sân mẫu. Mỗi xe, mỗi sân lệch một chút: hỏi thầy mốc của đúng xe bạn thi.'}</p>
+<h${h}>${moto ? 'Cách đi tham khảo' : 'Mốc căn tham khảo'}</h${h}>${plainList(manual.look)}<p class="muted">${moto ? 'Theo cách các trường hay dạy, trên sân mẫu.' : lookNote(module.courses[0])}</p>
 <h${h}>Hay sai và cách tránh</h${h}><dl>${manual.traps.map(([trap, fix]) => `<dt><b>${esc(trap)}</b></dt><dd>${esc(fix)}</dd>`).join('')}</dl>
 ${faults.length ? `<h${h}>Lỗi bị trừ ở bài ${esc(no)}</h${h}>${faultTable(faults)}` : ''}`;
 }

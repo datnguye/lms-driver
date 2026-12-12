@@ -2,7 +2,7 @@ import { LoadError } from './load-error.js';
 
 const READ_ERRORS = [LoadError, SyntaxError, TypeError];
 
-/** Fetch the dataset named by config.json: the data base URL, the licence classes and every module's raw files (questions.json from the `bank` module when it names one; course.json only for a module with a simulator), or the reason one failed. */
+/** Fetch the dataset named by config.json: the data base URL, the licence classes and every module's raw files (questions.json from the `bank` module when it names one; every course file of `simulator.courses` for a module with a simulator), or the reason one failed. */
 export function createRepository(fetch, configUrl = 'config.json') {
   async function getJson(url) {
     const response = await fetch(url);
@@ -25,8 +25,8 @@ export function createRepository(fetch, configUrl = 'config.json') {
     const url = `${base}${module.bank ?? id}/questions.json`;
     if (!banks.has(url)) banks.set(url, getJson(url));
     const questions = await banks.get(url);
-    const course = module.simulator ? await getJson(`${base}${id}/${module.simulator.course}`) : null;
-    return { module, questions, course };
+    const courses = module.simulator ? await Promise.all((Array.isArray(module.simulator.courses) ? module.simulator.courses : []).filter((c) => typeof c?.file === 'string').map((c) => getJson(`${base}${id}/${c.file}`))) : [];
+    return { module, questions, courses };
   }
 
   return {

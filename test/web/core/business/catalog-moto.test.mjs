@@ -13,8 +13,8 @@ const SIM_RULE = {
 const exercise = (no) => ({ no, at: [no, 1], view: [0, 0, 10, 5], lesson: { goal: 'Đi', steps: [{ text: 'Bước', at: [1, 1], mark: [1, 1] }], look: ['Nhìn'], traps: [['Sai', 'Sửa']] } });
 const question = (no, fault2 = 'line') => ({ no, at: { segment: no - 1, frac: 0.5 }, scene: 'Cảnh', why: 'Vì', options: [{ text: 'Đúng', fault: null }, { text: 'Sai', fault: fault2 }] });
 const COURSE = { kind: 'motorbike', name: 'Sân', note: 'Sơ đồ', size: [20, 10], texts: [{ text: 'XUẤT PHÁT', at: [1, 1], size: 0.6 }], marks: [{ kind: 'line', d: 'M0 0 L1 1' }, { kind: 'bar', d: 'M1 1 L2 2' }, { kind: 'bump', d: 'M2 2 L3 3 Z' }], path: { segments: [{ dir: 1, pieces: [{ d: 'M1 1 A2 2 0 1 0 5 1' }] }, { dir: 1, pieces: [{ d: 'M6 1 H9' }] }] }, exercises: [exercise(1), exercise(2)], rehearsal: [question(1), question(2, 'out')] };
-const module = (sim = {}, rule = {}) => ({ order: 1, name: 'M', chapters: [{ id: 1, name: 'C' }], rules: [RULE], simulator: { name: 'Sân', beta: true, course: 'course.json', voice: null, rules: [{ ...SIM_RULE, ...rule }], ...sim } });
-const problems = (course = COURSE, sim, rule) => moduleProblems(module(sim, rule), QUESTIONS, null, course);
+const module = (sim = {}, rule = {}) => ({ order: 1, name: 'M', chapters: [{ id: 1, name: 'C' }], rules: [RULE], simulator: { name: 'Sân', beta: true, courses: [{ id: 'mau', file: 'course.json' }], voice: null, rules: [{ ...SIM_RULE, ...rule }], ...sim } });
+const problems = (course = COURSE, sim, rule) => moduleProblems(module(sim, rule), QUESTIONS, null, [course]);
 
 test('a motorbike course with its rule sets has no problems, and is told apart from a car course', () => {
   assert.deepEqual(problems(), []);
@@ -22,8 +22,8 @@ test('a motorbike course with its rule sets has no problems, and is told apart f
   assert.deepEqual(problems(marked), []);
   const later = { ...SIM_RULE, id: 'r2', effective: '2027-03-01', general: [...SIM_RULE.general, fault('mirror')] };
   const both = { ...module(), rules: [RULE, { ...RULE, id: 'r2', effective: '2027-03-01' }], simulator: { ...module().simulator, rules: [SIM_RULE, later] } };
-  assert.deepEqual(moduleProblems(both, QUESTIONS, null, { ...COURSE, rehearsal: [question(1), { ...question(1, 'mirror'), rule: 'r2' }, question(2, 'out')] }), [], 'a question of the later rule set may use its own faults');
-  assert.ok(isMotorbike({ course: COURSE }) && !isMotorbike({ course: { kind: undefined } }) && !isMotorbike({ course: null }));
+  assert.deepEqual(moduleProblems(both, QUESTIONS, null, [{ ...COURSE, rehearsal: [question(1), { ...question(1, 'mirror'), rule: 'r2' }, question(2, 'out')] }]), [], 'a question of the later rule set may use its own faults');
+  assert.ok(isMotorbike({ courses: [COURSE] }) && !isMotorbike({ courses: [{ kind: undefined }] }) && !isMotorbike({ courses: [] }));
 });
 
 for (const [name, course, sim, rule, fragment] of [
@@ -58,6 +58,9 @@ for (const [name, course, sim, rule, fragment] of [
   ['a step at a segment the path lacks', { ...COURSE, exercises: [exercise(1), { ...exercise(2), lesson: { ...exercise(2).lesson, steps: [{ text: 'Bước', at: { segment: 2 }, mark: [1, 1] }] } }] }, {}, {}, 'bài 2: cần at, view'],
   ['a question without at', { ...COURSE, rehearsal: [question(1), { ...question(2), at: undefined }] }, {}, {}, 'câu diễn tập 2: at không phải'],
   ['a question at a fraction past its segment', { ...COURSE, rehearsal: [question(1), { ...question(2), at: { segment: 1, frac: 2 } }] }, {}, {}, 'câu diễn tập 2: at không phải'],
+  ['a step off the sample path', { ...COURSE, exercises: [exercise(1), { ...exercise(2), lesson: { ...exercise(2).lesson, steps: [{ text: 'Bước', at: [30, 30], mark: [1, 1] }] } }] }, {}, {}, 'bài 2, bước 1: at cách đường đi mẫu quá 1 m'],
+  ['a step whose bike is outside its view', { ...COURSE, exercises: [exercise(1), { ...exercise(2), view: [50, 50, 5, 5] }] }, {}, {}, 'bài 2, bước 1: xe ở at nằm ngoài khung hình'],
+  ['a question off the sample path', { ...COURSE, rehearsal: [question(1), { ...question(2), at: [30, 30] }] }, {}, {}, 'câu diễn tập 2: at cách đường đi mẫu quá 1 m'],
   ['a mark of an unknown kind', { ...COURSE, marks: [{ kind: 'kerb', d: 'M0 0' }] }, {}, {}, 'nét kerb'],
   ['a mark without a path', { ...COURSE, marks: [{ kind: 'line' }] }, {}, {}, 'nét line'],
   ['exercises out of order', { ...COURSE, exercises: [exercise(2), exercise(1)] }, {}, {}, 'cần 2 bài, no từ 1 tới 2'],
@@ -83,13 +86,21 @@ for (const [name, course, sim, rule, fragment] of [
 }
 
 test('no simulator rule sets is refused; rule sets out of date order are refused', () => {
-  assert.ok(moduleProblems({ ...module(), simulator: { ...module().simulator, rules: [] } }, QUESTIONS, null, COURSE).some((p) => p.includes('không có bộ luật sa hình')));
+  assert.ok(moduleProblems({ ...module(), simulator: { ...module().simulator, rules: [] } }, QUESTIONS, null, [COURSE]).some((p) => p.includes('không có bộ luật sa hình')));
   const later = { ...SIM_RULE, id: 'r0', effective: '2024-01-01' };
   const twice = { ...module(), rules: [RULE, { ...RULE, id: 'r0', effective: '2024-01-01' }], simulator: { ...module().simulator, rules: [SIM_RULE, later] } };
-  assert.ok(moduleProblems(twice, QUESTIONS, null, COURSE).some((p) => p.includes('effective phải tăng dần')));
+  assert.ok(moduleProblems(twice, QUESTIONS, null, [COURSE]).some((p) => p.includes('effective phải tăng dần')));
 });
 
 test('the 15 s and 60 s intervals are allowed, others are not', () => {
   assert.deepEqual(problems(COURSE, {}, { general: [fault('line'), fault('t', 5, { every: '15s' }), fault('out', null)] }), []);
   assert.ok(problems(COURSE, {}, { general: [fault('line'), fault('t', 5, { every: '7s' }), fault('out', null)] }).some((p) => p.includes('every 7s')));
+});
+
+test('two motorbike courses report a module problem once, unprefixed, and a course problem under its own file', () => {
+  const two = (rule, second = COURSE) => moduleProblems(module({ courses: [{ id: 'mau', file: 'course.json' }, { id: 'x', file: 'x.json' }] }, rule), QUESTIONS, null, [COURSE, second]);
+  assert.deepEqual(two({ minutes: 0 }).filter((p) => p.includes('minutes')).map((p) => p.startsWith('course.json') || p.startsWith('x.json')), [false]);
+  assert.deepEqual(two({}, { ...COURSE, marks: null }), ['x.json: sa hình: sân xe mô tô cần marks, texts, exercises và rehearsal là danh sách']);
+  assert.deepEqual(two({}, { ...COURSE, exercises: [exercise(1)] }).filter((p) => p.includes('cần 2 bài')), ['x.json: sân: cần 2 bài, no từ 1 tới 2']);
+  assert.deepEqual(two({}, { ...COURSE, car: { number: 9 } }), []);
 });

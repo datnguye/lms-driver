@@ -18,7 +18,7 @@ const BANK = [
 const fault = (id, points, patch) => ({ id, text: `Lỗi <${id}>`, points, every: 'once', limit: null, exempt: [], ...patch });
 const simRule = (rule, tol) => ({ id: rule.id, name: rule.name, effective: rule.effective, minutes: 18, start: 100, passMark: 80, speedLimit: 24, stopTolerance: { default: tol }, general: [fault('stall', 5)], extra: [], automatic: { 2: 'Không chấm <số tự động>' }, exercises: [{ no: 1, id: 'start', name: 'Xuất phát', faults: [fault('belt', 5)] }, { no: 2, id: 'gear', name: 'Tăng số', faults: [] }] });
 const lessonOf = (goal, steps) => ({ goal, steps, look: ['Nhìn <gương>'], traps: [['Quên <xi nhan>', 'Đặt tay sẵn']] });
-const COURSE = { exercises: [
+const COURSE = { name: 'Sân mẫu loại 2', exercises: [
   { no: 1, lesson: lessonOf('Qua vạch trong 20 giây', [{ text: 'Đạp côn', auto: 'Giữ phanh' }, { text: 'Vào số 1', manual: true }]) },
   { no: 2, lesson: lessonOf('Dừng cách vạch {tol} cm', [{ text: 'Lên số 2' }]) },
 ] };
@@ -26,9 +26,9 @@ const MOTO = { kind: 'motorbike', exercises: [{ no: 1, lesson: lessonOf('Hình s
 const JOURNEY = { checked: '2026-12-05', timeline: [{ label: 'Khai giảng', span: '7 ngày', text: 'Trường <gửi>' }, { label: 'Học', text: 'Lý thuyết' }], steps: [{ title: 'Điều kiện', summary: 'Đủ tuổi', source: 'Luật <2024>', items: [{ label: 'Tuổi', text: 'Đủ 18' }, { label: 'Mang theo', text: 'Căn cước', until: '2026-12-31' }, { label: 'Nhận diện', text: 'Định danh', from: '2027-01-01' }] }] };
 const DAY = { note: 'Hỏi <trung tâm>', order: [['Lý thuyết', 'Trên máy'], ['Sa hình', '11 bài']], bring: ['Căn cước <gốc>'], car: ['Chỉnh ghế'], calm: [['Chết máy', 'Bình tĩnh nổ lại']] };
 const MODULES = [
-  { id: 'b', chapters: CHAPTERS, rules: [CURRENT, NEXT], questions: BANK, source: 'Cục <CSGT>', journey: JOURNEY, day: DAY, simulator: { beta: true, rules: [simRule(CURRENT, 500), simRule(NEXT, 1000)] }, course: COURSE },
+  { id: 'b', chapters: CHAPTERS, rules: [CURRENT, NEXT], questions: BANK, source: 'Cục <CSGT>', journey: JOURNEY, day: DAY, simulator: { beta: true, rules: [simRule(CURRENT, 500), simRule(NEXT, 1000)] }, courses: [COURSE] },
   { id: 'b1', chapters: CHAPTERS, rules: [CURRENT], questions: [BANK[1], { ...BANK[0], critical: false }] },
-  { id: 'a1', chapters: CHAPTERS, rules: [CURRENT], questions: [{ ...BANK[0], id: 1, source600: 1 }], simulator: { rules: [{ ...simRule(CURRENT, 500), exercises: [{ no: 1, id: 'figure8', name: 'Hình số 8', faults: [] }], automatic: {} }, { ...simRule(NEXT, 500), exercises: [{ no: 1, id: 'figure8', name: 'Hình số 8', faults: [] }], automatic: {} }] }, course: MOTO },
+  { id: 'a1', chapters: CHAPTERS, rules: [CURRENT], questions: [{ ...BANK[0], id: 1, source600: 1 }], simulator: { rules: [{ ...simRule(CURRENT, 500), exercises: [{ no: 1, id: 'figure8', name: 'Hình số 8', faults: [] }], automatic: {} }, { ...simRule(NEXT, 500), exercises: [{ no: 1, id: 'figure8', name: 'Hình số 8', faults: [] }], automatic: {} }] }, courses: [MOTO] },
 ];
 const CLASSES = {
   groups: [{ id: 'car', name: 'Ô tô' }, { id: 'moto', name: 'Xe máy' }, { id: 'truck', name: 'Xe tải' }],
@@ -160,10 +160,18 @@ test('a motorbike exercise has one step list per rule set and the motorbike look
   hasNone(html, ['số tự động', 'hỏi thầy mốc']);
 });
 
+test('with two courses every sa hình page is built from the default one', () => {
+  const other = { name: 'Sân khác', exercises: COURSE.exercises.map((e) => ({ ...e, lesson: lessonOf('Mục tiêu khác', [{ text: 'Bước khác' }]) })) };
+  const pages = sitePages({ modules: [{ ...MODULES[0], courses: [COURSE, other] }], classes: CLASSES, site: 'example.org', logo: LOGO, news: null });
+  const html = ['hang/b/sa-hinh/', 'hang/b/sa-hinh/bai-1/'].map((at) => pages.find((p) => p.path === at).html).join('');
+  hasAll(html, ['Qua vạch trong 20 giây', 'Đạp côn', 'trên sân mẫu loại 2.']);
+  hasNone(html, ['Mục tiêu khác', 'Bước khác', 'Sân khác', 'sân khác']);
+});
+
 test('an exercise only the newer rule set has gets that rule set alone, undated', () => {
   const late = { ...simRule(NEXT, 1000), exercises: [...simRule(NEXT, 1000).exercises, { no: 3, id: 'new', name: 'Bài mới', faults: [] }] };
-  const course = { exercises: [...COURSE.exercises, { no: 3, lesson: lessonOf('Mới', [{ text: 'Đi' }]) }] };
-  const pages = sitePages({ modules: [{ ...MODULES[0], simulator: { rules: [simRule(CURRENT, 500), late] }, course }], classes: CLASSES, site: 'example.org', logo: LOGO, news: null });
+  const course = { ...COURSE, exercises: [...COURSE.exercises, { no: 3, lesson: lessonOf('Mới', [{ text: 'Đi' }]) }] };
+  const pages = sitePages({ modules: [{ ...MODULES[0], simulator: { rules: [simRule(CURRENT, 500), late] }, courses: [course] }], classes: CLASSES, site: 'example.org', logo: LOGO, news: null });
   const html = pages.find((p) => p.path === 'hang/b/sa-hinh/bai-3/').html;
   hasAll(html, ['<p>Mới</p>', '<h2>Các bước (số sàn)</h2>']);
   hasNone(html, ['id="r-']);
@@ -223,7 +231,7 @@ test('sitemap lists the home page and every page; robots points at it', () => {
 test('on the real lms-data every internal link points at a page that exists', { skip: !dataIds.length }, () => {
   const entries = dataIds.map((id) => {
     const module = readData(id, 'module.json');
-    return { id, module, questions: readData(module.bank ?? id, 'questions.json'), course: module.simulator ? readData(id, module.simulator.course) : null };
+    return { id, module, questions: readData(module.bank ?? id, 'questions.json'), courses: module.simulator ? module.simulator.courses.map((c) => readData(id, c.file)) : [] };
   });
   const catalog = buildCatalog({ classes: readData('classes.json'), entries });
   const pages = sitePages({ modules: catalog.modules, classes: catalog.classes, site: 'example.org', logo: '', news: null });

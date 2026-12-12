@@ -12,7 +12,7 @@ test('load reads config, index and every module, keeping per-module failures', a
   assert.equal(base, `${DATA}/`);
   assert.equal(ads, null);
   assert.equal(analytics, null);
-  assert.deepEqual(entries[0], { id: 'a', module: { order: 1 }, questions: [], course: null });
+  assert.deepEqual(entries[0], { id: 'a', module: { order: 1 }, questions: [], courses: [] });
   assert.equal(entries[1].id, 'b');
   assert.match(entries[1].error, /JSON/);
   assert.deepEqual(entries[2], { id: 'c', error: `${DATA}/c/module.json: HTTP 404` });
@@ -23,7 +23,7 @@ test('a module naming a bank reads that module\'s questions', async () => {
   const fetch = fakeFetch(table({ [`${DATA}/c/module.json`]: { order: 3, bank: 'a' }, [`${DATA}/a/questions.json`]: bank }));
   const read = [];
   const { entries } = await createRepository((url) => { read.push(url); return fetch(url); }).load();
-  assert.deepEqual(entries[2], { id: 'c', module: { order: 3, bank: 'a' }, questions: bank, course: null });
+  assert.deepEqual(entries[2], { id: 'c', module: { order: 3, bank: 'a' }, questions: bank, courses: [] });
   assert.equal(read.filter((url) => url === `${DATA}/a/questions.json`).length, 1, 'a shared bank is fetched once per load');
 });
 
@@ -66,11 +66,17 @@ test('an unexpected error is not swallowed', async () => {
   await assert.rejects(createRepository(fetch).load(), RangeError);
 });
 
-test('a module with a simulator also loads its course, and a missing course refuses the module', async () => {
-  const sim = { order: 1, simulator: { course: 'course.json' } };
-  const { entries } = await createRepository(fakeFetch(table({ [`${DATA}/a/module.json`]: sim, [`${DATA}/a/course.json`]: { type: 2 }, [`${DATA}/b/module.json`]: sim }))).load();
-  assert.deepEqual(entries[0].course, { type: 2 });
-  assert.deepEqual(entries[1], { id: 'b', error: `${DATA}/b/course.json: HTTP 404` });
+test('a module with a simulator also loads every course, and a missing course refuses the module', async () => {
+  const sim = { order: 1, simulator: { courses: [{ id: 'mau', file: 'course.json' }, { id: 'mien-dong', file: 'mien-dong.json' }] } };
+  const { entries } = await createRepository(fakeFetch(table({ [`${DATA}/a/module.json`]: sim, [`${DATA}/a/course.json`]: { type: 2 }, [`${DATA}/a/mien-dong.json`]: { type: 3 }, [`${DATA}/b/module.json`]: sim, [`${DATA}/b/course.json`]: { type: 2 } }))).load();
+  assert.deepEqual(entries[0].courses, [{ type: 2 }, { type: 3 }]);
+  assert.deepEqual(entries[1], { id: 'b', error: `${DATA}/b/mien-dong.json: HTTP 404` });
+});
+
+test('a simulator without a course list, or a course without a file, loads only the courses it can, so the catalog says why', async () => {
+  const { entries } = await createRepository(fakeFetch(table({ [`${DATA}/a/module.json`]: { order: 1, simulator: { course: 'course.json' } }, [`${DATA}/b/module.json`]: { order: 2, simulator: { courses: [{ id: 'x' }, { id: 'mau', file: 'course.json' }] } }, [`${DATA}/b/course.json`]: { type: 2 } }))).load();
+  assert.deepEqual(entries[0].courses, []);
+  assert.deepEqual(entries[1].courses, [{ type: 2 }]);
 });
 
 test('imageUrl, voiceUrl and isReadError', () => {

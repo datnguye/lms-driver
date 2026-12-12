@@ -14,17 +14,21 @@ import { lesson, rehearsalQuestions, startRehearsal } from '../../features/sim/b
 /** Sa hình for the page: the simulator rule set in use, the gearbox, lessons, rehearsal questions, poses on the sample path, the voice files, the roads. */
 function createSim({ repository, progress, random }) {
   const paths = new Map();
+  const { course } = progress;
   const path = (module) => {
-    if (!paths.has(module.id)) paths.set(module.id, buildPath(module.course));
-    return paths.get(module.id);
+    const at = `${module.id} ${course(module).id}`;
+    if (!paths.has(at)) paths.set(at, buildPath(course(module)));
+    return paths.get(at);
   };
   const rule = (module) => module.simulator.rules.find((r) => r.id === progress.selectedRule(module).id) ?? currentRuleSet(module.simulator.rules, progress.today());
-  const rehearsal = (module, no) => rehearsalQuestions(module.course, rule(module), no, progress.gearbox(module));
+  const rehearsal = (module, no) => rehearsalQuestions(course(module), rule(module), no, progress.gearbox(module));
   return {
     /** The simulator rule set sharing **Luyện theo** with the theory exam, else the one in force. */
     rule,
     gearbox: progress.gearbox,
-    lesson: (module, no) => lesson(module.course, rule(module), no, progress.gearbox(module)),
+    /** Sân đang chọn, for every sa hình page. */
+    course,
+    lesson: (module, no) => lesson(course(module), rule(module), no, progress.gearbox(module)),
     rehearsal,
     /** A fresh attempt at exercise `no` (0: all), its options in another order than in the attempt `before`. */
     rehearse: (module, no, before) => startRehearsal(rule(module), no, rehearsal(module, no).length, random, before),
@@ -33,9 +37,9 @@ function createSim({ repository, progress, random }) {
     /** `{ x, y, h }` `f` poses along the module's sample path. */
     pose: (module, f) => poseAt(path(module), f),
     /** Every line the examiner reads, with the URL of its recorded file. */
-    voice: (base, module) => voiceCatalogue(module.simulator, module.course.car).map((clip) => ({ ...clip, url: repository.voiceUrl(base, module.id, clip.id) })),
+    voice: (base, module) => voiceCatalogue(module.simulator, course(module).car).map((clip) => ({ ...clip, url: repository.voiceUrl(base, module.id, clip.id) })),
     /** Route and branches every `step` metres (default 1) with the extra left lane width, for drawing the course. */
-    roads: (module, step = 1) => roadOutline(module.course, step),
+    roads: (module, step = 1) => roadOutline(course(module), step),
   };
 }
 

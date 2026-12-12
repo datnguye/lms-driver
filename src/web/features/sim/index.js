@@ -11,22 +11,35 @@ const STEP_EVERY = 2600;
 let playTimer = 0;
 let carFrame = 0;
 
+const basisOf = (sim, m) => `${sim.rule(m).id} ${sim.gearbox(m)} ${sim.course(m).id}`;
+
 /**
  * The rehearsal of the current route: its questions and where the learner is in it, kept while the page stays open.
- * It starts again under another rule set or gearbox; `state` is null when there is nothing to ask.
+ * It starts again under another rule set, gearbox or course; `state` is null when there is nothing to ask.
  */
 function rehearsal({ ui, sim }, m) {
   const sub = route()[4];
   const no = sub ? Number(sub) || -1 : 0;
   const questions = sim.rehearsal(m, no);
   const key = `${m.id} ${no}`;
-  const basis = `${sim.rule(m).id} ${sim.gearbox(m)}`;
+  const basis = basisOf(sim, m);
   const keep = (state) => ui.rehearsals.set(key, { basis, state });
   if (questions.length && ui.rehearsals.get(key)?.basis !== basis) keep(sim.rehearse(m, no));
   return { no, questions, keep, state: questions.length ? ui.rehearsals.get(key).state : null };
 }
 
-const hasExercise = (m, no) => m.course.exercises.some((e) => e.no === no);
+const RESTARTS = 'Lần diễn tập đang làm đã bắt đầu lại.';
+const isOf = (m) => (key) => key.startsWith(`${m.id} `);
+/** A rehearsal of the module on the current rule set, gearbox and course, answered at least once and not finished: another course starts it again. */
+const rehearsalStarted = ({ ui, sim }, m) => [...ui.rehearsals].some(([key, { basis, state }]) => isOf(m)(key) && basis === basisOf(sim, m) && !state.done && (state.i > 0 || state.picked !== null));
+/** Another course: every rehearsal of the module starts again, even one the learner never reopens before switching back. */
+function pickCourse({ ui, progress }, m, id) {
+  progress.pickCourse(m, id);
+  ui.card = null;
+  for (const key of [...ui.rehearsals.keys()].filter(isOf(m))) ui.rehearsals.delete(key);
+}
+
+const hasExercise = ({ sim }, m, no) => sim.course(m).exercises.some((e) => e.no === no);
 
 function simPage(app, m, arg) {
   const { ctx, progress } = app;
@@ -36,7 +49,7 @@ function simPage(app, m, arg) {
     return rehearsalView(ctx, m, questions, state);
   }
   const no = Number(arg);
-  if (hasExercise(m, no)) progress.see(m, no);
+  if (hasExercise(app, m, no)) progress.see(m, no);
   return exerciseView(ctx, m, no);
 }
 
@@ -70,7 +83,7 @@ function moveCar({ sim }, m, fromAt, toAt) {
 /** Show step `to` of exercise `no`: the car runs there, its sound plays, focus stays on the control used. */
 function goStep(app, m, no, to, focus) {
   const { steps } = app.sim.lesson(m, no);
-  const from = cardStep(app, no);
+  const from = Math.min(cardStep(app, no), steps.length - 1);
   const at = Math.max(0, Math.min(steps.length - 1, to));
   if (at === steps.length - 1) stopPlay(app);
   app.ui.card = { no, step: at };
@@ -173,7 +186,7 @@ function simRoute(app, m, arg) {
   if (!m.simulator) return { html: `<div class="empty">Module này chưa có sa hình. <a href="#/m/${m.id}">Về ${esc(m.short)}</a></div>`, empty: true };
   const html = simPage(app, m, arg);
   const kind = arg === 'rehearse' ? 'rehearse' : arg ? 'lesson' : 'sim';
-  return { html, kind, empty: Boolean(arg && arg !== 'rehearse' && !hasExercise(m, Number(arg))) };
+  return { html, kind, empty: Boolean(arg && arg !== 'rehearse' && !hasExercise(app, m, Number(arg))) };
 }
 
 /** Sa hình `#/m/<id>/sim`, Thẻ bài `…/sim/<no>`, Diễn tập `…/sim/rehearse[/<no>]` and Ngày thi `#/m/<id>/day`. */
@@ -207,12 +220,17 @@ export default {
     else return false;
     return true;
   },
-  onChange({ sim, render, module }, t) {
-    if (t.name !== 'gearbox') return false;
-    sim.gearbox(module(), t.value);
+  onChange(app, t) {
+    const { sim, render, module } = app;
+    const m = module();
+    const restarts = t.name === 'course' && rehearsalStarted(app, m);
+    if (t.name === 'course') pickCourse(app, m, t.value);
+    else if (t.name === 'gearbox') sim.gearbox(m, t.value);
+    else return false;
     render();
-    document.querySelector(`input[name="gearbox"][value="${t.value}"]`).focus();
-    announce(`Hộp số: ${t.value === 'automatic' ? 'Số tự động' : 'Số sàn'}`);
+    if (restarts) document.querySelector('.course-now').insertAdjacentHTML('afterend', `<p class="small course-reset">${RESTARTS}</p>`);
+    document.querySelector(`input[name="${t.name}"][value="${t.value}"]`).focus();
+    announce(t.name === 'course' ? `Đã chọn ${sim.course(m).name}.${restarts ? ` ${RESTARTS}` : ''}` : `Hộp số: ${t.value === 'automatic' ? 'Số tự động' : 'Số sàn'}`);
     return true;
   },
 };

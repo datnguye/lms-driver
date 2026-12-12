@@ -135,8 +135,8 @@ for (const id of dataIds) {
     const module = readData(id, 'module.json');
     const bank = module.bank ?? id;
     assert.equal(readData(bank, 'module.json').bank, undefined, 'a bank reads no other bank');
-    const course = module.simulator ? readData(id, module.simulator.course) : null;
-    assert.deepEqual(moduleProblems(module, readData(bank, 'questions.json'), fs.readdirSync(path.join(DATA, bank, 'images')), course), []);
+    const courses = module.simulator ? module.simulator.courses.map((c) => readData(id, c.file)) : [];
+    assert.deepEqual(moduleProblems(module, readData(bank, 'questions.json'), fs.readdirSync(path.join(DATA, bank, 'images')), courses), []);
   });
 }
 
@@ -144,8 +144,9 @@ const SIM = realSimModule();
 const sim = { skip: !SIM };
 const simProblems = (change) => {
   const module = fixtureSimModule();
-  change(module, module.simulator, module.simulator.rules[0], module.course, (no) => module.course.exercises.find((e) => e.no === no));
-  return moduleProblems(module, module.questions, null, module.course);
+  const [course] = module.courses;
+  change(module, module.simulator, module.simulator.rules[0], course, (no) => course.exercises.find((e) => e.no === no));
+  return moduleProblems(module, module.questions, null, module.courses);
 };
 const fault = (rule, no, index = 0) => rule.exercises[no - 1].faults[index];
 
@@ -191,6 +192,10 @@ for (const [name, change, fragment] of [
   ['a step with an amber light', (m, s, r, c, e) => { e(5).lesson.steps[0].light = 'amber'; }, 'light phải là red hoặc green'],
   ['a question for exercise 12', (m, s, r, c) => { c.rehearsal[1].no = 12; }, 'câu diễn tập 2: cần no'],
   ['a question at an unknown place', (m, s, r, c) => { c.rehearsal[1].at = [1]; }, 'câu diễn tập 2: at không phải'],
+  ['a step 3 m off the sample path', (m, s, r, c, e) => { e(1).lesson.steps[0].at = [22, 121]; }, 'bài 1, bước 1: at cách đường đi mẫu quá 1 m'],
+  ['a step whose car is outside its view', (m, s, r, c, e) => { e(2).view = [100, 100, 30, 20]; }, 'bài 2, bước 1: xe ở at nằm ngoài khung hình'],
+  ['a question 3 m off the sample path', (m, s, r, c) => { c.rehearsal[1].at = [40, 121]; }, 'câu diễn tập 2: at cách đường đi mẫu quá 1 m'],
+  ['a question whose car is outside its exercise view', (m, s, r, c) => { c.rehearsal[1].at = [66, 118]; }, 'câu diễn tập 2: xe ở at nằm ngoài khung hình'],
   ['an automatic why that is not words', (m, s, r, c) => { c.rehearsal[1].whyAuto = 5; }, 'câu diễn tập 2: whyAuto phải là chữ'],
   ['an automatic option that is not words', (m, s, r, c) => { c.rehearsal[1].options[0].auto = 5; }, 'câu diễn tập 2: lựa chọn thiếu text'],
   ['a question hearing an unknown line', (m, s, r, c) => { c.rehearsal[1].hear = 'horn'; }, 'hear horn'],
@@ -206,6 +211,8 @@ for (const [name, change, fragment] of [
   ['a voice fault with an unknown clip', (m, s) => { s.voice.faults.line = 'ghost'; }, 'khóa câu ghost'],
   ['a welcome without the car number', (m, s) => { s.voice.welcome = 'Xin chào.'; }, '{number}'],
   ['ten course exercises', (m, s, r, c) => { c.exercises.pop(); }, 'sân: cần 11 bài'],
+  ['a course without a name', (m, s, r, c) => { delete c.name; }, 'course.json: sân: cần name và note là chữ'],
+  ['a course without a note', (m, s, r, c) => { c.note = 5; }, 'sân: cần name và note là chữ'],
   ['an order that does not end with 11', (m, s, r, c) => { c.order.reverse(); }, 'hoán vị'],
   ['an order that is not a permutation', (m, s, r, c) => { c.order[1] = 3; }, 'hoán vị'],
   ['an open route', (m, s, r, c) => { c.route = 'M0 0 H10'; }, 'liền một vòng'],
@@ -242,14 +249,14 @@ for (const [name, change, fragment] of [
 
 test('the fixture module is well-formed, with or without an exam day', () => {
   const module = fixtureSimModule();
-  assert.deepEqual(moduleProblems(module, module.questions, null, module.course), []);
-  assert.deepEqual(moduleProblems({ ...module, day: null }, module.questions, null, module.course), []);
+  assert.deepEqual(moduleProblems(module, module.questions, null, module.courses), []);
+  assert.deepEqual(moduleProblems({ ...module, day: null }, module.questions, null, module.courses), []);
 });
 
 test('a module whose data has the wrong shape is refused with the reason, the others stay', () => {
   const broken = fixtureSimModule();
   broken.simulator.rules[0].exercises = null;
-  const { modules, refused } = buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'broken', module: broken, questions: broken.questions, course: broken.course }, { id: 'a', module: MODULE, questions: QUESTIONS }] });
+  const { modules, refused } = buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'broken', module: broken, questions: broken.questions, courses: broken.courses }, { id: 'a', module: MODULE, questions: QUESTIONS }] });
   assert.deepEqual(modules.map((m) => m.id), ['a']);
   assert.match(refused[0].problems[0], /^dữ liệu sai cấu trúc: /);
 });
@@ -260,10 +267,10 @@ test('buildCatalog rethrows what is not a shape error', () => {
 });
 
 test('courseProblems accepts the real course and the voice catalogue lists every line once', sim, () => {
-  assert.deepEqual(courseProblems(SIM.course), []);
-  const ids = voiceCatalogue(SIM.simulator, SIM.course.car).map((clip) => clip.id);
+  assert.deepEqual(courseProblems(SIM.courses[0]), []);
+  const ids = voiceCatalogue(SIM.simulator, SIM.courses[0].car).map((clip) => clip.id);
   assert.deepEqual(ids, ['welcome', 'start', ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((no) => `next-${no}`), 'fault-line', 'fault-stopShort', 'fault-timeout30', 'fault-speedChange', 'pass', 'fail']);
-  assert.match(voiceCatalogue(SIM.simulator, SIM.course.car)[0].text, /^Xe số 17,/);
+  assert.match(voiceCatalogue(SIM.simulator, SIM.courses[0].car)[0].text, /^Xe số 17,/);
 });
 
 test('buildCatalog sorts usable modules and refuses broken or unreadable ones with reasons', () => {
@@ -276,7 +283,7 @@ test('buildCatalog sorts usable modules and refuses broken or unreadable ones wi
   ] });
   assert.deepEqual(modules.map((m) => m.id), ['a', 'b']);
   assert.equal(modules[0].questions, QUESTIONS);
-  assert.equal(modules[0].course, null);
+  assert.deepEqual(modules[0].courses, []);
   assert.deepEqual(refused.map((m) => m.id), ['broken', 'gone']);
   assert.deepEqual(refused[1].problems, ['x/module.json: HTTP 404']);
 });
@@ -310,16 +317,65 @@ test('buildCatalog keeps the licence classes, and without them says why', () => 
   assert.deepEqual(refused, [{ id: 'classes.json', problems: ['HTTP 404'] }]);
 });
 
-test('buildCatalog keeps the course of a module with a simulator', () => {
+const MIEN_DONG = { id: 'mien-dong', file: 'mien-dong.json' };
+const twoCourses = () => {
   const module = fixtureSimModule();
-  const { modules, refused } = buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'fx', module, questions: module.questions, course: module.course }] });
+  module.simulator.courses.push(MIEN_DONG);
+  const files = module.courses.map(({ id, ...course }) => course);
+  return { module, files: [files[0], { ...structuredClone(files[0]), name: 'Sân miền Đông' }] };
+};
+
+test('buildCatalog keeps every course of a module with a simulator, each with its id', () => {
+  const { module, files } = twoCourses();
+  const { modules, refused } = buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'fx', module, questions: module.questions, courses: files }] });
   assert.deepEqual(refused, []);
-  assert.equal(modules[0].course, module.course);
+  assert.deepEqual(modules[0].courses.map((c) => [c.id, c.name]), [['mau', files[0].name], ['mien-dong', 'Sân miền Đông']]);
+});
+
+for (const [name, courses, fragment] of [
+  ['no courses', undefined, 'courses cần ít nhất một sân'],
+  ['an empty list', [], 'courses cần ít nhất một sân'],
+  ['a course without a file', [{ id: 'mau' }], 'courses cần ít nhất một sân'],
+  ['an id with capitals', [{ id: 'Mau', file: 'course.json' }], 'courses cần ít nhất một sân'],
+  ['a file outside the module folder', [{ id: 'mau', file: '../a/course.json' }], 'courses cần ít nhất một sân'],
+  ['a file in a subfolder', [{ id: 'mau', file: 'x/y.json' }], 'courses cần ít nhất một sân'],
+  ['two courses with one id', [{ id: 'mau', file: 'course.json' }, { id: 'mau', file: 'b.json' }], 'courses cần ít nhất một sân'],
+]) {
+  test(`a simulator is refused for ${name}`, () => {
+    const module = fixtureSimModule();
+    module.simulator.courses = courses;
+    assert.ok(moduleProblems(module, module.questions, null, module.courses).some((p) => p.includes(fragment)));
+  });
+}
+
+test('each course is checked on its own, its problems led by its file, and shares the default car number', () => {
+  const { module, files } = twoCourses();
+  files[1].exercises.pop();
+  files[1].car = { ...files[1].car, number: 9 };
+  const found = moduleProblems(module, module.questions, null, files);
+  assert.ok(found.includes('mien-dong.json: sân: cần 11 bài, no từ 1 tới 11'), found.join('\n'));
+  assert.ok(found.includes('mien-dong.json: sân: car.number phải là 17 như sân mặc định (chung khẩu lệnh)'), found.join('\n'));
+  assert.ok(found.every((p) => p.startsWith('mien-dong.json: ')), found.join('\n'));
+});
+
+test('the rule sets and the voice are checked once, not once per course and not under a course file', () => {
+  const { module, files } = twoCourses();
+  module.simulator.rules[0].amber = 'maybe';
+  module.simulator.voice.faults.ghost = 'line';
+  const found = moduleProblems(module, module.questions, null, files);
+  assert.deepEqual(found.filter((p) => p.includes('amber')), ['bộ luật sa hình tt12-2025: amber phải là go hoặc stopUnlessPastLine'], found.join('\n'));
+  assert.equal(found.filter((p) => p.includes('ghost')).length, 1, found.join('\n'));
+});
+
+test('a rule set without its automatic table is named once, before any course is read further', () => {
+  const { module, files } = twoCourses();
+  module.simulator.rules[0].automatic = null;
+  assert.deepEqual(moduleProblems(module, module.questions, null, files), ['bộ luật sa hình tt12-2025: automatic phải là bảng']);
 });
 
 test('the voice catalogue lists every line once, the welcome with the car number', () => {
   const module = fixtureSimModule();
-  const clips = voiceCatalogue(module.simulator, module.course.car);
+  const clips = voiceCatalogue(module.simulator, module.courses[0].car);
   assert.equal(new Set(clips.map((clip) => clip.id)).size, clips.length);
   assert.deepEqual([clips[0].id, clips.at(-1).id], ['welcome', 'fail']);
   assert.match(clips[0].text, /^Xe số 17,/);

@@ -113,10 +113,15 @@ export function createProgress({ storage, now, random }) {
     return { passes: last.filter((h) => h.passed).length, total: last.length };
   }
 
-  /** The exercises not opened yet, in order. */
+  /** Sân đang chọn: the course remembered for the module (`lms:<id>:course`), else its default (the first); null without a simulator. */
+  function course(module) {
+    return module.courses.find((c) => c.id === storage.get(key(module, 'course'), null)) ?? module.courses[0] ?? null;
+  }
+
+  /** The exercises of the chosen course not opened yet, in order. */
   function unseen(module) {
     const { seen } = sim(module);
-    return (module.course?.exercises ?? []).map((e) => e.no).filter((no) => !seen.includes(no));
+    return (course(module)?.exercises ?? []).map((e) => e.no).filter((no) => !seen.includes(no));
   }
 
   function selectedRule(module) {
@@ -182,6 +187,8 @@ export function createProgress({ storage, now, random }) {
     /** Tiến độ sa hình (`lms:<id>:sim`): exercises seen, the last full rehearsal `{ at, score, pass }`, the ticked exam-day items. */
     sim,
     recent,
+    course,
+    pickCourse(module, id) { storage.set(key(module, 'course'), id); },
     unseen,
     see(module, no) {
       const { seen } = sim(module);

@@ -94,7 +94,12 @@ async function shootPhones(browser, only) {
       await openView(page, scenario, theme, route, []);
       for (const selector of clicks) await page.click(selector);
       await page.waitForTimeout(150);
-      await page.screenshot({ path: shot(label) });
+      try {
+        await page.screenshot({ path: shot(label), timeout: 15000 });
+      } catch (error) {
+        if (error.name !== 'TimeoutError') throw error;
+        problems.push(`${label}: screenshot timed out`);
+      }
       problems.push(...(await page.evaluate(`(${LAYOUT_JS.trim()})()`)).map((p) => `${label}: ${p}`));
     }
     await context.close();

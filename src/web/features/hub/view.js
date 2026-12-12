@@ -70,7 +70,7 @@ export function hubView(ctx, m) {
   const recent = progress.recent(m);
   const sim = m.simulator ? ctx.sim.rule(m) : null;
   const state = progress.sim(m);
-  const total = m.course?.exercises.length ?? 0;
+  const total = ctx.sim.course(m)?.exercises.length ?? 0;
   return `<h1>${esc(m.name)}</h1>
     ${upcomingNotice(ctx, m)}
     ${ruleLine(ctx, m)}
