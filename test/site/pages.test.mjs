@@ -197,6 +197,7 @@ test('the about page names the classes, the bank and its source, links the guide
 
 test('the home page intro links the class list, the bank and the B guides, all pages that exist', () => {
   const home = fs.readFileSync(path.join(import.meta.dirname, '../../src/web/index.html'), 'utf8');
+  assert.ok(home.includes('<p>Ngoài lý thuyết: <a href="hang/b/lo-trinh/">'), 'the guides fit one line');
   for (const href of ['hang/', 'cau-hoi/', 'hang/b/lo-trinh/', 'hang/b/sa-hinh/', 'hang/b/ngay-thi/']) assert.ok(home.includes(`<a href="${href}">`) && PAGES[href], href);
 });
 
