@@ -8,17 +8,27 @@ import { dataIds, readData } from '../helpers.mjs';
 
 const CURRENT = { id: 'current', name: 'Thông tư 12/2025/TT-BCA', effective: '2025-06-01', questions: 2, minutes: 20, passMark: 2, criticalFails: true, draw: null };
 const NEXT = { id: 'next', name: 'Thông tư 108/2026/TT-BCA', effective: '2027-03-01', questions: 3, minutes: 33, passMark: 3, criticalFails: false, draw: null, provisional: true };
-const CHAPTERS = [{ id: 1, short: 'Luật', name: 'Quy tắc <giao thông>' }, { id: 2, short: 'Biển', name: 'Biển báo' }];
+const CHAPTERS = [{ id: 1, short: 'Luật', name: 'Quy tắc <giao thông>', intro: 'Chương <luật> đầu' }, { id: 2, short: 'Biển', name: 'Biển báo', groups: [{ id: 'ban', short: 'Cấm', name: 'Biển cấm', intro: 'Hình tròn <đỏ>' }, { id: 'warn', short: 'Nguy hiểm', name: 'Biển nguy hiểm' }] }];
 const q = (id, patch) => ({ id, chapter: 1, text: `Câu hỏi ${id}`, options: ['Một', 'Hai'], answer: 2, critical: false, image: null, ...patch });
 const BANK = [
   q(1, { critical: true, image: 'a b.webp', explain: { why: 'Vì <luật>', tip: 'Nhớ "hai"', source: 'Điều 9' } }),
   q(2, { explain: { why: 'Vì vậy', tip: null, source: null } }),
-  q(3, { chapter: 2, text: 'x'.repeat(90) }),
+  q(3, { chapter: 2, group: 'ban', text: 'x'.repeat(90) }),
 ];
+const fault = (id, points, patch) => ({ id, text: `Lỗi <${id}>`, points, every: 'once', limit: null, exempt: [], ...patch });
+const simRule = (rule, tol) => ({ id: rule.id, name: rule.name, effective: rule.effective, minutes: 18, start: 100, passMark: 80, speedLimit: 24, stopTolerance: { default: tol }, general: [fault('stall', 5)], extra: [], automatic: { 2: 'Không chấm <số tự động>' }, exercises: [{ no: 1, id: 'start', name: 'Xuất phát', faults: [fault('belt', 5)] }, { no: 2, id: 'gear', name: 'Tăng số', faults: [] }] });
+const lessonOf = (goal, steps) => ({ goal, steps, look: ['Nhìn <gương>'], traps: [['Quên <xi nhan>', 'Đặt tay sẵn']] });
+const COURSE = { exercises: [
+  { no: 1, lesson: lessonOf('Qua vạch trong 20 giây', [{ text: 'Đạp côn', auto: 'Giữ phanh' }, { text: 'Vào số 1', manual: true }]) },
+  { no: 2, lesson: lessonOf('Dừng cách vạch {tol} cm', [{ text: 'Lên số 2' }]) },
+] };
+const MOTO = { kind: 'motorbike', exercises: [{ no: 1, lesson: lessonOf('Hình số 8', [{ text: 'Chờ lệnh', rule: 'current' }, { text: 'Bật xi nhan', rule: 'next' }]) }] };
+const JOURNEY = { checked: '2026-12-05', timeline: [{ label: 'Khai giảng', span: '7 ngày', text: 'Trường <gửi>' }, { label: 'Học', text: 'Lý thuyết' }], steps: [{ title: 'Điều kiện', summary: 'Đủ tuổi', source: 'Luật <2024>', items: [{ label: 'Tuổi', text: 'Đủ 18' }, { label: 'Mang theo', text: 'Căn cước', until: '2026-12-31' }, { label: 'Nhận diện', text: 'Định danh', from: '2027-01-01' }] }] };
+const DAY = { note: 'Hỏi <trung tâm>', order: [['Lý thuyết', 'Trên máy'], ['Sa hình', '11 bài']], bring: ['Căn cước <gốc>'], car: ['Chỉnh ghế'], calm: [['Chết máy', 'Bình tĩnh nổ lại']] };
 const MODULES = [
-  { id: 'b', chapters: CHAPTERS, rules: [CURRENT, NEXT], questions: BANK },
+  { id: 'b', chapters: CHAPTERS, rules: [CURRENT, NEXT], questions: BANK, source: 'Cục <CSGT>', journey: JOURNEY, day: DAY, simulator: { beta: true, rules: [simRule(CURRENT, 500), simRule(NEXT, 1000)] }, course: COURSE },
   { id: 'b1', chapters: CHAPTERS, rules: [CURRENT], questions: [BANK[1], { ...BANK[0], critical: false }] },
-  { id: 'a1', chapters: CHAPTERS, rules: [CURRENT], questions: [{ ...BANK[0], id: 1, source600: 1 }] },
+  { id: 'a1', chapters: CHAPTERS, rules: [CURRENT], questions: [{ ...BANK[0], id: 1, source600: 1 }], simulator: { rules: [{ ...simRule(CURRENT, 500), exercises: [{ no: 1, id: 'figure8', name: 'Hình số 8', faults: [] }], automatic: {} }, { ...simRule(NEXT, 500), exercises: [{ no: 1, id: 'figure8', name: 'Hình số 8', faults: [] }], automatic: {} }] }, course: MOTO },
 ];
 const CLASSES = {
   groups: [{ id: 'car', name: 'Ô tô' }, { id: 'moto', name: 'Xe máy' }, { id: 'truck', name: 'Xe tải' }],
@@ -30,17 +40,18 @@ const CLASSES = {
   ],
 };
 const LOGO = '<svg id="logo"></svg>';
-const build = (news = 'https://news.example/') => Object.fromEntries(sitePages({ modules: MODULES, classes: CLASSES, site: 'example.org', logo: LOGO, news }).map((p) => [p.path, p.html]));
+const FORM = 'https://forms.example/f?m={module}&q={question}';
+const build = (news = 'https://news.example/', feedback = FORM) => Object.fromEntries(sitePages({ modules: MODULES, classes: CLASSES, site: 'example.org', logo: LOGO, news, feedback }).map((p) => [p.path, p.html]));
 const PAGES = build();
 
 test('one page for the bank, each chapter, each question, the class list and each class with a module', () => {
-  assert.deepEqual(Object.keys(PAGES), ['cau-hoi/', 'cau-hoi/chuong-1/', 'cau-hoi/chuong-2/', 'cau-hoi/1/', 'cau-hoi/2/', 'cau-hoi/3/', 'hang/', 'hang/a1/', 'hang/b1/', 'hang/b/']);
+  assert.deepEqual(Object.keys(PAGES), ['cau-hoi/', 'cau-hoi/chuong-1/', 'cau-hoi/chuong-2/', 'cau-hoi/1/', 'cau-hoi/2/', 'cau-hoi/3/', 'hang/', 'hang/a1/', 'hang/b1/', 'hang/b/', 'hang/a1/sa-hinh/', 'hang/a1/sa-hinh/bai-1/', 'hang/b/lo-trinh/', 'hang/b/ngay-thi/', 'hang/b/sa-hinh/', 'hang/b/sa-hinh/bai-1/', 'hang/b/sa-hinh/bai-2/', 'gioi-thieu/']);
 });
 
 test('every page has its meta, canonical, relative assets, the logo home, the menu into the app, crumbs and the footer with privacy, dark theme and no script', () => {
   for (const [where, html] of Object.entries(PAGES)) {
     const up = '../'.repeat(where.split('/').filter(Boolean).length);
-    for (const part of ['<html lang="vi" data-theme="dark">', `<link rel="canonical" href="https://example.org/${where}">`, `<meta property="og:url" content="https://example.org/${where}">`, '<meta property="og:title" content="', '<meta property="og:image" content="https://example.org/', `href="${up}manifest.webmanifest"`, `href="${up}assets/brand/apple-touch-icon.png"`, '<meta name="theme-color" content="#141110">', '<meta name="description" content="', `href="${up}assets/style.css"`, `<a class="brand" href="${up}">${LOGO}`, `href="${up}#/"`, `href="${up}#/news"`, 'aria-current="page"', 'CC BY-ND 4.0', `<a href="${up}#/privacy">Quyền riêng tư</a>`]) assert.ok(html.includes(part), `${where}: ${part}`);
+    for (const part of ['<html lang="vi" data-theme="dark">', `<link rel="canonical" href="https://example.org/${where}">`, `<meta property="og:url" content="https://example.org/${where}">`, '<meta property="og:title" content="', '<meta property="og:image" content="https://example.org/', `href="${up}manifest.webmanifest"`, `href="${up}assets/brand/apple-touch-icon.png"`, '<meta name="theme-color" content="#141110">', '<meta name="description" content="', `href="${up}assets/style.css"`, `<a class="brand" href="${up}">${LOGO}`, `href="${up}#/"`, `href="${up}#/news"`, 'aria-current="page"', 'CC BY-ND 4.0', `<a href="${up}gioi-thieu/">Giới thiệu</a>`, `<a href="${up}#/privacy">Quyền riêng tư</a>`]) assert.ok(html.includes(part), `${where}: ${part}`);
     assert.doesNotMatch(html, /<script/, where);
   }
 });
@@ -83,6 +94,81 @@ test('the bank and chapter pages list chapters and questions with critical marks
   assert.ok(!PAGES['cau-hoi/chuong-2/'].includes('Điểm liệt<'));
 });
 
+test('a chapter page shows its intro; a chapter with groups lists questions under each group with its intro', () => {
+  assert.ok(PAGES['cau-hoi/chuong-1/'].includes('<p>Chương &lt;luật&gt; đầu</p>') && !PAGES['cau-hoi/chuong-1/'].includes('section-h'));
+  const two = PAGES['cau-hoi/chuong-2/'];
+  assert.match(two, /<h2 class="section-h" id="g-ban">Biển cấm<\/h2><p>Hình tròn &lt;đỏ&gt;<\/p><ol class="q-list"><li><a href="..\/..\/cau-hoi\/3\/">/);
+  assert.match(two, /<h2 class="section-h" id="g-warn">Biển nguy hiểm<\/h2><ol class="q-list"><\/ol>/);
+});
+
+test('a class page links the guides its module has, and only those', () => {
+  for (const slug of ['lo-trinh', 'ngay-thi', 'sa-hinh']) assert.ok(PAGES['hang/b/'].includes(`href="../../hang/b/${slug}/"`), slug);
+  assert.ok(PAGES['hang/a1/'].includes('href="../../hang/a1/sa-hinh/"') && !PAGES['hang/a1/'].includes('lo-trinh') && !PAGES['hang/b1/'].includes('Hướng dẫn lấy bằng'));
+});
+
+test('the journey page: milestones, every step with dated items shown with their days, sources, the check day and a link into the app', () => {
+  const html = PAGES['hang/b/lo-trinh/'];
+  assert.ok(html.includes('<b>Khai giảng</b> <span class="tag">7 ngày</span> <span class="muted">Trường &lt;gửi&gt;</span>') && html.includes('<b>Học</b> <span class="muted">'));
+  assert.ok(html.includes('<b>Mang theo</b> <span class="tag">◷ Tới 31/12/2026</span>') && html.includes('<b>Nhận diện</b> <span class="tag">◷ Từ 01/01/2027</span>') && html.includes('<dt><b>Tuổi</b></dt><dd>Đủ 18</dd>'));
+  assert.ok(html.includes('Luật &lt;2024&gt;') && html.includes('Kiểm chứng ngày 05/12/2026') && html.includes('href="../../../#/m/b/journey"'));
+  const bare = sitePages({ modules: [{ ...MODULES[0], journey: { ...JOURNEY, timeline: undefined } }], classes: CLASSES, site: 'example.org', logo: LOGO, news: null }).find((p) => p.path === 'hang/b/lo-trinh/');
+  assert.ok(!bare.html.includes('Từ lúc học tới ngày thi'));
+});
+
+test('the exam day page lists the order with its note, what to bring, the car checks and staying calm, linking into the app', () => {
+  const html = PAGES['hang/b/ngay-thi/'];
+  for (const part of ['<li><b>Lý thuyết</b>: Trên máy</li>', 'Hỏi &lt;trung tâm&gt;', '<li>Căn cước &lt;gốc&gt;</li>', '<li>Chỉnh ghế</li>', '<dt><b>Chết máy</b></dt><dd>Bình tĩnh nổ lại</dd>', 'href="../../../#/m/b/day"']) assert.ok(html.includes(part), part);
+});
+
+const hasAll = (html, parts) => {
+  for (const part of parts) assert.ok(html.includes(part), part);
+};
+const hasNone = (html, parts) => {
+  for (const part of parts) assert.ok(!html.includes(part), part);
+};
+
+test('the sa hình page: each rule set with its days, exercises with a goal only when the rule sets word it the same, general faults once when they agree', () => {
+  const html = PAGES['hang/b/sa-hinh/'];
+  assert.match(html, /Từ 01\/06\/2025 tới 28\/02\/2027<\/b> \(Thông tư 12\/2025\/TT-BCA\): 18 phút, bắt đầu 100 điểm, đạt từ 80\./);
+  hasAll(html, ['<b>Bài 1 · Xuất phát</b></a> <span class="muted">Qua vạch trong 20 giây</span>', '<b>Bài 2 · Tăng số</b></a></li>', '<td>Lỗi &lt;stall&gt;</td><td class="num">−5</td>', 'href="../../../#/m/b/sim"']);
+  hasNone(html, ['Dừng cách vạch', 'id="r-0"']);
+});
+
+test('sa hình pages carry the Beta tag only while the simulator is beta; guide pages have their headings', () => {
+  for (const where of ['hang/b/sa-hinh/', 'hang/b/sa-hinh/bai-1/']) assert.ok(PAGES[where].includes('>Beta</span>'), where);
+  hasNone(PAGES['hang/a1/sa-hinh/'], ['>Beta<']);
+  hasAll(PAGES['hang/b/lo-trinh/'], ['<h1>Lộ trình lấy bằng lái hạng B</h1>', '<p>1 bước, từ lúc chưa đăng ký học tới khi cầm bằng.</p>']);
+  hasAll(PAGES['hang/b/ngay-thi/'], ['<h1>Chuẩn bị ngày thi bằng lái hạng B</h1>']);
+  hasAll(PAGES['hang/b/'], ['<h2 id="h-guide">Hướng dẫn lấy bằng</h2>']);
+});
+
+test('an exercise the same under every rule set: one block with h2 sections, manual and automatic steps when they differ, look, traps, its faults, neighbours, a link into the app', () => {
+  const one = PAGES['hang/b/sa-hinh/bai-1/'];
+  hasAll(one, ['<h2>Các bước (số sàn)</h2><ol class="steps"><li>Đạp côn</li><li>Vào số 1</li></ol>', '<h2>Các bước (số tự động)</h2><ol class="steps"><li>Giữ phanh</li></ol>', '<li>Nhìn &lt;gương&gt;</li>', 'hỏi thầy mốc', '<dt><b>Quên &lt;xi nhan&gt;</b></dt><dd>Đặt tay sẵn</dd>', '<td>Lỗi &lt;belt&gt;</td>', 'href="../../../../hang/b/sa-hinh/bai-2/">Bài 2', 'href="../../../../#/m/b/sim/1"', '<a href="../../../../hang/b/sa-hinh/">Sa hình</a> › <span aria-current="page">Bài 1</span>', 'content="Bài 1 Xuất phát sa hình hạng B: Qua vạch trong 20 giây"']);
+  hasNone(one, ['id="r-0"', '>Bài 0', '<h3>']);
+});
+
+test('an exercise worded differently by rule set: a dated panel per rule set with h3 sections; the automatic note replaces automatic steps; no faults, no table', () => {
+  const two = PAGES['hang/b/sa-hinh/bai-2/'];
+  hasAll(two, ['<section class="panel" aria-labelledby="r-0"><h2 id="r-0">Từ 01/06/2025 tới 28/02/2027 (Thông tư 12/2025/TT-BCA)</h2>', '<p>Dừng cách vạch 50 cm</p>', '<p>Dừng cách vạch 100 cm</p>', '<h3>Các bước (số sàn)</h3>', '<b>Xe số tự động:</b> Không chấm &lt;số tự động&gt;', 'các bước, mốc căn, lỗi hay mắc và điểm bị trừ.']);
+  hasNone(two, ['Các bước (số tự động)', 'Lỗi bị trừ ở bài', 'Bài 3']);
+});
+
+test('a motorbike exercise has one step list per rule set and the motorbike look heading', () => {
+  const html = PAGES['hang/a1/sa-hinh/bai-1/'];
+  hasAll(html, ['<h3>Các bước</h3><ol class="steps"><li>Chờ lệnh</li></ol>', '<h3>Các bước</h3><ol class="steps"><li>Bật xi nhan</li></ol>', 'Cách đi tham khảo']);
+  hasNone(html, ['số tự động', 'hỏi thầy mốc']);
+});
+
+test('an exercise only the newer rule set has gets that rule set alone, undated', () => {
+  const late = { ...simRule(NEXT, 1000), exercises: [...simRule(NEXT, 1000).exercises, { no: 3, id: 'new', name: 'Bài mới', faults: [] }] };
+  const course = { exercises: [...COURSE.exercises, { no: 3, lesson: lessonOf('Mới', [{ text: 'Đi' }]) }] };
+  const pages = sitePages({ modules: [{ ...MODULES[0], simulator: { rules: [simRule(CURRENT, 500), late] }, course }], classes: CLASSES, site: 'example.org', logo: LOGO, news: null });
+  const html = pages.find((p) => p.path === 'hang/b/sa-hinh/bai-3/').html;
+  hasAll(html, ['<p>Mới</p>', '<h2>Các bước (số sàn)</h2>']);
+  hasNone(html, ['id="r-']);
+});
+
 test('a class page: what it drives, old names, every rule set with the days it applies, chapters with counts, its own critical questions by bank number', () => {
   const b = PAGES['hang/b/'];
   assert.ok(b.includes('Ô tô &lt;9 chỗ&gt;. Từ 18 tuổi. Trước 2025 là hạng B1, B2.'));
@@ -102,9 +188,16 @@ test('the class list groups classes with a module and hides empty groups', () =>
 
 test('without a news server the menu has no Tin tức', () => assert.ok(Object.values(build(null)).every((html) => !html.includes('#/news'))));
 
-test('the home page intro links the class list and the bank, both pages that exist', () => {
+test('the about page names the classes, the bank and its source, links the guides the bank module has, the empty feedback form, GitHub and privacy', () => {
+  hasAll(PAGES['gioi-thieu/'], ['(3 hạng)', 'href="../cau-hoi/">Bộ 3 câu hỏi</a>', 'nguyên văn bộ chính thức (Cục &lt;CSGT&gt;)', 'href="../hang/b/sa-hinh/"', 'href="../hang/b/lo-trinh/"', 'href="../hang/b/ngay-thi/"', 'href="https://forms.example/f?m=&amp;q=">mẫu góp ý</a>', 'href="https://github.com/datnguye">GitHub</a>', 'href="../#/privacy"']);
+  hasNone(build(null, null)['gioi-thieu/'], ['mẫu góp ý']);
+  const bare = sitePages({ modules: [{ ...MODULES[0], journey: null, day: null, simulator: null }], classes: CLASSES, site: 'example.org', logo: LOGO, news: null }).find((p) => p.path === 'gioi-thieu/');
+  hasNone(bare.html, ['hang/b/sa-hinh/', 'hang/b/lo-trinh/', 'hang/b/ngay-thi/']);
+});
+
+test('the home page intro links the class list, the bank and the B guides, all pages that exist', () => {
   const home = fs.readFileSync(path.join(import.meta.dirname, '../../src/web/index.html'), 'utf8');
-  for (const href of ['hang/', 'cau-hoi/']) assert.ok(home.includes(`<a href="${href}">`) && PAGES[href], href);
+  for (const href of ['hang/', 'cau-hoi/', 'hang/b/lo-trinh/', 'hang/b/sa-hinh/', 'hang/b/ngay-thi/']) assert.ok(home.includes(`<a href="${href}">`) && PAGES[href], href);
 });
 
 test('the home page gets canonical and Open Graph tags with the preview picture, its description escaped', () => {

@@ -31,7 +31,7 @@ fs.writeFileSync(path.join(OUT, 'sw.js'), fillServiceWorker(fs.readFileSync(path
 const home = fs.readFileSync(path.join(ROOT, 'src/web/index.html'), 'utf8');
 fs.writeFileSync(path.join(OUT, 'index.html'), home.replace('<!-- home-meta -->', homeMeta(site, home.match(/<meta name="description" content="([^"]*)">/)[1])));
 const logo = fs.readFileSync(path.join(ROOT, 'src/web/index.html'), 'utf8').match(/<template id="logo">([\s\S]*?)<\/template>/)[1];
-const pages = sitePages({ modules: catalog.modules, classes: catalog.classes, site, logo, news: config.news });
+const pages = sitePages({ modules: catalog.modules, classes: catalog.classes, site, logo, news: config.news, feedback: config.feedback });
 for (const { path: dir, html } of pages) {
   fs.mkdirSync(path.join(OUT, dir), { recursive: true });
   fs.writeFileSync(path.join(OUT, dir, 'index.html'), html);

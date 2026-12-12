@@ -370,6 +370,14 @@ td.nowrap, td .tag, td > a { white-space: nowrap; }
 .google-page h1.q-text { font-size: 1.35rem; }
 .google-foot { max-width: 1120px; margin: 0 auto; padding: 0 20px 48px; }
 .google-page ol.options { list-style: none; }
+.google-page ol.steps { padding-left: 1.5em; display: grid; gap: 6px; }
+.google-page h3 { margin: 20px 0 8px; font-size: 1rem; }
+.google-page dt { margin-top: 10px; }
+.google-page dd { margin: 2px 0 0; }
+.google-page .fault-table { width: 100%; font-size: .88rem; }
+.google-page .fault-table td { padding: 6px; }
+.google-page .fault-table td.num { min-width: 5.5em; }
+.google-page .fault-table td.stop { color: var(--bad); font-weight: 700; }
 .share-url { width: 100%; font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 8px; padding: 10px 12px; margin: 8px 0 12px; }
 /* Cài lên điện thoại */
 .install-card.wide, .install-now.wide { margin-top: 24px; }

@@ -53,7 +53,7 @@ async function shootViews(pages, only, runAxe) {
   return problems;
 }
 
-const GOOGLE_PAGES = ['cau-hoi/', 'cau-hoi/chuong-1/', 'cau-hoi/chuong-6/', 'cau-hoi/1/', 'cau-hoi/19/', 'cau-hoi/486/', 'cau-hoi/600/', 'hang/', 'hang/a1/', 'hang/b1/', 'hang/c/'];
+const GOOGLE_PAGES = ['cau-hoi/', 'cau-hoi/chuong-1/', 'cau-hoi/chuong-6/', 'cau-hoi/1/', 'cau-hoi/19/', 'cau-hoi/486/', 'cau-hoi/600/', 'hang/', 'hang/a1/', 'hang/b1/', 'hang/c/', 'cau-hoi/chuong-5/', 'hang/b/', 'hang/b/lo-trinh/', 'hang/b/ngay-thi/', 'hang/b/sa-hinh/', 'hang/b/sa-hinh/bai-5/', 'hang/a1/sa-hinh/bai-1/', 'gioi-thieu/'];
 
 /** The pages for Google are built, not mocked: build _site/ from lms-data and shoot a sample of each kind. */
 async function shootGoogle(page, runAxe) {

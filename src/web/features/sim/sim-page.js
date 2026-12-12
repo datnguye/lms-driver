@@ -26,7 +26,8 @@ export function pointsText(fault) {
   return `−${esc(fault.points)}${every}${fault.exempt.length ? ` (không tính ở bài ${esc(fault.exempt.join(', '))})` : ''}`;
 }
 
-const faultTable = (faults) => `<table class="fault-table"><tbody>${faults.map((f) => `<tr><td>${esc(f.text)}</td><td class="num${f.points === null ? ' stop' : ''}">${pointsText(f)}</td></tr>`).join('')}</tbody></table>`;
+/** The fault table of an exercise or the general faults: name and points, Đình chỉ marked. */
+export const faultTable = (faults) => `<table class="fault-table"><tbody>${faults.map((f) => `<tr><td>${esc(f.text)}</td><td class="num${f.points === null ? ' stop' : ''}">${pointsText(f)}</td></tr>`).join('')}</tbody></table>`;
 const emptySim = (m, text) => `<div class="empty">${text} <a class="btn" href="#/m/${m.id}/sim">${ICON.back}Về sa hình</a></div>`;
 
 /** What the next simulator rule set changes, in words, from its own numbers. */

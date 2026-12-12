@@ -14,6 +14,7 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Hạng A1 (xe máy) | `a1` | Thi sát hạch bằng lái xe máy hạng A1 (≤125 cm³); bộ 250 câu và cấu trúc đề dùng chung cho hạng A (module `a` đọc bộ câu của `a1`), chỉ khác điểm đạt tới 28/02/2027. |
 | Hạng A, B1, C1, C, D1, D2, D, BE, C1E, CE, D1E, D2E, DE | `a`, `b1`, `c1`, `c`, `d1`, `d2`, `d`, `be`, `c1e`, `ce`, `d1e`, `d2e`, `de` | Module lý thuyết của các hạng còn lại; đọc **bộ câu gốc** `b` (A đọc `a1`), có luật thi riêng. |
 | Chương | `Chapter` | Một nhóm câu hỏi trong bộ, theo cách bộ chính thức chia. |
+| Giới thiệu chương | `Chapter.intro`, `Group.intro` | Một đoạn do trang viết nói chương hay nhóm hỏi về gì và học sao cho nhanh, hiện trên trang chương cho Google. |
 | Bộ câu hỏi | `questions.json` | Mọi câu hỏi của module; với `b` là bộ 600 câu chính thức. |
 | Rủ bạn ôn cùng | `share-link`, `classLink()` | Gửi link trang hạng cho bạn qua bảng chia sẻ của máy (có Zalo), hay chép link. |
 | Học chung, chơi chung | `features/friends/business/challenge.js`, `features/friends/friend-page.js`, [0026](decisions/0026-link-mang-trang-thai.md) | Chép link câu, Thi cùng đề, Đua cùng lượt và thách bạn ở Thử thách hằng ngày: mọi việc làm cùng bạn bè đi qua một link người học tự gửi, mang trạng thái cần để làm cùng; không máy chủ. |
@@ -28,7 +29,8 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Hạt giống | `Run.seed`, `startRun({ seed })` | Số quyết định đáp án trên bảng và kế hoạch lái của một lượt chạy; cùng hạt giống và cùng câu là cùng lượt. |
 | Cài lên màn hình chính | `manifest.webmanifest`, `sw.js` | Trang cài như app và dùng được khi mất mạng sau lần mở đầu. |
 | Từ lúc học tới ngày thi | `journey.timeline`, `timelineHtml()` | Dòng thời gian ở đầu **Lộ trình lấy bằng**: các mốc từ khai giảng tới ngày thi, mỗi mốc kèm thời hạn luật cho. |
-| Trang cho Google | `src/site/`, `sitePages()` | HTML tĩnh dựng lúc build cho từng câu, chương và hạng, để Google tìm thấy; dẫn vào trang học. |
+| Trang cho Google | `src/site/`, `sitePages()` | HTML tĩnh dựng lúc build cho từng câu, chương, hạng và hướng dẫn của hạng (lộ trình, ngày thi, sa hình và từng bài) và trang **Giới thiệu** (`aboutPage()`, `/gioi-thieu/`), để Google tìm thấy; dẫn vào trang học. |
+| Hướng dẫn lấy bằng | `guides()`, `/hang/<id>/{lo-trinh,ngay-thi,sa-hinh}/` | Khối link trên trang hạng cho Google tới các trang lộ trình, ngày thi, sa hình mà module có. |
 | Sân xe mô tô | `course.kind: "motorbike"`, `isMotorbike()` | Sân sa hình hạng A1, A: hình số 8, vạch đường thẳng, đường có vạch cản, đường gồ ghề, vẽ theo kích thước QCVN 15:2026, có đường đi mẫu cho xe máy thi; không khẩu lệnh. |
 | Bộ câu gốc | `Module.bank`, `ownQuestions()` | Module có bộ câu và hình mà hạng khác đọc chung; hạng lấy cả bộ hay một phần (`pool`), với câu điểm liệt riêng (`critical`). |
 | Câu hỏi | `Question` | Nội dung, 2–4 đáp án, đáp án đúng, có thể kèm hình. |
