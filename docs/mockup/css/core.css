@@ -294,7 +294,6 @@ button, .btn, .option, .nav-grid button, a { touch-action: manipulation; -webkit
 .haz-key { color: var(--hazard); }
 .lg { width: 14px; height: 14px; vertical-align: -2px; }
 .legend-inline { white-space: normal; }
-.sim-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .gearbox { border: 0; padding: 0; margin: 12px 0 0; display: flex; gap: 8px; flex-wrap: wrap; }
 .gearbox legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
 .chip-radio { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 44px; font-weight: 600; }
@@ -565,10 +564,15 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .ex-sub .icon { width: 14px; height: 14px; }
 .ex-links a > .icon:last-child { color: var(--muted); }
 .ex-no.seen { background: var(--ok); border-color: var(--ok); color: #111; }
+.map-panel { margin: 12px 0 6px; }
+.map-panel .course-wrap { max-width: max(60vh * var(--r), 480px); margin-inline: auto; }
+.ex-panel { margin-top: 16px; }
+@media (min-width: 901px) {
+  .ex-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+  .ex-links li { display: grid; }
+  .ex-links li:nth-child(2) { border-top: 0; }
+}
 @media (max-width: 900px) { .guide-grid { grid-template-columns: minmax(0, 1fr); } }
-.sim-grid.list-first { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
-.sim-grid.wide-map { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 900px) { .sim-grid.list-first { grid-template-columns: minmax(0, 1fr); } }
 .stack-col { display: grid; gap: 16px; align-content: start; }
 .miss-list a { display: inline-flex; align-items: center; min-height: 44px; }
 .fault-table td.num { white-space: nowrap; }
@@ -584,9 +588,6 @@ details[open] > summary > .icon:last-child { transform: rotate(180deg); }
 .check-list label:has(input:checked) { color: var(--muted); text-decoration: line-through; }
 @media (max-width: 900px) { .plan, .ex-grid, .reh-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 520px) { .ex-head h1 { font-size: 1.25rem; } .step-fig .course, .reh-fig .course { max-height: 34vh; } :is(.step-fig, .reh-fig) .course:not(.moto) { max-width: calc(34vh * var(--r, 1.7)); } .reh-bar h1 { font-size: 1.2rem; } }
-@media (max-width: 900px) {
-  .sim-grid { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 520px) {
   .ex-pin { width: 24px; height: 24px; min-height: 24px; margin: -12px 0 0 -12px; font-size: .72rem; }
   .fault-table { margin-left: 0; width: 100%; }

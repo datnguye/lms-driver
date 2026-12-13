@@ -230,17 +230,15 @@ function motoSimView(m) {
   const added = (up) => up.general.length + up.extra.length - r.general.length - r.extra.length;
   const pins = m.course.exercises.map((e) => `<a class="ex-pin" style="left:${(e.at[0] / m.course.size[0]) * 100}%;top:${(e.at[1] / m.course.size[1]) * 100}%" href="#/m/${m.id}/sim/${e.no}" aria-label="Bài ${e.no}: ${esc(r.exercises[e.no - 1].name)}">${e.no}</a>`).join('');
   return `<div class="page-head"><h1>Sa hình · ${esc(m.short)} ${BETA}</h1></div>
+    <section class="panel map-panel" aria-labelledby="h-course"><h2 id="h-course">Sơ đồ sân</h2><div class="course-wrap" style="--r:${m.course.size[0] / m.course.size[1]}">${motoSvg(m, null, `Sơ đồ sân sát hạch: ${m.course.name}`)}${pins}</div><p class="muted course-note">${esc(m.course.note)}${m.course.vehicle?.illustrative ? ` ${ILLUSTRATIVE}` : ''}</p><p class="muted course-note">Bấm số trên sơ đồ để mở bài.</p></section>
     ${ruleLine(m, true)}
     ${later.map((up) => `<p class="notice" role="note">${ICON.clock}Từ <b>${fmtDate(up.effective)}</b> sa hình đổi: ${up.minutes} phút, thêm ${added(up)} lỗi chung (${esc(up.name)}).</p>`).join('')}
     <div class="grid-2 paths">
       <a class="panel path-card" href="#/m/${m.id}/sim/1"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><h2>1. Học từng bài</h2><p class="muted">${isFigure(m) ? 'Các bước theo thứ tự, cách đi tham khảo, lỗi hay mắc.' : 'Ga, phanh, hướng nhìn theo thứ tự, cách đi tham khảo, lỗi hay mắc.'}</p>${meter(0, n, `Đã học 0/${n} bài`)}<p class="path-state">Đã học <b>0/${n}</b> bài</p><span class="path-go">Bắt đầu từ bài 1 ${ICON.chev}</span></a>
       <a class="panel path-card" href="#/m/${m.id}/sim/rehearse"><span class="path-ico" aria-hidden="true">${ICON.play}</span><h2>2. Diễn tập bài thi</h2><p class="muted">Đọc tình huống, chọn việc phải làm; chọn sai bị trừ điểm ${scorer(r).like}.</p><p class="path-state">Chưa diễn tập lần nào</p><span class="path-go">Diễn tập ${n} bài ${ICON.chev}</span></a>
     </div>
-    <div class="sim-grid list-first${isFigure(m) && m.course.size[0] > 95 ? ' wide-map' : ''}" style="margin-top:16px">
-      <section class="panel" aria-labelledby="h-ex"><h2 id="h-ex">${n} bài sát hạch</h2><ol class="ex-links">${r.exercises.map((e) => `<li><a href="#/m/${m.id}/sim/${e.no}"><span class="ex-no" aria-hidden="true">${e.no}</span><span class="ex-name">Bài ${e.no} · ${esc(e.name)}${limitOf(m, e.no) ? `<span class="ex-sub">${ICON.clock}${limitOf(m, e.no)}</span>` : ''}</span>${ICON.chev}</a></li>`).join('')}</ol>
-        <details class="general"><summary>Lỗi chung (mọi nơi trên sân) ${ICON.down}</summary>${motoFaults(r)}</details></section>
-      <section class="panel" aria-labelledby="h-course"><h2 id="h-course">Sơ đồ sân</h2><div class="course-wrap">${motoSvg(m, null, `Sơ đồ sân sát hạch: ${m.course.name}`)}${pins}</div><p class="muted course-note">${esc(m.course.note)}${m.course.vehicle?.illustrative ? ` ${ILLUSTRATIVE}` : ''}</p><p class="muted course-note">Bấm số trên sơ đồ để mở bài.</p></section>
-    </div>`;
+    <section class="panel ex-panel" aria-labelledby="h-ex"><h2 id="h-ex">${n} bài sát hạch</h2><ol class="ex-links">${r.exercises.map((e) => `<li><a href="#/m/${m.id}/sim/${e.no}"><span class="ex-no" aria-hidden="true">${e.no}</span><span class="ex-name">Bài ${e.no} · ${esc(e.name)}${limitOf(m, e.no) ? `<span class="ex-sub">${ICON.clock}${limitOf(m, e.no)}</span>` : ''}</span>${ICON.chev}</a></li>`).join('')}</ol>
+        <details class="general"><summary>Lỗi chung (mọi nơi trên sân) ${ICON.down}</summary>${motoFaults(r)}</details></section>`;
 }
 function motoExView(m, no) {
   const r = simRule(m);
@@ -403,8 +401,8 @@ function courseSvg({ view, car, faults = [], label, light }) {
 
 function courseMap(m, interactive) {
   const c = courseOf(m);
-  if (c?.svg) return `<div class="course-wrap">${c.svg}${c.pins.map(([no, [x, y]]) => `<button class="ex-pin ${S.simFocus === no ? 'focus' : ''}" style="left:${(x / c.size[0]) * 100}%;top:${(y / c.size[1]) * 100}%" ${interactive ? `data-ex="${no}"` : 'tabindex="-1"'} aria-label="Bài ${no}: ${esc(simExercises(m)[no - 1].name)}">${no}</button>`).join('')}</div>`;
-  return `<div class="course-wrap">${courseSvg({})}${EXERCISES.map((e) => `<button class="ex-pin ${S.simFocus === e.no ? 'focus' : ''}" style="left:${(e.mark[0] / COURSE_SIZE[0]) * 100}%;top:${(e.mark[1] / COURSE_SIZE[1]) * 100}%" ${interactive ? `data-ex="${e.no}"` : 'tabindex="-1"'} aria-label="Bài ${e.no}: ${esc(e.name)}">${e.no}</button>`).join('')}</div>`;
+  if (c?.svg) return `<div class="course-wrap" style="--r:${c.size[0] / c.size[1]}">${c.svg}${c.pins.map(([no, [x, y]]) => `<button class="ex-pin ${S.simFocus === no ? 'focus' : ''}" style="left:${(x / c.size[0]) * 100}%;top:${(y / c.size[1]) * 100}%" ${interactive ? `data-ex="${no}"` : 'tabindex="-1"'} aria-label="Bài ${no}: ${esc(simExercises(m)[no - 1].name)}">${no}</button>`).join('')}</div>`;
+  return `<div class="course-wrap" style="--r:${COURSE_SIZE[0] / COURSE_SIZE[1]}">${courseSvg({})}${EXERCISES.map((e) => `<button class="ex-pin ${S.simFocus === e.no ? 'focus' : ''}" style="left:${(e.mark[0] / COURSE_SIZE[0]) * 100}%;top:${(e.mark[1] / COURSE_SIZE[1]) * 100}%" ${interactive ? `data-ex="${e.no}"` : 'tabindex="-1"'} aria-label="Bài ${e.no}: ${esc(e.name)}">${e.no}</button>`).join('')}</div>`;
 }
 
 
@@ -642,6 +640,11 @@ function simView(m) {
         <label class="chip-radio"><input type="radio" name="gearbox" value="manual" ${gb === 'manual' ? 'checked' : ''}> Số sàn</label>
         <label class="chip-radio"><input type="radio" name="gearbox" value="automatic" ${gb === 'automatic' ? 'checked' : ''}> Số tự động</label>
       </fieldset>`}${coursePick(m)}</div></div>${carCourses(m).length < 2 ? '' : `<p class="muted small course-now">Sơ đồ, thẻ bài và diễn tập theo ${esc(courseOf(m).name)}.</p>`}
+    <section class="panel map-panel" aria-labelledby="h-course"><h2 id="h-course">Sơ đồ sân</h2>
+      ${courseMap(m, true)}
+      <p class="muted course-note">${esc(courseOf(m).note)}</p>
+      <p class="muted course-note">Bấm số trên sơ đồ để mở bài. <span class="legend-inline"><svg class="lg" viewBox="-1.8 -1.8 3.6 3.6" aria-hidden="true"><path d="M0 -1.6 l1.6 1.6 -1.6 1.6 -1.6 -1.6z" fill="var(--hazard)" stroke="#111" stroke-width=".3"/></svg> có thể có tình huống nguy hiểm</span></p>
+    </section>
     ${ruleLine(m, true)}
     ${upcoming ? `<p class="notice" role="note">${ICON.clock}Từ <b>01/03/2027</b> sa hình đổi: thêm 3 lỗi chung, ngã tư dừng cách vạch tới 1000 mm, đèn vàng mà chưa tới vạch dừng thì phải dừng (Thông tư 108/2026/TT-BCA).</p>` : ''}
     <div class="grid-2 paths">
@@ -654,17 +657,10 @@ function simView(m) {
         ${last ? `${meter(last.score, simRule(m).start, `Lần gần nhất ${last.score}/${simRule(m).start}`)}<p class="path-state">Lần gần nhất <b>${last.score}/${simRule(m).start}</b> · ${last.pass ? '<span class="ok-t">✓ Đạt</span>' : '<span class="bad-t">✕ Không đạt</span>'}</p>` : '<p class="path-state">Chưa diễn tập lần nào</p>'}
         <span class="path-go">Diễn tập ${n} bài ${ICON.chev}</span></a>
     </div>
-    <div class="sim-grid list-first" style="margin-top:16px">
-      <section class="panel" aria-labelledby="h-ex" id="bai"><h2 id="h-ex">${n} bài sát hạch</h2>
+    <section class="panel ex-panel" aria-labelledby="h-ex" id="bai"><h2 id="h-ex">${n} bài sát hạch</h2>
         <ol class="ex-links">${exercises.map((e) => `<li class="${S.simFocus === e.no ? 'focus' : ''}"><a href="#/m/${m.id}/sim/${e.no}" id="ex-${e.no}"><span class="ex-no ${S.seen?.[e.no] ? 'seen' : ''}" aria-hidden="true">${S.seen?.[e.no] ? '✓' : e.no}</span><span class="ex-name">${S.seen?.[e.no] ? `<span class="sr-only">Đã học, </span>` : ''}Bài ${e.no} · ${esc(e.name)}<span class="ex-sub">${gb === 'automatic' && simRule(m).automatic?.[e.no] ? 'Không chấm với số tự động' : limitOf(m, e.no) ? `${ICON.clock}${limitOf(m, e.no)}` : 'Không giới hạn giờ riêng'}</span></span>${ICON.chev}</a></li>`).join('')}</ol>
         <details class="general"><summary>Lỗi chung (mọi nơi trên sân) ${ICON.down}</summary><table class="fault-table"><tbody>${general.map(([t, p]) => `<tr><td>${esc(t)}</td><td class="num ${p.includes('Đình chỉ') ? 'stop' : ''}">${esc(p)}</td></tr>`).join('')}</tbody></table></details>
-      </section>
-      <section class="panel" aria-labelledby="h-course"><h2 id="h-course">Sơ đồ sân</h2>
-        ${courseMap(m, true)}
-        <p class="muted course-note">${esc(courseOf(m).note)}</p>
-        <p class="muted course-note">Bấm số trên sơ đồ để mở bài. <span class="legend-inline"><svg class="lg" viewBox="-1.8 -1.8 3.6 3.6" aria-hidden="true"><path d="M0 -1.6 l1.6 1.6 -1.6 1.6 -1.6 -1.6z" fill="var(--hazard)" stroke="#111" stroke-width=".3"/></svg> có thể có tình huống nguy hiểm</span></p>
-      </section>
-    </div>
+    </section>
     <details class="panel voice-card" style="margin-top:16px"><summary>${ICON.sound}<span><b>Nghe khẩu lệnh máy chấm</b><span class="muted">${clips.length} câu và tiếng máy sẽ phát, nghe trước để không bỡ ngỡ</span></span>${ICON.down}</summary>
       <ol class="voice-list">${clips.map(([id, label, text]) => `<li><button class="play" data-play="${id}" aria-label="Nghe: ${esc(label)}">${ICON.play}</button><span><b>${esc(label)}</b><br><span class="muted">${esc(text)}</span></span></li>`).join('')}</ol><p class="muted small" style="margin:10px 0 0">Giọng đọc tổng hợp (Piper, giọng vi_VN vais1000, dữ liệu VAIS-1000, CC BY 4.0), không phải giọng máy chấm thật.</p></details>
     ${adSlot()}`;

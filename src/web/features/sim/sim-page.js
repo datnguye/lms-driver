@@ -77,7 +77,7 @@ function courseMap(ctx, m, rule) {
   const [W, H] = course.size;
   const pins = course.exercises.map((e) => `<a class="ex-pin" style="left:${(e.at[0] / W) * 100}%;top:${(e.at[1] / H) * 100}%" href="#/m/${m.id}/sim/${e.no}" aria-label="Bài ${e.no}: ${esc(rule.exercises.find((x) => x.no === e.no).name)}">${e.no}</a>`).join('');
   const glyph = (inner) => `<svg class="lg" viewBox="-1.8 -1.8 3.6 3.6" aria-hidden="true">${inner}</svg>`;
-  return `<div class="course-wrap">${baseSvg(ctx, m)}${pins}</div>
+  return `<div class="course-wrap" style="--r:${W / H}">${baseSvg(ctx, m)}${pins}</div>
     <p class="muted course-note">${esc(course.note)}${course.vehicle?.illustrative ? ` ${ILLUSTRATIVE}` : ''}</p>
     <p class="muted course-note">Bấm số trên sơ đồ để mở bài.${courseKind(m) === 'car' ? ` <span class="legend-inline">${glyph(hazardGlyph(0, 0))} có thể có tình huống nguy hiểm</span>` : ''}</p>`;
 }
@@ -102,14 +102,10 @@ function coursePick(ctx, m) {
   return `<fieldset class="seg course-pick"><legend>Sân</legend>${courses.map((c) => `<label class="chip-radio"><input type="radio" name="course" value="${esc(c.id)}"${c.id === now ? ' checked' : ''}> ${esc(c.name)}</label>`).join('')}</fieldset>`;
 }
 
-/** A sân hình wider than this (m) gets a one-column grid, so its 1.6 m labels reach 9 px at their own size (fitLabels enlarges any under it) on the 539 px map (inside its 581 px column) of a 1024 px screen. */
-const WIDE_MAP = 95;
-const wideMap = (course) => (course.kind === 'figure' && course.size[0] > WIDE_MAP ? ' wide-map' : '');
-
-/** Under the picks, so a phone shows which course the map far below now follows. */
+/** Under the picks, naming the course the map, cards and rehearsal now follow. */
 const courseNow = (ctx, m) => (m.courses.length < 2 ? '' : `<p class="muted small course-now">Sơ đồ, thẻ bài và diễn tập theo ${esc(ctx.sim.course(m).name)}.</p>`);
 
-/** Sa hình `#/m/<id>/sim`: the gearbox (not for motorbikes nor manual-only classes) and the course, the two steps (lessons, rehearsal), the exercises with the map, the examiner's lines. */
+/** Sa hình `#/m/<id>/sim`: the gearbox (not for motorbikes nor manual-only classes) and the course, the map, the two steps (lessons, rehearsal), the exercises, the examiner's lines. */
 export function simView(ctx, m, pick) {
   const rule = ctx.sim.rule(m);
   const gearbox = ctx.sim.gearbox(m);
@@ -127,6 +123,7 @@ export function simView(ctx, m, pick) {
   }).join('');
   return `<div class="page-head"><h1>Sa hình · ${esc(m.short)} ${betaTag(m)}</h1>
       <div class="sim-picks">${drawn || rule.automatic === null ? '' : `<fieldset class="gearbox seg"><legend>Xe bạn thi</legend>${radio('manual', 'Số sàn')}${radio('automatic', 'Số tự động')}</fieldset>`}${coursePick(ctx, m)}</div></div>${courseNow(ctx, m)}
+    <section class="panel map-panel" aria-labelledby="h-course"><h2 id="h-course">Sơ đồ sân</h2>${courseMap(ctx, m, rule)}</section>
     ${ruleLine(ctx, m, `${rule.exercises.length} bài · ${rule.minutes} phút · đạt từ ${rule.passMark}/${rule.start}`, pick)}
     ${upcomingNotice(m, rule, ctx.progress.today())}
     <div class="grid-2 paths">
@@ -139,11 +136,8 @@ export function simView(ctx, m, pick) {
         ${rehearsal ? `${meter(rehearsal.score, rule.start, `Lần gần nhất ${rehearsal.score}/${rule.start}`)}<p class="path-state">Lần gần nhất <b>${esc(rehearsal.score)}/${rule.start}</b> · ${rehearsal.pass ? '<span class="ok-t">✓ Đạt</span>' : '<span class="bad-t">✕ Không đạt</span>'}</p>` : '<p class="path-state">Chưa diễn tập lần nào</p>'}
         <span class="path-go">Diễn tập ${total} bài ${ICON.chev}</span></a>
     </div>
-    <div class="sim-grid list-first${wideMap(ctx.sim.course(m))}" style="margin-top:16px">
-      <section class="panel" aria-labelledby="h-ex" id="bai"><h2 id="h-ex">${total} bài sát hạch</h2><ol class="ex-links">${rows}</ol>
-        <details class="general" id="general"><summary>Lỗi chung (mọi nơi trên sân) ${ICON.down}</summary>${faultTable([...rule.general, ...rule.extra])}</details></section>
-      <section class="panel" aria-labelledby="h-course"><h2 id="h-course">Sơ đồ sân</h2>${courseMap(ctx, m, rule)}</section>
-    </div>
+    <section class="panel ex-panel" aria-labelledby="h-ex" id="bai"><h2 id="h-ex">${total} bài sát hạch</h2><ol class="ex-links">${rows}</ol>
+      <details class="general" id="general"><summary>Lỗi chung (mọi nơi trên sân) ${ICON.down}</summary>${faultTable([...rule.general, ...rule.extra])}</details></section>
     ${m.simulator.voice ? voiceCard(ctx, m) : ''}`;
 }
 

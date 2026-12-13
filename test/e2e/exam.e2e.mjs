@@ -1108,6 +1108,10 @@ async function pinsReadableNow(page, width) {
   assert.deepEqual(touching, [], `no exercise number covers another at ${width} px`);
 }
 
+const SIM_ORDER = ['page-head', 'map-panel', 'rule-line', 'paths', 'ex-panel'];
+/** The Sa hình page's blocks in document order: Sơ đồ sân right under the picks, the exercise list last. */
+const simOrder = (page) => page.$$eval(SIM_ORDER.map((c) => `.${c}`).join(', '), (all, names) => all.map((e) => names.find((c) => e.classList.contains(c))), SIM_ORDER);
+
 async function openSim(page) {
   await page.click('a.card-link[href="#/m/b"]');
   await page.click('a.path-card[href$="/sim"]');
@@ -1235,6 +1239,8 @@ test('Sân: another course keeps the gearbox, redraws the map and its note, is n
   assert.ok(await page.isChecked('input[name="gearbox"][value="automatic"]'));
   assert.ok((await page.textContent('.course-note')).startsWith(second.note));
   assert.equal(await page.textContent('.course-now'), `Sơ đồ, thẻ bài và diễn tập theo ${second.name}.`);
+  assert.deepEqual(await simOrder(page), SIM_ORDER, 'the map sits right under the Sân choice');
+  assert.equal(await page.$eval('.course-now', (p) => p.nextElementSibling.nextElementSibling.classList.contains('map-panel')), true, 'after the course-now line and its restart note');
   assert.match(await page.textContent('.course-note + .course-note'), /^Bấm số trên sơ đồ để mở bài\.\s+có thể có tình huống nguy hiểm$/);
   await page.check(`input[name="course"][value="${courses[0].id}"]`);
   await page.waitForSelector(`input[name="course"][value="${courses[0].id}"]:checked`);
@@ -1403,6 +1409,7 @@ test('the sa hình of C: ten exercises, manual only even when automatic was save
   await page.goto(`${URL}#/m/c/sim`);
   await page.waitForSelector('#h-course');
   assert.equal(await page.textContent('#h-ex'), '10 bài sát hạch');
+  assert.deepEqual(await simOrder(page), SIM_ORDER, 'a one-course module shows its map first too');
   assert.equal(await page.locator('input[name="gearbox"]').count(), 0);
   assert.match(await page.textContent('.paths'), /côn, phanh, số[\s\S]*Diễn tập 10 bài/);
   assert.match(await page.textContent('.course-note'), /hạng C nhỏ nhất[\s\S]*chưa kiểm được/);
@@ -1414,8 +1421,28 @@ test('the sa hình of C: ten exercises, manual only even when automatic was save
     for (const width of [390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       assert.deepEqual(await pinsOnPaint(page), [], `${id}: no exercise number hides the paint of the course at ${width} px`);
+      assert.ok(await page.$eval('.map-panel .course-wrap', (w) => w.getBoundingClientRect().height <= innerHeight * 0.6 + 1 && Math.abs(w.querySelector('svg.course').getBoundingClientRect().height - w.getBoundingClientRect().height) < 1), `${id}: the map stays within 60% of the screen height at ${width} px, its numbers on the drawing`);
     }
   }
+  const rows = () => page.$$eval('.ex-links li', (all) => all.slice(0, 2).map((li) => { const r = li.getBoundingClientRect(); return [r.top, r.left, r.height]; }));
+  await page.setViewportSize({ width: 1024, height: 900 });
+  const [[top1, left1, high1], [top2, left2, high2]] = await rows();
+  assert.ok(Math.abs(top1 - top2) < 1 && left1 < left2, 'from 901 px the exercise rows split into two columns, in order left to right');
+  assert.ok(await page.$$eval('.ex-links li', (all) => all.every((li) => Math.abs(li.firstElementChild.getBoundingClientRect().bottom - li.getBoundingClientRect().bottom) < 1)) && Math.abs(high1 - high2) < 1, 'each link fills its row');
+  await page.setViewportSize({ width: 900, height: 900 });
+  const [[, oneLeft], [, twoLeft]] = await rows();
+  assert.ok(Math.abs(oneLeft - twoLeft) < 1, 'at 900 px the rows stay in one column');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto(`${URL}#/m/c/sim`);
+  await page.waitForSelector('.course-wrap a.ex-pin');
+  const [mapWidth, gapLeft, gapRight] = await page.$eval('.map-panel .course-wrap', (w) => {
+    const map = w.getBoundingClientRect();
+    const panel = w.parentElement.getBoundingClientRect();
+    return [map.width, map.left - panel.left, panel.right - map.right];
+  });
+  assert.ok(mapWidth >= 479, `a sideways phone keeps the map at least 480 px wide: ${mapWidth}`);
+  assert.ok(Math.abs(gapLeft - gapRight) <= 1, `the narrowed map sits in the middle of its card: ${gapLeft} vs ${gapRight}`);
+  await pinsReadableNow(page, 844);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${URL}#/m/c/sim`);
   await page.waitForSelector('#h-course');
@@ -1489,6 +1516,7 @@ test('the motorbike sa hình of A1: no gearbox or voice, the course drawn, a les
   await page.waitForSelector('#h-course');
   assert.equal(await page.locator('fieldset.gearbox, .voice-card, .legend-inline').count(), 0);
   assert.ok(await page.locator('#h-course ~ .course-wrap svg.course.moto .mk-bar').count() > 0);
+  assert.deepEqual(await simOrder(page), SIM_ORDER, 'the motorbike map sits on top as well');
   assert.equal(await page.locator('.ex-links li').count(), course.exercises.length);
   assert.equal(await page.locator('.ex-links .ex-sub').count(), 0, 'no per-exercise time line on the motorbike course');
   assert.match(await page.textContent('.notice:not(.beta-note)'), /Từ 01\/03\/2027 sa hình đổi: 3 phút, thêm 5 lỗi chung \(Thông tư 108\/2026\/TT-BCA\)\./);
@@ -2176,14 +2204,18 @@ test('the figure sa hình of B1 and the E classes: who scores follows the rule s
   assert.ok((await page.$$eval('#h-course ~ .course-wrap svg .mk-pole', (all) => all.map((p) => p.getBoundingClientRect().width + Number.parseFloat(getComputedStyle(p).strokeWidth)))).every((w) => w >= 5.9), 'yet each cọc chuẩn shows at least 6 px across, its px stroke included');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForTimeout(100);
-  assert.equal(await page.locator('.sim-grid.wide-map #h-course').count(), 1, 'the 133 m map spans both columns on a desktop');
-  assert.equal(await page.locator('.sim-grid.wide-map #h-ex').count(), 1, 'and so does the list above it');
+  assert.deepEqual(await simOrder(page), SIM_ORDER, 'the figure map sits on top');
+  assert.ok(await page.$eval('.map-panel .course-wrap', (w) => w.getBoundingClientRect().width > 900), 'the 133 m map spans the page on a desktop, up to 60% of its height');
   assert.deepEqual(await page.$$eval('#h-course ~ .course-wrap svg .mk-text[style*="font-size"]', (all) => all.map((t) => t.textContent)), [], 'so every label shows at its own size');
   await page.setViewportSize({ width: 1024, height: 768 });
   await visit(page, '#/m/be/sim', '#h-course');
   await page.waitForTimeout(100);
-  assert.equal(await page.locator('.sim-grid.wide-map #h-course').count(), 1, 'the 105 m map spans too');
+  assert.ok(await page.$eval('.map-panel .course-wrap', (w) => w.getBoundingClientRect().width > 900), 'the 105 m map spans the page at 1024 px');
   assert.deepEqual(await page.$$eval('#h-course ~ .course-wrap svg .mk-text[style*="font-size"]', (all) => all.map((t) => t.textContent)), [], 'so its labels show at their own size at 1024 px');
+  await visit(page, '#/m/ce/sim', '#h-course');
+  await page.waitForTimeout(100);
+  assert.deepEqual(await page.$$eval('#h-course ~ .course-wrap svg .mk-text[style*="font-size"]', (all) => all.map((t) => t.textContent)), [], 'the 133 m map held to 60% of a 768 px screen still shows its labels at their own size');
+  await visit(page, '#/m/be/sim', '#h-course');
   assert.deepEqual(await page.$$eval('.ex-links .ex-sub', (all) => all.map((s) => s.textContent)), ['5 phút'], 'the only exercise is timed by the whole test');
   await visit(page, '#/m/be/sim/1', '#step-fig');
   assert.equal(await page.textContent('.facts-row li'), '5 phút', 'and so is its card, as on the CE card');
@@ -2197,8 +2229,7 @@ test('the figure sa hình of B1 and the E classes: who scores follows the rule s
   assert.match(await page.textContent('a.path-card[href$="/rehearse"]'), /Lần gần nhất/, 'on a one-exercise course, Diễn tập bài 1 is the full rehearsal');
   await visit(page, '#/m/b1/sim', '#h-course');
   await page.waitForTimeout(100);
-  assert.equal(await page.locator('.sim-grid.wide-map').count(), 0, 'the 25 m B1 map keeps two columns');
-  assert.deepEqual(await page.$$eval('#h-course ~ .course-wrap svg .mk-text[style*="font-size"]', (all) => all.map((t) => t.textContent)), [], 'and its 0.7 m labels show at their own size on the 539 px map');
+  assert.deepEqual(await page.$$eval('#h-course ~ .course-wrap svg .mk-text[style*="font-size"]', (all) => all.map((t) => t.textContent)), [], 'the 0.7 m labels of the 25 m B1 map show at their own size');
   await page.setViewportSize({ width: 390, height: 844 });
   await visit(page, '#/m/ce/sim', '#h-course');
   assert.ok(await page.$$eval('#h-course ~ .course-wrap svg .mk-gate', (all) => all.every((g) => Number.isInteger(Math.round((Number(g.getAttribute('pathLength')) + 0.4) * 1000) / 1000))), 'each gate ends on a dash');

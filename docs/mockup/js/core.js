@@ -98,7 +98,7 @@ const SCENARIOS = [
   ['sim-moto-rehearse', 'Sa hình xe mô tô: diễn tập'],
   ['sim-b1-ex1', 'Sa hình B1: chữ chi, xe ba bánh đang lùi'],
   ['sim-be', 'Sa hình BE: sơ đồ 05 cọc chuẩn'],
-  ['sim-de', 'Sa hình DE: sơ đồ một cột, sân rộng nhất'],
+  ['sim-de', 'Sa hình DE: sân rộng nhất'],
   ['hub-be', 'Hạng BE: trang module, Bộ luật thi (sân hình)'],
   ['sim-ce-ex2', 'Sa hình CE: ghép xe dọc, rơ moóc vào nơi đỗ'],
   ['sim-c1e-rehearse', 'Sa hình C1E: diễn tập'],

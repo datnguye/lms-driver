@@ -5,7 +5,6 @@
 .ex-pin::after { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
 .course-note { font-size: .85rem; margin: 10px 0 0; }
 .lg { width: 14px; height: 14px; vertical-align: -2px; }
-.sim-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .ex-no { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--accent); font-weight: 800; font-size: .85rem; }
 .ex-name { flex: 1; font-weight: 600; min-width: 0; }
 .fault-table { margin: 0 0 10px 44px; width: calc(100% - 44px); font-size: .88rem; }
@@ -14,9 +13,6 @@
 .voice-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px 16px; }
 .voice-list li { display: flex; gap: 10px; align-items: flex-start; font-size: .9rem; }
 .voice-list .play { width: 44px; min-width: 44px; height: 44px; justify-content: center; padding: 0; }
-@media (max-width: 900px) {
-  .sim-grid { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 520px) {
   .ex-pin { width: 24px; height: 24px; min-height: 24px; margin: -12px 0 0 -12px; font-size: .72rem; }
   .fault-table { margin-left: 0; width: 100%; }
@@ -109,10 +105,13 @@
 .ex-sub .icon { width: 14px; height: 14px; }
 .ex-links a > .icon:last-child { color: var(--muted); }
 .ex-no.seen { background: var(--ok); border-color: var(--ok); color: #111; }
-.sim-grid.list-first { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
-.sim-grid.wide-map { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 900px) {
-  .sim-grid.list-first { grid-template-columns: minmax(0, 1fr); }
+.map-panel { margin: 12px 0 6px; }
+.map-panel .course-wrap { max-width: max(60vh * var(--r), 480px); margin-inline: auto; }
+.ex-panel { margin-top: 16px; }
+@media (min-width: 901px) {
+  .ex-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+  .ex-links li { display: grid; }
+  .ex-links li:nth-child(2) { border-top: 0; }
 }
 .miss-list a { display: inline-flex; align-items: center; min-height: 44px; }
 .fault-table td.num { white-space: nowrap; }
@@ -128,9 +127,6 @@
   .step-fig .course, .reh-fig .course { max-height: 34vh; }
   :is(.step-fig, .reh-fig) .course:not(.moto) { max-width: calc(34vh * var(--r, 1.7)); }
   .reh-bar h1 { font-size: 1.2rem; }
-}
-@media (max-width: 900px) {
-  .sim-grid { grid-template-columns: minmax(0, 1fr); }
 }
 /* Sân xe mô tô (A1, A): nét sơn vẽ từ course.json */
 .course .mk-line, .course .mk-bar { fill: none; stroke: var(--paint); stroke-width: .12; stroke-linecap: round; }
