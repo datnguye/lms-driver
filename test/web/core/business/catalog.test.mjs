@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { NO_CLASSES } from '../../../../src/web/core/business/classes.js';
 import { buildCatalog, courseProblems, moduleProblems, ownQuestions, voiceCatalogue } from '../../../../src/web/core/business/catalog.js';
 import { GAME_ROAD } from '../../../../src/web/features/game/business/road-test.js';
-import { DATA, dataIds, fixtureSimModule, readData, realSimModule } from '../../../helpers.mjs';
+import { DATA, dataIds, fixtureSimModule, fixtureTenModule, readData, realSimModule } from '../../../helpers.mjs';
 
 const RULE = { id: 'r1', effective: '2025-06-01', questions: 2, minutes: 20, passMark: 2, criticalFails: true, draw: [{ from: 'critical', count: 1 }, { chapter: 1, count: 1 }] };
 const MODULE = { order: 1, name: 'M', chapters: [{ id: 1, name: 'C1' }], rules: [RULE] };
@@ -142,8 +142,8 @@ for (const id of dataIds) {
 
 const SIM = realSimModule();
 const sim = { skip: !SIM };
-const simProblems = (change) => {
-  const module = fixtureSimModule();
+const simProblems = (change, fixture = fixtureSimModule) => {
+  const module = fixture();
   const [course] = module.courses;
   change(module, module.simulator, module.simulator.rules[0], course, (no) => course.exercises.find((e) => e.no === no));
   return moduleProblems(module, module.questions, null, module.courses);
@@ -161,7 +161,7 @@ for (const [name, change, fragment] of [
   ['no stop tolerance', (m, s, r) => { r.stopTolerance = {}; }, 'stopTolerance'],
   ['a stop tolerance for an unknown exercise', (m, s, r) => { r.stopTolerance.ghost = 500; }, 'khóa ghost'],
   ['unknown amber rule', (m, s, r) => { r.amber = 'maybe'; }, 'amber'],
-  ['ten exercises', (m, s, r) => { r.exercises.pop(); }, 'cần 11 bài'],
+  ['rule sets with different counts', (m, s, r) => { r.exercises.pop(); }, 'sa hình: mọi bộ luật sa hình phải cùng số bài'],
   ['duplicate fault ids', (m, s, r) => { fault(r, 2, 1).id = fault(r, 2, 0).id; }, 'duy nhất'],
   ['a fault without text', (m, s, r) => { fault(r, 1).text = ''; }, 'thiếu text'],
   ['an unknown every', (m, s, r) => { r.general[0].every = '7s'; }, 'every 7s'],
@@ -170,7 +170,7 @@ for (const [name, change, fragment] of [
   ['no speed limit', (m, s, r) => { r.speedLimit = 0; }, 'speedLimit'],
   ['an exempt that is not a list of exercises', (m, s, r) => { r.general[0].exempt = ['<b>']; }, 'exempt'],
   ['an exempt exercise 12', (m, s, r) => { fault(r, 1).exempt = [12]; }, 'exempt'],
-  ['automatic that is not a table', (m, s, r) => { r.automatic = null; }, 'automatic phải là bảng'],
+  ['automatic that is not a table', (m, s, r) => { r.automatic = 'yes'; }, 'automatic phải là bảng hoặc null'],
   ['no path', (m, s, r, c) => { delete c.path; }, 'path cần segments'],
   ['trajectories that are a list', (m, s, r, c) => { c.path.trajectories = []; }, 'path cần segments'],
   ['no rehearsal', (m, s, r, c) => { c.rehearsal = {}; }, 'rehearsal phải là danh sách'],
@@ -210,9 +210,11 @@ for (const [name, change, fragment] of [
   ['a voice fault that is not a fault', (m, s) => { s.voice.faults.ghost = 'line'; }, 'lỗi ghost'],
   ['a voice fault with an unknown clip', (m, s) => { s.voice.faults.line = 'ghost'; }, 'khóa câu ghost'],
   ['a welcome without the car number', (m, s) => { s.voice.welcome = 'Xin chào.'; }, '{number}'],
-  ['ten course exercises', (m, s, r, c) => { c.exercises.pop(); }, 'sân: cần 11 bài'],
-  ['a course without a name', (m, s, r, c) => { delete c.name; }, 'course.json: sân: cần name và note là chữ'],
-  ['a course without a note', (m, s, r, c) => { c.note = 5; }, 'sân: cần name và note là chữ'],
+  ['a default course of ten exercises under rule sets of eleven', (m, s, r, c) => { c.exercises.pop(); }, 'course.json: sân: cần 11 bài, no từ 1 tới 11'],
+  ['twelve course exercises', (m, s, r, c, e) => { c.exercises.push({ ...e(11), no: 12 }); }, 'sân: cần 11 bài, no từ 1 tới 11'],
+  ['a course without a name', (m, s, r, c) => { delete c.name; }, 'course.json: sân: cần name và note là chữ, lookNote (khi có) là chữ'],
+  ['a course without a note', (m, s, r, c) => { c.note = 5; }, 'sân: cần name và note là chữ, lookNote (khi có) là chữ'],
+  ['a course whose lookNote is no text', (m, s, r, c) => { c.lookNote = 5; }, 'sân: cần name và note là chữ, lookNote (khi có) là chữ'],
   ['an order that does not end with 11', (m, s, r, c) => { c.order.reverse(); }, 'hoán vị'],
   ['an order that is not a permutation', (m, s, r, c) => { c.order[1] = 3; }, 'hoán vị'],
   ['an open route', (m, s, r, c) => { c.route = 'M0 0 H10'; }, 'liền một vòng'],
@@ -233,6 +235,11 @@ for (const [name, change, fragment] of [
   ['an exam bay that does not exist', (m, s, r, c, e) => { e(8).examBay = 5; }, 'examBay 5'],
   ['a 12% slope', (m, s, r, c, e) => { e(3).slope.grade = 0.12; }, '10%'],
   ['a short slope', (m, s, r, c, e) => { e(3).slope.up = 12; }, 'dài 15 m'],
+  ['a step view that is not a rect', (m, s, r, c, e) => { e(10).lesson.steps[0].view = [1, 2]; }, 'bài 10, bước 1: view phải là [x, y, rộng, cao]'],
+  ['a step view that leaves the car out', (m, s, r, c, e) => { e(10).lesson.steps[0].view = [0, 0, 1, 1]; }, 'bài 10, bước 1: xe ở at nằm ngoài khung hình view'],
+  ['a question view that is not a rect', (m, s, r, c) => { c.rehearsal[0].view = 'x'; }, 'câu diễn tập 1: view phải là [x, y, rộng, cao]'],
+  ['a hazard question with a view', (m, s, r, c) => { Object.assign(c.rehearsal.find((q) => q.no === 0), { view: [0, 0, 200, 200] }); }, 'câu tình huống nguy hiểm không có view'],
+  ['a question view that leaves the car out', (m, s, r, c) => { c.rehearsal[0].view = [0, 0, 1, 1]; }, 'câu diễn tập 1: xe ở at nằm ngoài khung hình view'],
   ['a stop line near the foot of the slope', (m, s, r, c, e) => { e(3).slope.foot = [53, 118]; }, 'chân dốc'],
   ['a stop line near the rails', (m, s, r, c, e) => { e(9).rails[0][1] = 40; e(9).rails[0][3] = 40; }, 'cách ray'],
   ['a short gear-change straight', (m, s, r, c, e) => { e(10).straight[2] = 40; }, 'thẳng từ 100 m'],
@@ -246,6 +253,46 @@ for (const [name, change, fragment] of [
     assert.ok(found.some((p) => p.includes(fragment)), found.join('\n'));
   });
 }
+
+for (const [name, change, fragment] of [
+  ['an order that does not end with 10', (m, s, r, c) => { c.order.reverse(); }, 'hoán vị của 1–10, bắt đầu bằng 1, kết thúc bằng 10'],
+  ['a missing parking sign', (m, s, r, c) => { c.signs = c.signs.filter((x) => x.kind !== 'parking'); }, 'bài 7 thiếu biển parking'],
+  ['a missing gear-up sign', (m, s, r, c) => { c.signs = c.signs.filter((x) => x.kind !== 'gearUp'); }, 'bài 9 thiếu biển gearUp'],
+  ['a missing rail sign', (m, s, r, c) => { c.signs = c.signs.filter((x) => x.kind !== 'railCross'); }, 'bài 8 thiếu biển railCross'],
+  ['a missing pedestrian sign', (m, s, r, c) => { c.signs = c.signs.filter((x) => x.kind !== 'pedestrian'); }, 'bài 2 thiếu biển pedestrian'],
+  ['a sign for exercise 11', (m, s, r, c) => { c.signs[0].no = 11; }, 'biển pedestrian của bài 11 không hợp lệ'],
+  ['a railway exercise without rails', (m, s, r, c, e) => { delete e(8).rails; }, 'sân: thiếu bài có biển railNoBarrier, railCross, stop'],
+  ['a parallel bay of Hình 14', (m, s, r, c, e) => { e(7).pockets = e(7).bays; e(7).bays = e(7).bays.map(([x1, y1]) => [x1, y1, x1 + 6.6, y1 + 2.125]); }, 'chuồng ghép ngang dài 6,60 m, QCVN 15:2026 cần 7,33 m'],
+  ['an exempt exercise 11', (m, s, r) => { r.general[0].exempt = [11]; }, 'exempt'],
+  ['a question for exercise 11', (m, s, r, c) => { c.rehearsal[1].no = 11; }, 'câu diễn tập 2: cần no từ 0 tới 10'],
+  ['a missing name for the last exercise', (m, s) => { delete s.voice.names[10]; }, 'voice.names thiếu bài 10'],
+  ['a second rule set of eleven exercises', (m, s) => { s.rules[1].exercises.push({ ...s.rules[1].exercises[9], no: 11 }); }, 'sa hình: mọi bộ luật sa hình phải cùng số bài'],
+]) {
+  test(`ten-exercise course checks: ${name}`, () => {
+    const found = simProblems(change, fixtureTenModule);
+    assert.ok(found.some((p) => p.includes(fragment)), found.join('\n'));
+  });
+}
+
+test('a twelfth exercise with parallel bays is measured against the module count, never NaN', () => {
+  const found = simProblems((m, s, r, c, e) => { c.exercises.push({ ...e(8), no: 12 }); });
+  assert.ok(found.some((p) => p.includes('cần 11 bài')), found.join('\n'));
+  assert.ok(found.every((p) => !p.includes('NaN')), found.join('\n'));
+});
+
+test('a ten-exercise course of a manual-only class is well-formed, its lessons need no automatic step', () => {
+  const module = fixtureTenModule();
+  module.courses[0].exercises[1].lesson.steps.forEach((step) => { step.manual = true; });
+  assert.deepEqual(moduleProblems(module, module.questions, null, module.courses), []);
+  assert.deepEqual(courseProblems(module.courses[0], module.courses[0].exercises.map((e) => e.no)), []);
+});
+
+test('a ten-exercise course whose rule sets still offer the automatic gearbox needs an automatic step', () => {
+  const module = fixtureTenModule();
+  module.simulator.rules[0].automatic = {};
+  module.courses[0].exercises[1].lesson.steps.forEach((step) => { step.manual = true; });
+  assert.ok(moduleProblems(module, module.questions, null, module.courses).includes('course.json: sân, bài 2: không có bước nào với số tự động'));
+});
 
 test('the fixture module is well-formed, with or without an exam day', () => {
   const module = fixtureSimModule();
@@ -267,7 +314,7 @@ test('buildCatalog rethrows what is not a shape error', () => {
 });
 
 test('courseProblems accepts the real course and the voice catalogue lists every line once', sim, () => {
-  assert.deepEqual(courseProblems(SIM.courses[0]), []);
+  assert.deepEqual(courseProblems(SIM.courses[0], SIM.courses[0].exercises.map((e) => e.no)), []);
   const ids = voiceCatalogue(SIM.simulator, SIM.courses[0].car).map((clip) => clip.id);
   assert.deepEqual(ids, ['welcome', 'start', ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((no) => `next-${no}`), 'fault-line', 'fault-stopShort', 'fault-timeout30', 'fault-speedChange', 'pass', 'fail']);
   assert.match(voiceCatalogue(SIM.simulator, SIM.courses[0].car)[0].text, /^Xe số 17,/);
@@ -369,8 +416,8 @@ test('the rule sets and the voice are checked once, not once per course and not 
 
 test('a rule set without its automatic table is named once, before any course is read further', () => {
   const { module, files } = twoCourses();
-  module.simulator.rules[0].automatic = null;
-  assert.deepEqual(moduleProblems(module, module.questions, null, files), ['bộ luật sa hình tt12-2025: automatic phải là bảng']);
+  module.simulator.rules[0].automatic = [];
+  assert.deepEqual(moduleProblems(module, module.questions, null, files), ['bộ luật sa hình tt12-2025: automatic phải là bảng hoặc null']);
 });
 
 test('the voice catalogue lists every line once, the welcome with the car number', () => {

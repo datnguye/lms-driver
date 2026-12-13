@@ -20,6 +20,7 @@ function render() {
   const fix = board && !board.hidden && board.querySelector('.game-fix');
   if (fix) { const [box, area] = [fix.getBoundingClientRect(), fix.parentElement.getBoundingClientRect()]; fix.parentElement.scrollTop += Math.max(0, Math.min(box.top - area.top, box.bottom - area.bottom)); }
   if (document.getElementById('class-q')) filterClasses();
+  fitLabels();
   if (S.scenario === 'share' && !document.getElementById('dlg').open) openShare(MODULES[0]);
   Object.assign(document.getElementById('toast'), { textContent: S.toast ?? '', hidden: !S.toast });
   if (S.scenario === 'exam-confirm' && S.exam && !S.exam.submitted && !document.getElementById('dlg').open) openConfirm();

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isMotorbike, moduleProblems } from '../../../../src/web/core/business/catalog.js';
+import { courseKind, moduleProblems, scorer } from '../../../../src/web/core/business/catalog.js';
 
 const RULE = { id: 'r1', effective: '2025-06-01', questions: 1, minutes: 20, passMark: 1, criticalFails: false, draw: [{ chapter: 1, count: 1 }] };
 const QUESTIONS = [{ id: 1, chapter: 1, text: 'a', options: ['x', 'y'], answer: 1, critical: false, image: null }];
@@ -20,10 +20,12 @@ test('a motorbike course with its rule sets has no problems, and is told apart f
   assert.deepEqual(problems(), []);
   const marked = { ...COURSE, exercises: [{ ...exercise(1), lesson: { ...exercise(1).lesson, steps: [{ text: 'Chờ', rule: 'r1', at: { segment: 0 }, mark: [2, 3] }, { text: 'Đi', at: 'end', mark: [4, 3] }] } }, exercise(2)] };
   assert.deepEqual(problems(marked), []);
+  const framed = { ...COURSE, exercises: [{ ...exercise(1), lesson: { ...exercise(1).lesson, steps: [{ text: 'Đi', at: [1, 1], mark: [1, 1], view: [0, 0, 4, 3] }] } }, exercise(2)], rehearsal: [{ ...question(1), view: [0, 0, 20, 10] }, question(2, 'out')] };
+  assert.deepEqual(problems(framed), [], 'a step or question may carry its own frame');
   const later = { ...SIM_RULE, id: 'r2', effective: '2027-03-01', general: [...SIM_RULE.general, fault('mirror')] };
   const both = { ...module(), rules: [RULE, { ...RULE, id: 'r2', effective: '2027-03-01' }], simulator: { ...module().simulator, rules: [SIM_RULE, later] } };
   assert.deepEqual(moduleProblems(both, QUESTIONS, null, [{ ...COURSE, rehearsal: [question(1), { ...question(1, 'mirror'), rule: 'r2' }, question(2, 'out')] }]), [], 'a question of the later rule set may use its own faults');
-  assert.ok(isMotorbike({ courses: [COURSE] }) && !isMotorbike({ courses: [{ kind: undefined }] }) && !isMotorbike({ courses: [] }));
+  assert.deepEqual([courseKind({ courses: [COURSE] }), courseKind({ courses: [{ kind: undefined }] }), courseKind({ courses: [] }), courseKind({})], ['motorbike', 'car', 'car', 'car']);
 });
 
 for (const [name, course, sim, rule, fragment] of [
@@ -61,6 +63,10 @@ for (const [name, course, sim, rule, fragment] of [
   ['a step off the sample path', { ...COURSE, exercises: [exercise(1), { ...exercise(2), lesson: { ...exercise(2).lesson, steps: [{ text: 'Bước', at: [30, 30], mark: [1, 1] }] } }] }, {}, {}, 'bài 2, bước 1: at cách đường đi mẫu quá 1 m'],
   ['a step whose bike is outside its view', { ...COURSE, exercises: [exercise(1), { ...exercise(2), view: [50, 50, 5, 5] }] }, {}, {}, 'bài 2, bước 1: xe ở at nằm ngoài khung hình'],
   ['a question off the sample path', { ...COURSE, rehearsal: [question(1), { ...question(2), at: [30, 30] }] }, {}, {}, 'câu diễn tập 2: at cách đường đi mẫu quá 1 m'],
+  ['a step with a malformed view', { ...COURSE, exercises: [exercise(1), { ...exercise(2), lesson: { ...exercise(2).lesson, steps: [{ text: 'Bước', at: [1, 1], mark: [1, 1], view: [0, 0] }] } }] }, {}, {}, 'bài 2: cần at, view'],
+  ['a step whose bike is outside its own view', { ...COURSE, exercises: [exercise(1), { ...exercise(2), lesson: { ...exercise(2).lesson, steps: [{ text: 'Bước', at: [1, 1], mark: [1, 1], view: [50, 50, 5, 5] }] } }] }, {}, {}, 'bài 2, bước 1: xe ở at nằm ngoài khung hình'],
+  ['a question with a malformed view', { ...COURSE, rehearsal: [question(1), { ...question(2), view: [0, 0] }] }, {}, {}, 'câu diễn tập 2: view phải là [x, y, rộng, cao]'],
+  ['a question whose bike is outside its own view', { ...COURSE, rehearsal: [question(1), { ...question(2), view: [50, 50, 5, 5] }] }, {}, {}, 'câu diễn tập 2: xe ở at nằm ngoài khung hình'],
   ['a mark of an unknown kind', { ...COURSE, marks: [{ kind: 'kerb', d: 'M0 0' }] }, {}, {}, 'nét kerb'],
   ['a mark without a path', { ...COURSE, marks: [{ kind: 'line' }] }, {}, {}, 'nét line'],
   ['exercises out of order', { ...COURSE, exercises: [exercise(2), exercise(1)] }, {}, {}, 'cần 2 bài, no từ 1 tới 2'],
@@ -73,7 +79,7 @@ for (const [name, course, sim, rule, fragment] of [
   ['an option without text', { ...COURSE, rehearsal: [question(1), { ...question(2), options: [{ text: 'Đúng', fault: null }, { fault: 'out' }] }] }, {}, {}, 'lựa chọn cần text'],
   ['a question whose fault the rules lack', { ...COURSE, rehearsal: [question(1), question(2, 'mirror')] }, {}, {}, 'lỗi mirror không có'],
   ['a question of an unknown rule set', { ...COURSE, rehearsal: [question(1), { ...question(1), rule: 'r9' }, question(2, 'out')] }, {}, {}, 'rule r9 không phải'],
-  ['a question whose fault its own rule set lacks', { ...COURSE, rehearsal: [question(1), { ...question(1, 'mirror'), rule: 'r1' }, question(2, 'out')] }, {}, {}, 'lỗi mirror không có trong lỗi chung của r1'],
+  ['a question whose fault its own rule set lacks', { ...COURSE, rehearsal: [question(1), { ...question(1, 'mirror'), rule: 'r1' }, question(2, 'out')] }, {}, {}, 'lỗi mirror không có trong lỗi chung hay lỗi bài 1 của r1'],
   ['an exercise without a question', { ...COURSE, rehearsal: [question(1)] }, {}, {}, 'bài 2 chưa có câu diễn tập nào'],
   ['a voice for a motorbike course', COURSE, { voice: { welcome: 'x' } }, {}, 'voice phải là null'],
   ['a rule set unlike the theory', COURSE, {}, { effective: '2026-01-01' }, 'cùng id và effective'],
@@ -92,8 +98,8 @@ test('no simulator rule sets is refused; rule sets out of date order are refused
   assert.ok(moduleProblems(twice, QUESTIONS, null, [COURSE]).some((p) => p.includes('effective phải tăng dần')));
 });
 
-test('the 15 s and 60 s intervals are allowed, others are not', () => {
-  assert.deepEqual(problems(COURSE, {}, { general: [fault('line'), fault('t', 5, { every: '15s' }), fault('out', null)] }), []);
+test('the 15 s, 30 s and 60 s intervals are allowed, others are not', () => {
+  for (const every of ['15s', '30s']) assert.deepEqual(problems(COURSE, {}, { general: [fault('line'), fault('t', 5, { every }), fault('out', null)] }), []);
   assert.ok(problems(COURSE, {}, { general: [fault('line'), fault('t', 5, { every: '7s' }), fault('out', null)] }).some((p) => p.includes('every 7s')));
 });
 
@@ -103,4 +109,44 @@ test('two motorbike courses report a module problem once, unprefixed, and a cour
   assert.deepEqual(two({}, { ...COURSE, marks: null }), ['x.json: sa hình: sân xe mô tô cần marks, texts, exercises và rehearsal là danh sách']);
   assert.deepEqual(two({}, { ...COURSE, exercises: [exercise(1)] }).filter((p) => p.includes('cần 2 bài')), ['x.json: sân: cần 2 bài, no từ 1 tới 2']);
   assert.deepEqual(two({}, { ...COURSE, car: { number: 9 } }), []);
+});
+
+const TRIKE = { type: 'trike', length: 2.5, width: 1.4, illustrative: true };
+const TRAILER = { type: 'trailer', length: 4.4, width: 1.7, trailer: { length: 5, width: 2, hitch: 2.2, tow: 3.7, axle: 0 } };
+const FIGURE = { ...COURSE, kind: 'figure', vehicle: TRIKE, marks: [{ kind: 'line', d: 'M0 0 L1 1' }, { kind: 'gate', d: 'M1 1 L1 2' }, { kind: 'pole', d: 'M3 3 A.25 .25 0 1 1 2.5 3 Z' }] };
+const OWN = [fault('time', 5, { every: '30s', limit: { seconds: 180 } }), fault('kerb', null)];
+const ownRule = { exercises: [{ ...SIM_RULE.exercises[0], limitSeconds: 180, faults: OWN }, SIM_RULE.exercises[1]] };
+
+test('a figure course (sân hình) with a trike or a trailer, gates and poles, and questions on an exercise\'s own faults has no problems', () => {
+  assert.deepEqual(problems(FIGURE), []);
+  assert.deepEqual(problems({ ...FIGURE, vehicle: TRAILER }), []);
+  assert.deepEqual(problems({ ...FIGURE, rehearsal: [question(1, 'kerb'), question(2, 'out')] }, {}, ownRule), [], 'bài 1 may ask about its own fault');
+  assert.equal(courseKind({ courses: [FIGURE] }), 'figure');
+});
+
+for (const [name, course, rule, fragment] of [
+  ['a bar, which only a motorbike course paints', { ...FIGURE, marks: [{ kind: 'bar', d: 'M0 0 L1 1' }] }, {}, 'sân: nét bar cần kind là line, gate, pole'],
+  ['no vehicle', { ...FIGURE, vehicle: undefined }, {}, 'sân: vehicle cần'],
+  ['a vehicle of an unknown type', { ...FIGURE, vehicle: { ...TRIKE, type: 'bike' } }, {}, 'sân: vehicle cần'],
+  ['a vehicle without a size', { ...FIGURE, vehicle: { type: 'trike', length: 2 } }, {}, 'sân: vehicle cần'],
+  ['a trailer without its coupling', { ...FIGURE, vehicle: { ...TRAILER, trailer: { ...TRAILER.trailer, hitch: undefined } } }, {}, 'sân: vehicle cần'],
+  ['a trailer without its axle', { ...FIGURE, vehicle: { ...TRAILER, trailer: { ...TRAILER.trailer, axle: null } } }, {}, 'sân: vehicle cần'],
+  ['a trailer with no trailer', { ...FIGURE, vehicle: { ...TRAILER, trailer: undefined } }, {}, 'sân: vehicle cần'],
+  ['an illustrative flag that is not true', { ...FIGURE, vehicle: { ...TRIKE, illustrative: false } }, {}, 'sân: vehicle cần'],
+  ['a question on another exercise\'s own fault', { ...FIGURE, rehearsal: [question(1), question(2, 'kerb')] }, ownRule, 'lỗi kerb không có trong lỗi chung hay lỗi bài 2 của r1'],
+  ['a voice', FIGURE, { }, 'sân hình không có khẩu lệnh'],
+  ['marks that are not a list', { ...FIGURE, marks: null }, {}, 'sân hình cần marks'],
+  ['a question that is heard', { ...FIGURE, rehearsal: [question(1), { ...question(2), hear: 'chime' }] }, {}, 'sân hình không có khẩu lệnh, bỏ hear'],
+]) {
+  test(`a figure course is refused for ${name}`, () => {
+    const found = name === 'a voice' ? moduleProblems(module({ voice: { welcome: 'x' } }), QUESTIONS, null, [course]) : problems(course, {}, rule);
+    assert.ok(found.some((p) => p.includes(fragment)), JSON.stringify(found));
+  });
+}
+
+test('who scores a drawn course: the rule set\'s scoring, unverified when null or absent; any other value is refused', () => {
+  assert.deepEqual(['device', 'examiner', null, undefined].map((scoring) => scorer({ scoring }).verdict), ['Máy chấm', 'Sát hạch viên chấm', 'Thi thật', 'Thi thật']);
+  assert.match(scorer({ scoring: null }).who, /chưa kiểm được/);
+  for (const scoring of ['device', 'examiner', null]) assert.deepEqual(problems(FIGURE, {}, { scoring }), []);
+  assert.ok(problems(FIGURE, {}, { scoring: 'robot' }).some((p) => p.includes('scoring phải là device, examiner hoặc null')));
 });

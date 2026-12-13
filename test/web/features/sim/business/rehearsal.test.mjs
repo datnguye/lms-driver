@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { answerRehearsal, fillRule, findFault, lesson, limitText, nextQuestion, optionOrder, rehearsalPassed, rehearsalQuestions, startRehearsal } from '../../../../../src/web/features/sim/business/rehearsal.js';
-import { fixtureSimModule, realSimModule } from '../../../../helpers.mjs';
+import { answerRehearsal, exerciseLimit, fillRule, findFault, lesson, limitText, nextQuestion, optionOrder, rehearsalPassed, rehearsalQuestions, startRehearsal } from '../../../../../src/web/features/sim/business/rehearsal.js';
+import { fixtureSimModule, realCarModules } from '../../../../helpers.mjs';
 
 const FX = fixtureSimModule();
 const [FX12, FX108] = FX.simulator.rules;
@@ -11,6 +11,12 @@ test('limitText and fillRule', () => {
   assert.equal(limitText(120), '2 phút');
   const rule = { speedLimit: 24, stopTolerance: { default: 500, crossroads: 1000 } };
   assert.equal(fillRule('{tol} {tol:crossroads} {tol:slope} {speed}', rule), '50 100 50 24');
+});
+
+test('an exercise is timed by its own limitSeconds, else, when it is the only exercise, by the rule set minutes; several untimed exercises stay untimed', () => {
+  const one = { minutes: 10, exercises: [{ no: 1, limitSeconds: null }] };
+  const two = { minutes: 10, exercises: [{ no: 1, limitSeconds: 300 }, { no: 2, limitSeconds: null }] };
+  assert.deepEqual([exerciseLimit(one, one.exercises[0]), exerciseLimit(two, two.exercises[0]), exerciseLimit(two, two.exercises[1])], [600, 300, null]);
 });
 
 test('a lesson keeps the manual steps for manual and the automatic texts for automatic, with the exercise tolerance', () => {
@@ -105,20 +111,21 @@ test('the score never goes below zero', () => {
   assert.ok(!rehearsalPassed(state, FX12));
 });
 
-const SIM = realSimModule();
-for (const rule of SIM?.simulator.rules ?? []) {
-  for (const gearbox of ['manual', 'automatic']) {
-    test(`real data, ${rule.id}, ${gearbox}: 11 lessons and every exercise has a question with one right option`, () => {
-      for (const e of SIM.courses[0].exercises) {
-        const card = lesson(SIM.courses[0], rule, e.no, gearbox);
-        assert.ok(card.steps.length && [card.goal, ...card.steps.map((s) => s.text), ...card.look].every((t) => t && !t.includes('{')), `bài ${e.no}`);
-      }
-      const questions = rehearsalQuestions(SIM.courses[0], rule, 0, gearbox);
-      for (const q of questions) {
-        assert.equal(q.options.filter((o) => !o.fault).length, 1, q.scene);
-        assert.ok(q.options.every((o) => o.fault !== undefined), q.scene);
-      }
-      if (gearbox === 'automatic') assert.ok(questions.every((q) => q.options.every((o) => !/côn/.test(o.text))), 'clutch text for automatic');
-    });
+for (const sim of realCarModules()) {
+  for (const rule of sim.simulator.rules) {
+    for (const gearbox of rule.automatic === null ? ['manual'] : ['manual', 'automatic']) {
+      test(`real data, ${sim.id}, ${rule.id}, ${gearbox}: a lesson for every exercise and every question has one right option`, () => {
+        for (const e of sim.courses[0].exercises) {
+          const card = lesson(sim.courses[0], rule, e.no, gearbox);
+          assert.ok(card.steps.length && [card.goal, ...card.steps.map((s) => s.text), ...card.look].every((t) => t && !t.includes('{')), `bài ${e.no}`);
+        }
+        const questions = rehearsalQuestions(sim.courses[0], rule, 0, gearbox);
+        for (const q of questions) {
+          assert.equal(q.options.filter((o) => !o.fault).length, 1, q.scene);
+          assert.ok(q.options.every((o) => o.fault !== undefined), q.scene);
+        }
+        if (gearbox === 'automatic') assert.ok(questions.every((q) => q.options.every((o) => !/côn/.test(o.text))), 'clutch text for automatic');
+      });
+    }
   }
 }

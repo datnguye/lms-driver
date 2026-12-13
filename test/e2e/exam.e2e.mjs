@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
+import { FIGURE_ASPECT } from '../car-geometry.mjs';
 import { launchQuiet } from './quiet.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
@@ -26,8 +27,9 @@ after(async () => {
   server.kill();
 });
 
-async function freshPage({ index, config, ...options } = {}) {
+async function freshPage({ index, config, bare, ...options } = {}) {
   const context = await browser.newContext(options);
+  if (bare) await context.route(`**/${bare}/module.json`, (route) => route.fulfill({ json: { ...JSON.parse(fs.readFileSync(path.join(DATA, bare, 'module.json'), 'utf8')), simulator: null } }));
   if (index) await context.route('**/index.json', (route) => route.fulfill({ json: index }));
   if (config) await context.route('**/config.json', (route) => route.fulfill({ json: { data: 'lms-data/', ...config } }));
   if (options.now) await context.addInitScript(`{ const T = ${options.now}; const R = Date; globalThis.Date = class extends R { constructor(...a) { super(...(a.length ? a : [T + (R.now() - START)])); } static now() { return T + (R.now() - START); } }; var START = R.now(); }`);
@@ -1167,6 +1169,7 @@ test('a lesson shows one step at a time on the figure, jumps to any step, runs b
   await page.click('#step-next');
   assert.match(await page.textContent('.step-now'), /^Bước 2\/6/);
   assert.equal(await page.locator('#step-fig .mark-ring').count(), 1);
+  assert.ok(await page.$eval('#step-fig .mark-ring', (ring) => Boolean(ring.compareDocumentPosition(document.querySelector('#step-fig .car')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'a car course draws the ring under the car');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'step-next');
   await page.click('[data-step="5"]');
   assert.match(await page.textContent('.step-now'), /^Bước 6\/6/);
@@ -1373,7 +1376,7 @@ test('ads sit on the module, sa hình, lesson and exam-day pages, never on the r
 });
 
 test('a module without sa hình or exam day says so with a way back, and its module page shows sa hình as coming', async () => {
-  const page = await freshPage();
+  const page = await freshPage({ bare: 'b1' });
   await page.evaluate(() => { location.hash = '#/m/b1/sim'; });
   await page.waitForSelector('.empty');
   assert.match(await page.textContent('.empty'), /Module này chưa có sa hình\./);
@@ -1386,6 +1389,92 @@ test('a module without sa hình or exam day says so with a way back, and its mod
   await page.waitForSelector('.path-card.off');
   assert.match(await page.textContent('.path-card.off'), /Sa hình[\s\S]*Sắp có/);
   assert.deepEqual(await page.$$eval('a.guide-card', (all) => all.map((a) => a.getAttribute('href'))), []);
+  assert.deepEqual(page.errors, []);
+});
+
+const NO_C_SIM = !JSON.parse(fs.readFileSync(path.join(DATA, 'c/module.json'), 'utf8')).simulator;
+
+test('the sa hình of C: ten exercises, manual only even when automatic was saved, bài 7 the parallel bay, bài 9 framed per step and per question, a full rehearsal with the car in every figure; every map keeps its numbers apart down to 320 px', { skip: NO_C_SIM }, async () => {
+  const page = await freshPage({ viewport: { width: 390, height: 844 } });
+  await page.evaluate(() => localStorage.setItem('lms:c:gearbox', JSON.stringify('automatic')));
+  await page.goto(`${URL}#/m/c`);
+  await page.waitForSelector('.next-step');
+  assert.match(await page.textContent('a.path-card[href="#/m/c/sim"]'), /10 bài liên hoàn · 20 phút · đạt từ 80\/100[\s\S]*Đã học 0\/10 bài/);
+  await page.goto(`${URL}#/m/c/sim`);
+  await page.waitForSelector('#h-course');
+  assert.equal(await page.textContent('#h-ex'), '10 bài sát hạch');
+  assert.equal(await page.locator('input[name="gearbox"]').count(), 0);
+  assert.match(await page.textContent('.paths'), /côn, phanh, số[\s\S]*Diễn tập 10 bài/);
+  assert.match(await page.textContent('.course-note'), /hạng C nhỏ nhất[\s\S]*chưa kiểm được/);
+  assert.doesNotMatch(await page.textContent('.voice-list li:has([data-play="chime"])'), /bài 10/);
+  for (const id of ['c1', 'c', 'd1', 'd2', 'd']) {
+    await page.goto(`${URL}#/m/${id}/sim`);
+    await page.waitForSelector('.course-wrap a.ex-pin');
+    await assertPinsReadable(page);
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.deepEqual(await pinsOnPaint(page), [], `${id}: no exercise number hides the paint of the course at ${width} px`);
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${URL}#/m/c/sim`);
+  await page.waitForSelector('#h-course');
+  await page.click('#ex-7');
+  await page.waitForSelector('#h-steps');
+  assert.match(await page.textContent('h1'), /Bài 7 · Ghép xe ngang vào nơi đỗ/);
+  assert.equal(await page.textContent('#h-steps'), 'Các bước (số sàn)');
+  assert.match(await page.textContent('#h-look + ul'), /dư khoảng 2\/3 thân xe/);
+  await page.goto(`${URL}#/m/c/sim/10`);
+  await page.waitForSelector('#h-steps');
+  assert.match(await page.textContent('.ex-foot'), /Diễn tập 10 bài/);
+  const course = JSON.parse(fs.readFileSync(path.join(DATA, 'c/course.json'), 'utf8'));
+  await page.goto(`${URL}#/m/c/sim/9`);
+  await page.waitForSelector('#h-steps');
+  assert.equal(await page.getAttribute('#step-fig svg', 'viewBox'), course.exercises[8].lesson.steps[0].view.join(' '), 'the step frame, not the exercise frame');
+  const car = () => page.getAttribute('#step-fig .car', 'transform');
+  await page.click('#step-next');
+  const placed = await car();
+  await page.waitForTimeout(300);
+  assert.equal(await car(), placed, 'the step before lies outside the frame, so the car is placed, not driven in');
+  await page.goto(`${URL}#/m/c/sim/rehearse/9`);
+  await page.waitForSelector('#reh-h');
+  assert.equal(await page.getAttribute('.reh-fig svg', 'viewBox'), course.rehearsal.find((q) => q.no === 9).view.join(' '), 'the question frame, not the exercise frame');
+  await page.goto(`${URL}#/m/c/sim/rehearse`);
+  await page.waitForSelector('#reh-h');
+  assert.match(await page.textContent('h1'), /Diễn tập 10 bài/);
+  assert.deepEqual(await carInEveryFigure(page), []);
+  assert.deepEqual(page.errors, []);
+});
+
+/** How much wider than tall each step or rehearsal figure is shown, over the most it may be: FIGURE_ASPECT (1.7) or its frame's own shape when wider. */
+const figureStretch = (page) => page.$$eval('.step-fig svg.course, .reh-fig svg.course', (all, aspect) => all.map((svg) => {
+  const { width, height } = svg.getBoundingClientRect();
+  const [, , w, h] = svg.getAttribute('viewBox').split(' ').map(Number);
+  return Math.round((width / height / Math.max(aspect, w / h)) * 100) / 100;
+}), FIGURE_ASPECT);
+
+test(`a Thẻ bài or Diễn tập figure is never shown wider than ${FIGURE_ASPECT} times its height (or its frame), even on a short or sideways screen`, { skip: NO_C_SIM }, async () => {
+  const page = await freshPage({ viewport: { width: 844, height: 390 } });
+  for (const size of [{ width: 844, height: 390 }, { width: 1366, height: 650 }]) {
+    await page.setViewportSize(size);
+    for (const [hash, selector] of [['#/m/b/sim/2', '#step-fig svg'], ['#/m/b/sim/rehearse/7', '.reh-fig svg'], ['#/m/c/sim/9', '#step-fig svg'], ['#/m/c/sim/rehearse/9', '.reh-fig svg']]) {
+      await page.goto(`${URL}${hash}`);
+      await page.waitForSelector(selector);
+      for (const stretch of await figureStretch(page)) assert.ok(stretch <= 1.01, `${hash} at ${size.width}x${size.height}: ${stretch}`);
+    }
+    await page.goto(`${URL}#/m/b/sim/10`);
+    await page.waitForSelector('#step-fig svg');
+    const [shown, room] = await page.$eval('#step-fig svg', (svg, aspect) => {
+      const [, , w, h] = svg.getAttribute('viewBox').split(' ').map(Number);
+      const box = getComputedStyle(svg.parentElement);
+      const column = svg.parentElement.clientWidth - Number.parseFloat(box.paddingLeft) - Number.parseFloat(box.paddingRight);
+      return [svg.getBoundingClientRect().width, Math.min(column, 0.46 * innerHeight * Math.max(aspect, w / h))];
+    }, FIGURE_ASPECT);
+    assert.ok(Math.abs(shown - room) < 1, `B bài 10, a frame wider than ${FIGURE_ASPECT}:1, keeps its own shape at ${size.width}x${size.height}: ${shown} px, not ${room}`);
+    await page.goto(`${URL}#/m/a/sim/1`);
+    await page.waitForSelector('#step-fig svg');
+    assert.ok(await page.$eval('#step-fig svg', (svg) => Math.abs(svg.getBoundingClientRect().width - svg.parentElement.clientWidth) < 1), `sân xe mô tô keeps its full width at ${size.width}x${size.height}`);
+  }
   assert.deepEqual(page.errors, []);
 });
 
@@ -1403,7 +1492,7 @@ test('the motorbike sa hình of A1: no gearbox or voice, the course drawn, a les
   assert.equal(await page.locator('.ex-links li').count(), course.exercises.length);
   assert.equal(await page.locator('.ex-links .ex-sub').count(), 0, 'no per-exercise time line on the motorbike course');
   assert.match(await page.textContent('.notice:not(.beta-note)'), /Từ 01\/03\/2027 sa hình đổi: 3 phút, thêm 5 lỗi chung \(Thông tư 108\/2026\/TT-BCA\)\./);
-  assert.deepEqual(await page.$$eval('.path-card .muted', (all) => all.map((p) => p.textContent)), ['Ga, phanh, hướng nhìn theo thứ tự, mốc tham khảo, lỗi hay mắc.', 'Đọc tình huống, chọn việc phải làm; chọn sai bị trừ điểm như máy chấm.']);
+  assert.deepEqual(await page.$$eval('.path-card .muted', (all) => all.map((p) => p.textContent)), ['Ga, phanh, hướng nhìn theo thứ tự, cách đi tham khảo, lỗi hay mắc.', 'Đọc tình huống, chọn việc phải làm; chọn sai bị trừ điểm như máy chấm.']);
   assert.match(await page.textContent('#h-course ~ .course-wrap svg'), /XUẤT PHÁT[\s\S]*Lối vào[\s\S]*Lối ra[\s\S]*Hình số 8[\s\S]*Vạch thẳng[\s\S]*Vạch cản[\s\S]*Gồ ghề/);
   await page.click('#ex-1');
   await page.waitForSelector('#h-steps');
@@ -2067,6 +2156,87 @@ test('the A1 lesson drives the motorbike to each step, and with reduced motion i
     assert.equal(first === later, still, reducedMotion);
     assert.deepEqual(page.errors, []);
   }
+});
+
+test('the figure sa hình of B1 and the E classes: who scores follows the rule set, the trailer follows the tractor, an exercise keeps its own faults, illustrative sizes are said', async () => {
+  const b1 = JSON.parse(fs.readFileSync(path.join(DATA, 'b1/course.json'), 'utf8'));
+  const be = JSON.parse(fs.readFileSync(path.join(DATA, 'be/course.json'), 'utf8'));
+  const page = await freshPage({ viewport: { width: 390, height: 844 }, now: Date.parse('2026-12-05T09:00:00+07:00') });
+  await visit(page, '#/m/be', '.next-step');
+  assert.match(await page.locator('.guide-card .guide').nth(1).textContent(), /Bạn đi 1 bài trên sân trong 5 phút\. Sát hạch viên chấm trực tiếp, không ngồi trên xe:[\s\S]*đạt sa hình mới được thi đường trường\.[\s\S]*chọn sai bị trừ điểm như sát hạch viên chấm\./);
+  assert.equal(await page.locator('.rules-card .facts').nth(1).locator('.fact').first().textContent(), '1 bàitrên sân', 'a sân hình has no liên hoàn');
+  await visit(page, '#/m/b1', '.next-step');
+  assert.match(await page.locator('.guide-card .guide').nth(1).textContent(), /hạng này không thi đường trường/);
+  await visit(page, '#/m/ce/sim', '#h-course');
+  assert.equal(await page.locator('fieldset.gearbox, .voice-card, .legend-inline').count(), 0);
+  assert.equal(await page.locator('#h-course ~ .course-wrap svg.course.figure .mk-pole').count(), 5);
+  assert.match(await page.textContent('.course-note'), /Kích thước xe trên hình là minh họa, chưa kiểm\./);
+  assert.deepEqual(await page.$$eval('#h-course ~ .course-wrap svg .mk-text', (all) => all.filter((t) => getComputedStyle(t).display === 'none' || t.getBoundingClientRect().height < 9).map((t) => t.textContent)), [], 'every label shows on the map, at least 9 px tall');
+  assert.ok(await page.$$eval('#h-course ~ .course-wrap svg .mk-text[style*="font-size"]', (all) => all.length) > 0, 'the 133 m course at 390 px draws its labels larger than painted');
+  assert.ok((await page.$$eval('#h-course ~ .course-wrap svg .mk-pole', (all) => all.map((p) => p.getBoundingClientRect().width + Number.parseFloat(getComputedStyle(p).strokeWidth)))).every((w) => w >= 5.9), 'yet each cọc chuẩn shows at least 6 px across, its px stroke included');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('.sim-grid.wide-map #h-course').count(), 1, 'the 133 m map spans both columns on a desktop');
+  assert.equal(await page.locator('.sim-grid.wide-map #h-ex').count(), 1, 'and so does the list above it');
+  assert.deepEqual(await page.$$eval('#h-course ~ .course-wrap svg .mk-text[style*="font-size"]', (all) => all.map((t) => t.textContent)), [], 'so every label shows at its own size');
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await visit(page, '#/m/be/sim', '#h-course');
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('.sim-grid.wide-map #h-course').count(), 1, 'the 105 m map spans too');
+  assert.deepEqual(await page.$$eval('#h-course ~ .course-wrap svg .mk-text[style*="font-size"]', (all) => all.map((t) => t.textContent)), [], 'so its labels show at their own size at 1024 px');
+  assert.deepEqual(await page.$$eval('.ex-links .ex-sub', (all) => all.map((s) => s.textContent)), ['5 phút'], 'the only exercise is timed by the whole test');
+  await visit(page, '#/m/be/sim/1', '#step-fig');
+  assert.equal(await page.textContent('.facts-row li'), '5 phút', 'and so is its card, as on the CE card');
+  assert.deepEqual(await page.$$eval('.ex-foot a', (all) => all.map((a) => a.getAttribute('href'))), ['#/m/be/sim/rehearse/1', '#/m/be/sim'], 'one exercise, so one Diễn tập button');
+  await visit(page, '#/m/be/sim/rehearse/1', '#reh-h');
+  while (!(await page.locator('#h-rr').count())) {
+    await page.click('[data-pick="0"]');
+    await page.click('#reh-next');
+  }
+  await visit(page, '#/m/be/sim', '#h-course');
+  assert.match(await page.textContent('a.path-card[href$="/rehearse"]'), /Lần gần nhất/, 'on a one-exercise course, Diễn tập bài 1 is the full rehearsal');
+  await visit(page, '#/m/b1/sim', '#h-course');
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('.sim-grid.wide-map').count(), 0, 'the 25 m B1 map keeps two columns');
+  assert.deepEqual(await page.$$eval('#h-course ~ .course-wrap svg .mk-text[style*="font-size"]', (all) => all.map((t) => t.textContent)), [], 'and its 0.7 m labels show at their own size on the 539 px map');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await visit(page, '#/m/ce/sim', '#h-course');
+  assert.ok(await page.$$eval('#h-course ~ .course-wrap svg .mk-gate', (all) => all.every((g) => Number.isInteger(Math.round((Number(g.getAttribute('pathLength')) + 0.4) * 1000) / 1000))), 'each gate ends on a dash');
+  assert.deepEqual(await page.$$eval('.ex-links .ex-sub', (all) => all.map((s) => s.textContent)), ['5 phút', '5 phút'], 'each exercise has its own time');
+  assert.deepEqual(await page.$$eval('.path-card .muted', (all) => all.map((p) => p.textContent)), ['Các bước theo thứ tự, cách đi tham khảo, lỗi hay mắc.', 'Đọc tình huống, chọn việc phải làm; chọn sai bị trừ điểm như sát hạch viên chấm.']);
+  await visit(page, '#/m/ce/sim/2', '#step-fig');
+  assert.deepEqual(await page.$$eval('#step-fig .mk-text', (all) => all.filter((t) => t.getBoundingClientRect().height < 9).map((t) => t.textContent)), [], 'a phone reads the ghép dọc labels');
+  assert.ok(await page.$eval('#step-fig svg', (svg) => svg.viewBox.baseVal.width < 35), 'each ghép dọc step is framed about 30 m round the rig, not the whole reversing area');
+  assert.equal((await page.textContent('#h-faults ~ h3')).trim(), 'Lỗi riêng của bài 2');
+  assert.match(await page.textContent('#h-faults ~ h3 + .fault-table'), /Chưa ghép được xe vào nơi đỗ[\s\S]*Đình chỉ/);
+  assert.match(await page.textContent('.fig-key'), /kích thước minh họa, chưa kiểm[\s\S]*vạch đi qua/);
+  assert.deepEqual(await page.$$eval('#h-look ~ .muted, #h-traps ~ .muted', (all) => all.map((p) => p.textContent)), Array(2).fill('Cách đi trang gợi ý trên sân mẫu, chưa kiểm với trường nào.'), 'a sân hình says its advice is the page\'s own');
+  assert.equal(await page.textContent('.facts-row .bad-t'), `${await page.locator('#h-faults ~ .fault-table td.stop').count()} lỗi đình chỉ`, 'the count matches the Đình chỉ rows on the card');
+  assert.equal(await page.locator('#step-fig .car').count(), 1);
+  assert.ok(await page.$eval('#step-fig .mark-ring', (ring) => Boolean(ring.compareDocumentPosition(document.querySelector('#step-fig .trailer')) & Node.DOCUMENT_POSITION_PRECEDING)), 'the ring is drawn over the rig');
+  const trailer = () => page.getAttribute('#step-fig .trailer', 'transform');
+  const before = await trailer();
+  await page.click('#step-next');
+  await page.waitForTimeout(300);
+  assert.notEqual(await trailer(), before, 'the trailer moves with the tractor');
+  await visit(page, '#/m/b1/sim/rehearse', '#reh-h');
+  assert.equal(await page.locator('svg.course.figure .car').count(), 1);
+  const now = b1.rehearsal.filter((q) => !q.rule || q.rule === 'tt12-2025');
+  await page.click(`[data-pick="${now[0].options.findIndex((o) => o.fault)}"]`);
+  assert.match(await page.textContent('.reh-verdict'), /^Sát hạch viên chấm: −/);
+  await page.goto(`${URL}#/m/b1/theory`);
+  await page.selectOption('#rule-pick', { label: 'Luật mới (thi từ 01/03/2027)' });
+  await visit(page, '#/m/b1/sim/rehearse', '#reh-h');
+  await page.click(`[data-pick="${b1.rehearsal.filter((q) => !q.rule || q.rule === 'tt108-2026')[0].options.findIndex((o) => o.fault)}"]`);
+  assert.match(await page.textContent('.reh-verdict'), /^Máy chấm: Đình chỉ/, 'under Thông tư 108 a device scores B1');
+  await page.goto(`${URL}#/m/be/theory`);
+  await page.selectOption('#rule-pick', { label: 'Luật mới (thi từ 01/03/2027)' });
+  await visit(page, '#/m/be', '.next-step');
+  assert.match(await page.locator('.guide-card .guide').nth(1).textContent(), /có thiết bị chấm hay không: chưa kiểm được/);
+  await visit(page, '#/m/be/sim/rehearse', '#reh-h');
+  await page.click(`[data-pick="${be.rehearsal.filter((q) => !q.rule || q.rule === 'tt108-2026')[0].options.findIndex((o) => o.fault)}"]`);
+  assert.match(await page.textContent('.reh-verdict'), /^Thi thật: −10/, 'unverified scoring says neither a device nor a deduction');
+  assert.deepEqual(page.errors, []);
 });
 
 test('the A1 rehearsal puts the motorbike on the figure', async () => {

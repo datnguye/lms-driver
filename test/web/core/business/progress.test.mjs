@@ -285,21 +285,23 @@ test('the last rehearsal counts only under the rule set it was taken under, on t
   assert.equal(progress.sim(MODULE).rehearsal.score, 90);
 });
 
-test('sa hình progress keeps the exercises seen once each, the last full rehearsal and the ticked exam-day items', () => {
+test('sa hình progress keeps the exercises seen once each, only those of the chosen course, the last full rehearsal and the ticked exam-day items', () => {
   const { progress, backend } = setup();
-  assert.deepEqual(progress.sim(MODULE), { seen: [], rehearsal: null, checks: {} });
-  progress.see(MODULE, 3);
-  progress.see(MODULE, 3);
-  progress.see(MODULE, 1);
-  progress.rehearsed(MODULE, 85, true);
-  progress.check(MODULE, 'bring-0', true);
-  progress.check(MODULE, 'car-1', false);
+  const module = { ...SIM_MODULE, courses: [{ id: 'mau', exercises: [1, 2, 3].map((no) => ({ no })) }] };
+  assert.deepEqual(progress.sim(module), { seen: [], rehearsal: null, checks: {} });
+  progress.see(module, 3);
+  progress.see(module, 3);
+  progress.see(module, 1);
+  progress.rehearsed(module, 85, true);
+  progress.check(module, 'bring-0', true);
+  progress.check(module, 'car-1', false);
   assert.deepEqual(stored(backend, 'sim'), { seen: [3, 1], rehearsal: { at: NOW, score: 85, pass: true, rule: 'old' }, checks: { 'bring-0': true, 'car-1': false } });
+  assert.deepEqual(progress.sim(MODULE).seen, [], 'no course, nothing seen');
   backend.setItem('lms:m:sim', '[1]');
-  assert.deepEqual(progress.sim(MODULE), { seen: [], rehearsal: null, checks: {} });
+  assert.deepEqual(progress.sim(module), { seen: [], rehearsal: null, checks: {} });
   for (const rehearsal of [5, { score: '<b>', pass: true }, { score: 90, pass: 'yes' }]) {
-    backend.setItem('lms:m:sim', JSON.stringify({ seen: [1, 'x', 1, 0, 12], rehearsal, checks: [] }));
-    assert.deepEqual(progress.sim(MODULE), { seen: [1], rehearsal: null, checks: {} });
+    backend.setItem('lms:m:sim', JSON.stringify({ seen: [1, 'x', 1, 0, 4, 11, 1.5], rehearsal, checks: [] }));
+    assert.deepEqual(progress.sim(module), { seen: [1], rehearsal: null, checks: {} });
   }
 });
 

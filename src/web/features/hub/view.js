@@ -1,4 +1,4 @@
-import { isMotorbike } from '../../core/business/catalog.js';
+import { courseKind, scorer } from '../../core/business/catalog.js';
 import { currentRuleSet } from '../../core/business/exam.js';
 import { ICON, betaTag, esc, fmtDate, meter } from '../../core/presentation/format.js';
 import { critCount, installGuide, ruleLine, upcomingNotice } from '../../core/presentation/views.js';
@@ -25,13 +25,16 @@ function guideHtml(m, rule) {
     </ul></div>`;
 }
 
-/** The sa hình guide for the motorbike course (A1, A): no road test, no voice, from the simulator rule set in use. */
-function motorbikeGuide(rule) {
+/** The sa hình guide for a drawn course (A1, A; B1 and the E classes): no voice, who scores from the simulator rule set in use, the road test from the theory rule set of the same id. */
+function drawnGuide(m, rule) {
+  const moto = courseKind(m) === 'motorbike';
+  const by = scorer(rule);
+  const road = m.rules.find((r) => r.id === rule.id)?.road ? 'đạt sa hình mới được thi đường trường' : 'hạng này không thi đường trường';
   return `<div class="guide">
-    <p>Bạn đi <b>${rule.exercises.length} bài liên hoàn</b> trên sân xe mô tô trong <b>${rule.minutes} phút</b>. Sát hạch viên chấm cùng thiết bị: bắt đầu <b>${rule.start} điểm</b>, mỗi lỗi bị trừ, còn từ <b>${rule.passMark} điểm</b> là đạt. Mắc một lỗi <b>đình chỉ</b> là trượt ngay. Phải đạt lý thuyết mới được thi sa hình; hạng này không thi đường trường.</p>
+    <p>Bạn đi <b>${rule.exercises.length} bài${moto ? ' liên hoàn' : ''}</b> trên sân${moto ? ' xe mô tô' : ''} trong <b>${rule.minutes} phút</b>. ${by.who}: bắt đầu <b>${rule.start} điểm</b>, mỗi lỗi bị trừ, còn từ <b>${rule.passMark} điểm</b> là đạt. Mắc một lỗi <b>đình chỉ</b> là trượt ngay. Phải đạt lý thuyết mới được thi sa hình; ${road}.</p>
     <ul>
-      <li><b>Học từng bài trước.</b> Mỗi bài có các bước theo thứ tự, mốc tham khảo và lỗi hay mắc.</li>
-      <li><b>Diễn tập tới khi đạt đều.</b> Đọc tình huống, chọn việc phải làm; chọn sai bị trừ điểm như máy chấm.</li>
+      <li><b>Học từng bài trước.</b> Mỗi bài có các bước theo thứ tự, cách đi tham khảo và lỗi hay mắc.</li>
+      <li><b>Diễn tập tới khi đạt đều.</b> Đọc tình huống, chọn việc phải làm; chọn sai bị trừ điểm ${by.like}.</li>
       <li><b>Tập trên sân thật.</b> Trang này không thay giờ tập lái.</li>
     </ul></div>`;
 }
@@ -71,6 +74,7 @@ export function hubView(ctx, m) {
   const sim = m.simulator ? ctx.sim.rule(m) : null;
   const state = progress.sim(m);
   const total = ctx.sim.course(m)?.exercises.length ?? 0;
+  const linked = courseKind(m) === 'figure' ? '' : ' liên hoàn';
   return `<h1>${esc(m.name)}</h1>
     ${upcomingNotice(ctx, m)}
     ${ruleLine(ctx, m)}
@@ -81,7 +85,7 @@ export function hubView(ctx, m) {
         ${recent.total ? `${meter(recent.passes, recent.total, `Đạt ${recent.passes}/${recent.total} đề gần nhất`)}<p class="path-state">Đạt <b>${recent.passes}/${recent.total}</b> đề gần nhất · ${progress.weak(m).questions.length} câu hay sai</p>` : '<p class="path-state">Chưa thi lần nào</p>'}
         <span class="path-go">Học từ đầu, thi thử, câu hay sai ${ICON.chev}</span></a>
       ${sim ? `<a class="panel path-card" href="#/m/${m.id}/sim" aria-labelledby="h-p-sim"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2 id="h-p-sim">Sa hình ${betaTag(m)}</h2>
-        <p class="muted">${sim.exercises.length} bài liên hoàn · ${sim.minutes} phút · đạt từ ${sim.passMark}/${sim.start}</p>
+        <p class="muted">${sim.exercises.length} bài${linked} · ${sim.minutes} phút · đạt từ ${sim.passMark}/${sim.start}</p>
         ${meter(state.seen.length, total, `Đã học ${state.seen.length}/${total} bài`)}<p class="path-state">Đã học <b>${state.seen.length}/${total}</b> bài${state.rehearsal ? ` · diễn tập ${esc(state.rehearsal.score)}/${sim.start}` : ''}</p>
         <span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : `<div class="panel path-card off"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2>Sa hình</h2><p class="muted">Sắp có</p></div>`}
     </div>
@@ -90,7 +94,7 @@ export function hubView(ctx, m) {
     <div class="guide-grid">
       ${m.journey ? `<a class="panel guide-card wide" href="#/m/${m.id}/journey"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><span><b>Lộ trình lấy bằng ${esc(m.short)}</b><span class="muted">Từ chọn trường, học, đăng ký thi tới từng phần thi và nhận bằng</span></span>${ICON.chev}</a>` : ''}
       <details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.book}</span><span><b>Cách thi lý thuyết ${esc(m.short)}</b><span class="muted">${rule.questions} câu, ${rule.minutes} phút, những điều cần nhớ</span></span>${ICON.down}</summary>${guideHtml(m, rule)}</details>
-      ${sim ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${betaTag(m)}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${isMotorbike(m) ? motorbikeGuide(sim) : simGuide(sim)}</details>` : ''}
+      ${sim ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${betaTag(m)}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${courseKind(m) === 'car' ? simGuide(sim) : drawnGuide(m, sim)}</details>` : ''}
       ${installGuide(ctx)}
       ${m.day ? `<a class="panel guide-card" href="#/m/${m.id}/day"><span class="path-ico" aria-hidden="true">${ICON.calendar}</span><span><b>Chuẩn bị ngày thi</b><span class="muted">Thứ tự, mang theo gì, giữ bình tĩnh</span></span>${ICON.chev}</a>` : ''}
     </div>
@@ -103,7 +107,7 @@ export function hubView(ctx, m) {
         <div class="fact"><b>${rule.passMark}/${rule.questions}</b><span>đúng để đạt</span></div>
         <div class="fact"><b>${rule.criticalFails ? critCount(rule) : 'Không'}</b><span>${rule.criticalFails ? 'câu điểm liệt mỗi đề, sai là trượt' : 'còn câu điểm liệt'}</span></div></div>
       ${sim ? `<h3 class="facts-h">${ICON.wheel}Sa hình</h3><div class="facts">
-        <div class="fact"><b>${sim.exercises.length} bài</b><span>liên hoàn trên sân</span></div>
+        <div class="fact"><b>${sim.exercises.length} bài</b><span>${linked ? 'liên hoàn trên sân' : 'trên sân'}</span></div>
         <div class="fact"><b>${sim.minutes} phút</b><span>tổng thời gian</span></div>
         <div class="fact"><b>${sim.passMark}/${sim.start}</b><span>điểm để đạt</span></div>
         <div class="fact"><b>Đình chỉ</b><span>mắc lỗi đình chỉ là trượt ngay</span></div></div>` : ''}</details>`;

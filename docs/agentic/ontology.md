@@ -31,7 +31,10 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Từ lúc học tới ngày thi | `journey.timeline`, `timelineHtml()` | Dòng thời gian ở đầu **Lộ trình lấy bằng**: các mốc từ khai giảng tới ngày thi, mỗi mốc kèm thời hạn luật cho. |
 | Trang cho Google | `src/site/`, `sitePages()` | HTML tĩnh dựng lúc build cho từng câu, chương, hạng và hướng dẫn của hạng (lộ trình, ngày thi, sa hình và từng bài) và trang **Giới thiệu** (`aboutPage()`, `/gioi-thieu/`), để Google tìm thấy; dẫn vào trang học. |
 | Hướng dẫn lấy bằng | `guides()`, `/hang/<id>/{lo-trinh,ngay-thi,sa-hinh}/` | Khối link trên trang hạng cho Google tới các trang lộ trình, ngày thi, sa hình mà module có. |
-| Sân xe mô tô | `course.kind: "motorbike"`, `isMotorbike()` | Sân sa hình hạng A1, A: hình số 8, vạch đường thẳng, đường có vạch cản, đường gồ ghề, vẽ theo kích thước QCVN 15:2026, có đường đi mẫu cho xe máy thi; không khẩu lệnh. |
+| Sân xe mô tô | `course.kind: "motorbike"`, `courseKind()` | Sân sa hình hạng A1, A: hình số 8, vạch đường thẳng, đường có vạch cản, đường gồ ghề, vẽ theo kích thước QCVN 15:2026, có đường đi mẫu cho xe máy thi; không khẩu lệnh. |
+| Sân hình | `course.kind: "figure"`, `courseKind()`, `marksSvg()` | Sân sa hình hạng B1, BE, C1E, CE, D1E, D2E, DE: một hay hai hình (hình chữ chi; hình 05 cọc chuẩn; ghép xe dọc) vẽ từ nét như sân xe mô tô, có đường đi mẫu cho xe ba bánh thi hay đoàn xe thi; không khẩu lệnh, không chọn hộp số. |
+| Loại sân | `courseKind()` (`car`, `motorbike`, `figure`) | Sân ô tô, sân xe mô tô hay sân hình; quyết định cách vẽ sơ đồ và xe trên hình. Ai chấm thì không theo loại sân mà theo **Người chấm** của bộ luật. |
+| Người chấm | `SimRuleSet.scoring`, `scorer()` | Ai chấm sa hình theo văn bản của bộ luật: sát hạch viên cùng thiết bị chấm điểm tự động (`device`), sát hạch viên chấm trực tiếp không ngồi trên xe (`examiner`), hay chưa kiểm được (`null`); quyết định câu về người chấm và lời phán của câu diễn tập ở sân xe mô tô và sân hình. |
 | Bộ câu gốc | `Module.bank`, `ownQuestions()` | Module có bộ câu và hình mà hạng khác đọc chung; hạng lấy cả bộ hay một phần (`pool`), với câu điểm liệt riêng (`critical`). |
 | Câu hỏi | `Question` | Nội dung, 2–4 đáp án, đáp án đúng, có thể kèm hình. |
 | Đáp án | `Question.options[i]` | Một lựa chọn của câu hỏi, đánh số từ 1. |
@@ -99,22 +102,22 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Nên làm tiếp | `nextStep()` (`core/business/progress.js`), `.next-step` | Một gợi ý duy nhất trên trang module theo tiến độ: làm tiếp đề, học chặng, vào lý thuyết, luyện câu hay sai, học bài sa hình, diễn tập, chuẩn bị ngày thi. |
 | Sa hình | `Module.simulator`, `#/m/<id>/sim` | Học từng bài và diễn tập bài thi sa hình; người học không lái trên trang. |
 | Beta | `simulator.beta`, `.tag.beta` | Nhãn cho phần đang thử nghiệm; bỏ bằng cách sửa dữ liệu. |
-| Học từng bài | `.path-card[href*="/sim/"]` | Thẻ trên trang Sa hình dẫn tới bài nhỏ nhất chưa xem, có thanh *Đã học n/11 bài*. |
-| Thẻ bài | `exerciseView()`, `#/m/<id>/sim/<no>`, `Exercise.lesson` | Trang của một bài: các bước trên hình 2D (xe ô tô hay xe máy chạy theo đường đi mẫu, vòng mốc ở chỗ của bước), mốc căn hay cách đi tham khảo, hay sai và cách tránh, bảng lỗi. |
-| Bước | `Lesson.steps[]` (`text`, `auto`, `at`, `mark`, `sound`, `say`, `light`, `manual`, `rule`), `#step-next`, `[data-step]` | Một việc người học làm ở bài, theo thứ tự, với vị trí xe (hay vòng mốc) trên hình; bước có `rule` chỉ thuộc bộ luật đó. |
+| Học từng bài | `.path-card[href*="/sim/"]` | Thẻ trên trang Sa hình dẫn tới bài nhỏ nhất chưa xem, có thanh *Đã học n/{số bài} bài*. |
+| Thẻ bài | `exerciseView()`, `#/m/<id>/sim/<no>`, `Exercise.lesson` | Trang của một bài: các bước trên hình 2D (xe ô tô, xe máy, xe ba bánh hay đoàn xe chạy theo đường đi mẫu, vòng mốc ở chỗ của bước), mốc căn hay cách đi tham khảo, hay sai và cách tránh, bảng lỗi. |
+| Bước | `Lesson.steps[]` (`text`, `auto`, `at`, `view`, `mark`, `sound`, `say`, `light`, `manual`, `rule`), `#step-next`, `[data-step]` | Một việc người học làm ở bài, theo thứ tự, với vị trí xe (hay vòng mốc) trên hình; `view` (khi có): khung riêng của bước, thay khung của bài; bước có `rule` chỉ thuộc bộ luật đó. |
 | Xem từng bước | `#step-fig`, `#step-play` | Hình 2D thu vào bài, xe chạy dọc đường đi mẫu từ bước này sang bước khác; **Tự chạy** / **Tạm dừng**. |
-| Mốc căn | `Step.mark`, `Lesson.look` | Chỗ người lái căn để dừng hay đánh lái (vòng vàng trên hình) và các dòng mốc tham khảo theo cách trường dạy; ở sân xe mô tô, vòng vàng là chỗ của bước và khối tên *Cách đi tham khảo*. |
+| Mốc căn | `Step.mark`, `Lesson.look`, `Course.lookNote` | Chỗ người lái căn để dừng hay đánh lái (vòng vàng trên hình) và các dòng mốc tham khảo theo cách trường dạy (sân mẫu C1, C, D1, D2, D: mốc trang gợi ý, dòng dưới khối theo `lookNote`); ở sân xe mô tô và sân hình, vòng vàng là chỗ của bước và khối tên *Cách đi tham khảo*. |
 | Hay sai và cách tránh | `Lesson.traps` | Các lỗi người học hay mắc ở bài kèm cách tránh. |
 | Diễn tập | `rehearsalView()`, `#/m/<id>/sim/rehearse[/<no>]`, `startRehearsal()` / `answerRehearsal()` / `nextQuestion()` / `rehearsalPassed()` (`features/sim/business/rehearsal.js`) | Đọc tình huống (hay nghe khẩu lệnh) rồi chọn việc phải làm; chọn sai bị trừ đúng lỗi của bộ luật sa hình; kết quả đạt hay không. |
-| Câu diễn tập | `Course.rehearsal[]` (`no`, `at`, `hear`, `scene`, `options`, `why`, `rule`) | Một tình huống và 2–3 lựa chọn, đúng một lựa chọn không có lỗi; câu có `rule` chỉ hỏi dưới bộ luật đó. |
+| Câu diễn tập | `Course.rehearsal[]` (`no`, `at`, `view`, `hear`, `scene`, `options`, `why`, `rule`) | Một tình huống và 2–3 lựa chọn, đúng một lựa chọn không có lỗi; `view` (khi có): khung riêng của câu, thay khung của bài; câu có `rule` chỉ hỏi dưới bộ luật đó. |
 | Ngày thi | `dayView()`, `#/m/<id>/day`, `Module.day` | Trang chuẩn bị cho buổi thi: thứ tự các phần, mang theo, lên xe, giữ bình tĩnh, lỗi đình chỉ. |
 | Tiến độ sa hình | `lms:<id>:sim` (`seen`, `rehearsal`, `checks`) | Bài đã xem, lần diễn tập trọn bài gần nhất, ô đã đánh dấu ở ngày thi. |
 | Sơ đồ sân | `courseMap`, `courseSvg()` (`features/sim/course-map.js`), `services.sim.roads()`, `.ex-pin` | Hình 2D toàn sân, số bài trên sơ đồ, chiều đi. |
 | Âm thanh máy chấm | `createSound()` (`features/sim/sound.js`), `createVoiceQueue()` (`features/sim/business/voice-queue.js`) | Khẩu lệnh, chuông, tiếng tút và còi hú như máy chấm thật, phát khi người học bấm. |
-| Giọng đọc thu sẵn, Danh mục tệp khẩu lệnh | `voice/<mục>.mp3`, `voiceCatalogue()`, `services.sim.voice()` | Tệp MP3 cho từng câu (tổng hợp bằng Piper, giọng vi_VN vais1000): welcome, start, next-2…11, fault-<khóa câu>, pass, fail. |
+| Giọng đọc thu sẵn, Danh mục tệp khẩu lệnh | `voice/<mục>.mp3`, `voiceCatalogue()`, `services.sim.voice()` | Tệp MP3 cho từng câu (tổng hợp bằng Piper, giọng vi_VN vais1000): welcome, start, next-2…{bài cuối} (11 với hạng B, 10 với C1, C, D1, D2, D), fault-<khóa câu>, pass, fail. |
 | Khóa câu | `voice.clips`, `voice.single` | Tên một câu lỗi máy đọc; nhiều lỗi có thể dùng chung một khóa câu. |
 | Khẩu lệnh | `simulator.voice` | Câu máy chấm đọc: chào, *Bắt đầu thi.*, *Bài thi tiếp theo, bài thi …*, tên lỗi, kết quả. |
-| Chuông | `chime` | Hai nốt *tính tong*: bánh trước qua vạch vàng vào bài, 5 m sau vạch xuất phát, biển tăng số bài 10. |
+| Chuông | `chime` | Hai nốt *tính tong*: bánh trước qua vạch vàng vào bài, 5 m sau vạch xuất phát, biển tăng số (bài 10 hạng B, bài 9 sân 10 bài). |
 | Tiếng tút | `tut` | Dừng hay ghép xe được chấp nhận; hết tình huống nguy hiểm. |
 | Còi hú | `siren` | Báo tình huống nguy hiểm; kêu 5 giây. |
 | Khẩu lệnh máy chấm (danh sách) | `voiceCard()` (`features/sim/sim-page.js`), `[data-play]` | Khung **Nghe khẩu lệnh máy chấm** trên trang Sa hình để nghe thử mọi câu và tiếng của máy. |
@@ -126,23 +129,24 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Sân mặc định | `simulator.courses[0]` | Sân đầu của `courses`: sân khi chưa chọn hay sân đã chọn không còn, và sân của trang cho Google. |
 | Sân miền Đông | `mien-dong` (`b/mien-dong.json`) | Sân hạng B phỏng theo Trung tâm sát hạch lái xe miền Đông (TP.HCM): thứ tự bài theo video hướng dẫn, vị trí và kích thước là phỏng đoán. |
 | Chuồng, Chuồng thi | `Exercise.bays`, `Exercise.examBay` | Một ô đỗ của bài ghép xe; chuồng thi là ô có cảm biến được chấm. |
-| Nơi đỗ | `Exercise.bays` | Các chuồng của bài 7, 8, bên phải làn theo chiều xe chạy; chuồng thi là `examBay`. |
+| Nơi đỗ | `Exercise.bays`; sân hình: `texts[].text: "Nơi đỗ"`, `parkings()` `D` × `Wb` (`docs/mockup/tools/course-b1e/gen.mjs`) | Chỗ xe ghép vào. Sân ô tô: các chuồng của bài 7, 8, bên phải làn theo chiều xe chạy; chuồng thi là `examBay`. Sân hình: khu ghép xe dọc của C1E, CE, `aE + 1` × `b + 1,0`, vẽ bằng nét `line` (bó vỉa); cuối đoạn lùi, cả đầu xe và rơ moóc nằm trọn trong đó (rồi tiến ra qua vạch kết thúc). |
 | Khu ghép xe | `Exercise.zone` | Vùng của bài ghép xe (khu ghép dọc cùng các chuồng của nó, hay cả hốc ghép ngang) để xét *cả thân xe trong khu ghép*. |
-| Khu ghép dọc | `Exercise.backup` (bài 7) | Khu đầu tiên trên đường gom: khoảng sân rộng có bó vỉa, các chuồng ghép dọc mở ra bên phải; xe vào qua vạch vàng, ra qua vạch kết thúc bài. |
-| Khu ghép ngang | `Exercise.pockets` (bài 8) | Khu thứ hai trên đường gom, các hốc ghép ngang bên phải làn; xe vào qua vạch vàng. |
+| Khu ghép dọc | `Exercise.backup` (bài 7, hạng B và C1) | Khu đầu tiên trên đường gom: khoảng sân rộng có bó vỉa, các chuồng ghép dọc mở ra bên phải; xe vào qua vạch vàng, ra qua vạch kết thúc bài. |
+| Khu ghép ngang | `Exercise.pockets` (bài 8 hạng B, bài 7 hạng C, D1, D2, D) | Khu trên đường gom, các hốc ghép ngang bên phải làn; xe vào qua vạch vàng. |
 | Đường gom | `Course.route` (đoạn bài 7–8) | Đường một làn tách khỏi đường chính bằng dải cỏ, chạy sát chuồng, chứa khu ghép dọc và khu ghép ngang. |
-| Vạch vàng | `Exercise.lines.start`, `Exercise.yellow` | Vạch vàng ngang đường ở chỗ vào bài (2, 3, 5 tới 9); bánh trước qua vạch là vào bài, có tiếng *tính tong*. Theo các sân miền Nam, không có trong QCVN. |
+| Vạch vàng | `Exercise.lines.start`, `Exercise.yellow` | Vạch vàng ngang đường ở chỗ vào bài (2, 3, 5 tới 9 với hạng B; 2, 3, 5 tới 8 với sân 10 bài); bánh trước qua vạch là vào bài, có tiếng *tính tong*. Theo các sân miền Nam, không có trong QCVN. |
 | Vạch vàng trong chuồng | `Exercise.lines.park` | Vạch vàng ngang trong chuồng ghép; bánh sau lùi qua vạch, xe song song và cả thân trong chuồng thì có tiếng tút. |
 | Ống hơi | `Exercise.tubes` | Ống cao su đen sát mép trong chuồng và hốc ghép, là ranh giới bị chấm; cán ống hơi là *Đè vạch*. |
 | Đường hai làn | `Course.lanes.twoLane` | Đường nối các bài: hai làn cùng chiều, vạch phân làn đứt nét; xe thi đi làn phải. |
 | Đường chính | `Course.branches` | Đoạn đường hai làn không nằm trên tuyến thi, như đoạn chạy ngoài đường gom; đi theo nó là bỏ bài. |
 | Góc cua | cung trong `Course.route`, `path.fillet` | Cung nối các bài; Thông tư 108 đòi xi nhan khi rẽ ở đây. |
-| Giới hạn thời gian của bài | `limitSeconds` | 2 phút ở bài 4, 6, 7, 8, 10 (đếm trong vùng bài), 20 giây ở bài 1 và 5, 30 giây ở bài 3. |
+| Giới hạn thời gian của bài | `limitSeconds`, `exerciseLimit()` | Hạng B: 2 phút ở bài 4, 6, 7, 8, 10 (đếm trong vùng bài), 20 giây ở bài 1 và 5, 30 giây ở bài 3. Sân hình chỉ có một bài (B1, BE, D1E, D2E, DE): thời gian của bài là `minutes` của bộ luật (BE 5 phút theo Thông tư 12, 3 phút theo Thông tư 108). C1E, CE: mỗi bài 5 phút theo Thông tư 12; bài 1 3 phút, bài 2 4 phút theo Thông tư 108. |
 | Vạch cuối ngã tư | `Exercise.lines.exit` (bài 5) | Vạch phía bên kia ngã tư; bài 5 tính 20 và 30 giây từ đèn xanh tới lúc mũi xe qua vạch này. |
 | Đèn khẩn cấp | `hazardOn` | Nút bật tín hiệu nguy hiểm trên xe (văn bản gọi *tín hiệu nguy hiểm*). |
 | Lỗi chung riêng của Thông tư 108 | `SimRuleSet.extra` | Xi nhan khi rẽ, chuyển làn ngoài khu vực bài; dừng xe sai chỗ ngoài khu vực bài. |
-| Khoảng lùi | `Exercise.backup` | Khoảng `Ed` để quay đầu xe khi ghép dọc. |
+| Khoảng lùi | `Exercise.backup`; sân hình: `parkings()` `Fd` | Khoảng `Ed` trước miệng nơi đỗ để quay đầu xe khi ghép dọc. Sân hình: sâu `Ed = 1,5·aE` (QCVN 2.1.15.14.2); đoàn xe tiến vào đây, qua nơi đỗ, rồi lùi ghép. |
 | Biển báo | `Course.signs` (`{ no, kind, x, y }`) | Biển theo bài đặt bên phải đường, theo QCVN 15:2026 2.1.15.x. |
+| Biển đổi số | `gearUp`, `gearDown`, `gearEnd` (`GEAR_SIGNS`, course-map.js) | Ba biển phụ của bài có `straight`: «Bắt đầu tăng số», «Bắt đầu giảm số», «Kết thúc giảm số»; ô vuông xanh với mũi tên lên, mũi tên xuống, gạch chéo. |
 | Tim đường | `Course.route` | Đường giữa làn phải của tuyến thi, một path SVG khép thành vòng theo chiều đi. |
 | Vùng mở | `Course.open` | Khu ghép dọc, chuồng, hốc ghép ngang, lòng ngã tư: nơi bánh xe không có vạch giới hạn để đo. |
 | Vạch vào bài | `Exercise.lines.start` | Vạch ngang đường ở đầu bài; bánh trước qua là vào bài. Sơn vàng ở bài 2, 3, 5 tới 9; vạch cảm biến ẩn ở bài 4, 10. |
@@ -150,18 +154,30 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Vệt bánh xe | `Exercise.lines.track` | Hai vạch dọc bên phải làn ở bài 4; bánh trước và bánh sau bên phải lăn giữa chúng. |
 | Đường đi mẫu | `buildPath()` (`features/sim/business/path.js`), `Course.path.segments` | Các tư thế xe cách nhau 0,2 m qua sân: theo tim đường, đường thẳng, quỹ đạo tìm trước, hoặc path SVG (`d`); để đặt xe trên hình. |
 | Quỹ đạo tìm trước | `Course.path.trajectories` | Tư thế và góc lái tìm trước trên mô hình xe cho các đoạn khó (bài 4, 6, vào và ra chuồng thi). |
-| Sân mẫu | `Course.note` | Sân dựng theo công thức QCVN 15:2026, không phải sơ đồ của một trung tâm cụ thể. |
+| Sân mẫu | `Course.note` | Sân dựng theo công thức QCVN 15:2026 cho xe sát hạch của hạng (hạng C, D: xe nhỏ nhất của hạng), không phải sơ đồ của một trung tâm cụ thể. |
 | Xe sát hạch | `Course.car` | Kích thước xe mà sân được tính theo: dài, rộng, chiều dài cơ sở, vết bánh, lốp, bán kính quay vòng, và số xe (`number`) sơn trên capo và đọc trong câu chào. |
 | Xe máy thi | `bikeGlyph()` | Hình xe máy nhìn từ trên trên hình của sân xe mô tô: thân, hai bánh, ghi đông, mũ người lái. |
+| Xe ba bánh thi | `trikeGlyph()`, `vehicle.type: "trike"` | Hình mô tô ba bánh nhìn từ trên trên hình của sân B1: thân, một bánh trước, hai bánh sau, mũ người lái. |
+| Đoàn xe thi | `trailerGlyph()`, `vehicle.type: "trailer"` | Hình đầu xe kéo rơ moóc (CE: sơ mi rơ moóc) nhìn từ trên: đầu xe, móc kéo, rơ moóc kéo theo. |
+| Kích thước minh họa | `vehicle.illustrative` | Kích thước xe trên hình do trang chọn, chưa kiểm với xe thi thật; trang ghi rõ dưới sơ đồ và ở chú thích hình. |
+| Rơ moóc kéo theo | `trailerPoses()`, `Pose.trailer` | Tư thế rơ moóc suy từ đường của đầu xe: trục rơ moóc bị kéo về phía móc kéo; đoạn lùi tính ngược từ cuối đoạn, nơi hai xe thẳng hàng. |
+| Móc kéo | `vehicle.trailer.hitch` | Chỗ rơ moóc nối đầu xe, cách tâm đầu xe về phía sau: ở đuôi với rơ moóc thường, trước đuôi (chốt kéo trên mâm kéo) với sơ mi rơ moóc. |
+| Cọc chuẩn | `marks.kind: "pole"`, `numberPoles()` | Cọc của hình 05 cọc chuẩn (BE…DE, C1E, CE), đánh số *1* tới *5* theo thứ tự đi (chữ cạnh cọc; bước và câu gọi *cọc 1*…*cọc 5*); chạm cọc bị trừ điểm, đổ cọc trừ điểm hay đình chỉ theo bộ luật. |
+| Vạch đi qua | `marks.kind: "gate"` | Vạch trắng 0,2 m nét đứt (bắt đầu và kết thúc bằng nét) của sân hình mà xe đi qua có chủ ý: xuất phát, kết thúc, vị trí đỗ; chú thích hình thẻ bài ghi *vạch đi qua*. |
+| Hình chữ chi | `exercises[].id: "zigzag"` | Bài sát hạch B1: bốn hình bình hành nối tiếp, tiến qua rồi lùi lại. |
+| Ghép xe dọc (đoàn xe) | `exercises[].id: "park"` (C1E, CE) | Lùi đoàn xe vào nơi đỗ `aE + 1` × `b + 1,0` từ khoảng lùi `1,5·aE`, dừng khi bánh xe sau trên vị trí đỗ, rồi tiến ra qua vạch kết thúc. |
+| Hình 05 cọc chuẩn | `exercises[].id: "poles"` | Bài sát hạch BE, D1E, D2E, DE (bài 1 của C1E, CE): *Tiến qua hình có 05 cọc chuẩn và vòng trở lại*; lượn so le qua 5 cọc chuẩn thẳng hàng cách nhau `1,4·aE`, vòng quanh cọc cuối, lượn về tới khi qua hết vạch kết thúc. |
+| Vị trí đỗ | `marks.kind: "gate"` trong nơi đỗ, `parkings()` `yPark` | Vạch ngang trong nơi đỗ; lùi tới khi bánh xe sau (bánh rơ moóc) nằm trên vạch này thì dừng. |
 | Bộ luật sa hình | `SimRuleSet`, `Module.simulator.rules[]` | Thời gian, điểm khởi đầu, điểm đạt, giới hạn tốc độ, bài và lỗi theo một văn bản, có ngày hiệu lực; cùng `id` với bộ luật thi cùng văn bản. |
-| Bài sát hạch | `Exercise` | Một trong 11 bài hạng B, theo số thứ tự chính thức (`no`). |
+| Bài sát hạch | `Exercise` | Một bài của sân, theo số thứ tự chính thức (`no`): 11 bài với hạng B, 10 bài với C1, C, D1, D2, D, 4 bài với A1, A, 1 bài với B1, BE, D1E, D2E, DE, 2 bài với C1E, CE. |
+| Loại bài | `REQUIRED_SIGNS` (core/business/catalog.js) | Kiểu của một bài, suy từ trường của bài chứ không từ số (`crosswalk` mà không có `box`, `slope`, `box`, `bays`, `rails`, `straight`), quyết định các biển bắt buộc; sân ô tô có đủ sáu loại. |
 | Lỗi | `Fault` (`id`, `text`, `points`, `every`, `limit`, `exempt`) | Điều thiết bị chấm (định nghĩa trong bộ luật): bao nhiêu điểm bị trừ, mỗi lần hay mỗi khoảng thời gian, hoặc đình chỉ. |
 | Lỗi chung | `SimRuleSet.general` | Lỗi chấm ở mọi nơi trên sân: chết máy, vòng tua, quá tốc độ, quá thời gian, lên vỉa hè, không đúng trình tự bài, tình huống nguy hiểm (và từ Thông tư 108: xi nhan, dừng sai vị trí). |
 | Trừ điểm | `Fault.points` | Số điểm lỗi lấy đi khỏi điểm còn lại. |
 | Đình chỉ | `Fault.points === null`; đường trường: `RoadFault.points === "stop"`, `Drive.end === 'stopped'` | Lỗi dừng bài thi ngay và không đạt (văn bản: *đình chỉ sát hạch*). |
-| Không chấm | `SimRuleSet.automatic` | Bài chạy qua mà không chấm, với lý do; hiện có bài 10 với xe số tự động. |
+| Không chấm | `SimRuleSet.automatic` | Bài chạy qua mà không chấm, với lý do; hiện có bài 10 với xe số tự động. `null`: hạng chỉ thi xe số sàn. |
 | Tình huống nguy hiểm | `Course.hazards`, `hazard` | Còi hú và đèn trên xe bật ngẫu nhiên ngoài vùng các bài: phanh dừng trong 3 giây, bật đèn khẩn cấp trong 5 giây, nghe tút thì tắt rồi mới đi tiếp. |
-| Hộp số | `gearbox`, `progress.gearbox()`, `lms:<id>:gearbox` | **Số sàn** (`manual`: côn, 1–5, N, R) hoặc **Số tự động** (`automatic`: P, R, N, D); đổi các bước, câu diễn tập và bài 10 ở mọi trang sa hình. Ở **đường trường** của trò chơi thêm `none` (xe máy: năm mức tốc độ, không số). |
+| Hộp số | `gearbox`, `progress.gearbox()`, `services.sim.gearbox()` (số sàn khi `automatic: null`), `lms:<id>:gearbox` | **Số sàn** (`manual`: côn, 1–5, N, R) hoặc **Số tự động** (`automatic`: P, R, N, D); đổi các bước, câu diễn tập và bài 10 ở mọi trang sa hình; hạng chỉ thi xe số sàn (`automatic: null`) không có lựa chọn này. Ở **đường trường** của trò chơi thêm `none` (xe máy: năm mức tốc độ, không số). |
 | Quảng cáo | `config.ads`, `adSlot(page, ads, consent)`, `SLOT_PAGES` | Ô quảng cáo Google AdSense có nhãn *Quảng cáo*, chỉ ở trang module, ôn tập, trang Sa hình, thẻ bài, ngày thi. |
 | Hộp hỏi ý | `consentDialog()`, `dialog#consent` | Hộp thoại chặn, làm tối trang, hỏi người học đồng ý thống kê và quảng cáo trước khi tải gì của Google; không hiện ở trang thi, xem lại bài, diễn tập và mọi trang **Trò chơi**. |
 | Chấp nhận | `consent.accept()` | Bật mọi mục của **Hộp hỏi ý** (thống kê, quảng cáo phù hợp). |

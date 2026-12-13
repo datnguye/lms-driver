@@ -2,8 +2,8 @@ import { esc } from '../../core/presentation/format.js';
 import { $, announce, reduceMotion, route } from '../../core/presentation/dom.js';
 import { rulePick, trail } from '../../core/presentation/views.js';
 import { answerRehearsal, nextQuestion, rehearsalPassed } from './business/rehearsal.js';
-import { poseTransform } from './course-map.js';
-import { TONES, clipLabel, dayView, exerciseView, heardText, pointsText, rehearsalView, simView } from './sim-page.js';
+import { fitLabels, poseTransform } from './course-map.js';
+import { TONES, clipLabel, dayView, exerciseView, heardText, pointsText, rehearsalView, scoredBy, simView } from './sim-page.js';
 import { createSound } from './sound.js';
 
 const sound = createSound();
@@ -62,21 +62,28 @@ function stopPlay({ ui }) {
 /** The step being shown on thẻ bài `no`: a step remembered for another exercise counts as the first. */
 const cardStep = ({ ui }, no) => (ui.card?.no === no ? ui.card.step : 0);
 
-/** Drive the car along the sample path from one step's position to another's, forwards or backwards as the path goes; jump when motion is reduced. */
+/** Drive the car along the sample path from one step's position to another's, forwards or backwards as the path goes; jump when motion is reduced or the start lies outside the figure. */
 function moveCar({ sim }, m, fromAt, toAt) {
   const car = document.querySelector('#step-fig .car');
   cancelAnimationFrame(carFrame);
   if (!car || reduceMotion()) return;
   const [from, to] = [sim.at(m, fromAt), sim.at(m, toAt)];
-  if (from === to) return;
+  const start = sim.pose(m, from);
+  const { x, y, width, height } = car.ownerSVGElement.viewBox.baseVal;
+  if (from === to || start.x < x || start.x > x + width || start.y < y || start.y > y + height) return;
   const started = performance.now();
   const length = Math.min(2200, 300 + Math.abs(to - from) * 12);
+  const trailer = document.querySelector('#step-fig .trailer');
+  const place = (pose) => {
+    car.setAttribute('transform', poseTransform(pose));
+    trailer?.setAttribute('transform', poseTransform(pose.trailer));
+  };
   const frame = (now) => {
     const u = Math.min(1, (now - started) / length);
-    car.setAttribute('transform', poseTransform(sim.pose(m, from + (to - from) * u)));
+    place(sim.pose(m, from + (to - from) * u));
     if (u < 1) carFrame = requestAnimationFrame(frame);
   };
-  car.setAttribute('transform', poseTransform(sim.pose(m, from)));
+  place(start);
   carFrame = requestAnimationFrame(frame);
 }
 
@@ -124,7 +131,7 @@ function pickOption(app, m, index) {
   const clip = fault && m.simulator.voice?.faults[fault.id];
   if (clip) playSound(app, m, `fault-${clip}`);
   $('reh-next').focus();
-  announce(fault ? `Sai. Máy chấm ${pointsText(fault)}: ${fault.text}` : 'Đúng');
+  announce(fault ? `Sai. ${scoredBy(m, app.sim.rule(m))} ${pointsText(fault)}: ${fault.text}` : 'Đúng');
 }
 
 function nextRehearsal(app, m) {
@@ -133,7 +140,7 @@ function nextRehearsal(app, m) {
   keep(next);
   if (next.done) {
     const pass = rehearsalPassed(next, app.sim.rule(m));
-    if (!no) app.progress.rehearsed(m, next.score, pass);
+    if (!no || app.sim.course(m).exercises.length === 1) app.progress.rehearsed(m, next.score, pass);
     if (m.simulator.voice) playClip(app, m, pass ? 'pass' : 'fail');
   } else playHear(app, m);
   app.render();
@@ -194,7 +201,11 @@ export default {
   routes: ['m/sim', 'm/day'],
   css: new URL('style.css', import.meta.url).href,
   ui: () => ({ card: null }),
-  boot({ ui }) { Object.assign(ui, { cardPlay: false, rehearsals: new Map() }); },
+  boot({ ui }) {
+    Object.assign(ui, { cardPlay: false, rehearsals: new Map() });
+    window.addEventListener('resize', () => fitLabels(document));
+  },
+  rendered: () => fitLabels(document),
   leave(app) {
     sound.stop();
     stopPlay(app);

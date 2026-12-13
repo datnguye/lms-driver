@@ -62,9 +62,31 @@ export function realSimModule() {
   return { ...module, id: 'b', questions: readData('b', 'questions.json'), courses: module.simulator.courses.map((c) => ({ ...readData('b', c.file), id: c.id })) };
 }
 
+/** Every module of lms-data with a car course, as the catalog builds it (`b` first, then C1, C, D1, D2, D); empty without a checkout. */
+export function realCarModules() {
+  return dataIds.map((id) => [id, readData(id, 'module.json')]).filter(([, module]) => module.simulator).map(([id, module]) => ({ ...module, id, courses: module.simulator.courses.map((c) => ({ ...readData(id, c.file), id: c.id })) })).filter((module) => !module.courses[0].kind);
+}
+
 const readFixture = (name) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'fixtures', name), 'utf8'));
 
 /** A small module with a simulator, built fresh on every call, so the unit tests never need lms-data: the sample course's geometry and rules (trimmed) with a short auto-driven run that uses every kind of step. */
 export function fixtureSimModule() {
   return { ...readFixture('sim-module.json'), id: 'fx', questions: [{ id: 1, chapter: 1, text: 'a', options: ['x', 'y'], answer: 1, critical: false, image: null }], courses: [{ ...readFixture('sim-course.json'), id: 'mau' }] };
+}
+
+const TEN = (no) => (no > 8 ? no - 1 : no);
+const renumbered = (items) => items.filter((item) => item.no !== 8).map((item) => ({ ...item, no: TEN(item.no) }));
+
+/** fixtureSimModule cut to the 10 exercises of hạng C1 (bài 8 ghép ngang gone, 9–11 become 8–10), every rule set manual-only (`automatic: null`). */
+export function fixtureTenModule() {
+  const module = fixtureSimModule();
+  const [course] = module.courses;
+  Object.assign(course, { exercises: renumbered(course.exercises), signs: renumbered(course.signs), rehearsal: renumbered(course.rehearsal), order: course.order.filter((no) => no !== 8).map(TEN) });
+  for (const rule of module.simulator.rules) {
+    Object.assign(rule, { automatic: null, exercises: renumbered(rule.exercises) });
+    for (const fault of [...rule.general, ...rule.extra, ...rule.exercises.flatMap((e) => e.faults)]) fault.exempt = fault.exempt.map(TEN);
+  }
+  const { names } = module.simulator.voice;
+  module.simulator.voice.names = Object.fromEntries(Object.entries(names).filter(([no]) => no !== '8').map(([no, name]) => [TEN(Number(no)), name]));
+  return module;
 }

@@ -23,11 +23,11 @@ function rulePick(m) {
 }
 function ruleLine(m, sim) {
   const rule = selectedRule(m);
-  return `<div class="row rule-line"><p class="muted">${esc(rule.name)} · ${sim && isMoto(m) ? `${motoRule(m).exercises.length} bài · ${motoRule(m).minutes} phút · đạt từ ${motoRule(m).passMark}/${motoRule(m).start}` : sim ? '11 bài · 18 phút · đạt từ 80/100' : `${rule.questions} câu · ${rule.minutes} phút · đạt từ ${rule.passMark}/${rule.questions}`}</p>${rulePick(m)}</div>`;
+  return `<div class="row rule-line"><p class="muted">${esc(rule.name)} · ${sim ? `${simRule(m).exercises.length} bài · ${simRule(m).minutes} phút · đạt từ ${simRule(m).passMark}/${simRule(m).start}` : `${rule.questions} câu · ${rule.minutes} phút · đạt từ ${rule.passMark}/${rule.questions}`}</p>${rulePick(m)}</div>`;
 }
 function simGuide(m) {
   return `<div class="guide">
-    <p>Bạn lái <b>11 bài liên hoàn</b> trên sân, theo thứ tự trung tâm bố trí, trong <b>18 phút</b>. Xe gắn thiết bị chấm: bắt đầu <b>100 điểm</b>, mỗi lỗi bị trừ, còn từ <b>80 điểm</b> là đạt. Mắc một lỗi <b>đình chỉ</b> là trượt ngay. Phải đạt lý thuyết mới được thi sa hình, đạt sa hình mới được thi đường trường.</p>
+    <p>Bạn lái <b>${simRule(m).exercises.length} bài liên hoàn</b> trên sân, theo thứ tự trung tâm bố trí, trong <b>${simRule(m).minutes} phút</b>. Xe gắn thiết bị chấm: bắt đầu <b>${simRule(m).start} điểm</b>, mỗi lỗi bị trừ, còn từ <b>${simRule(m).passMark} điểm</b> là đạt. Mắc một lỗi <b>đình chỉ</b> là trượt ngay. Phải đạt lý thuyết mới được thi sa hình, đạt sa hình mới được thi đường trường.</p>
     <ul>
       <li><b>Học từng bài trước.</b> Mỗi bài có các bước theo thứ tự, mốc căn và lỗi hay mắc.</li>
       <li><b>Diễn tập tới khi đạt đều.</b> Nghe khẩu lệnh như thi thật, chọn việc phải làm; chọn sai bị trừ điểm như máy chấm.</li>
@@ -43,9 +43,10 @@ function nextStep(m) {
     return [ICON.play, 'Bạn đã học xong phần mở đầu. Thi thử đề đầu tiên để biết mình đang ở đâu.', 'Vào lý thuyết', `#/m/${m.id}/theory`];
   }
   if (passes < 4 && S.weak.rows.length) return [ICON.target, `Lý thuyết: bạn đạt ${passes}/${recent.length} đề gần nhất. Luyện lại ${S.weak.rows.length} câu hay sai trước khi thi tiếp.`, 'Luyện câu hay sai', `#/m/${m.id}/weak`];
-  const unseen = EXERCISES.find((e) => !S.seen?.[e.no])?.no;
-  if (hasSim(m) && unseen) return [ICON.wheel, `Lý thuyết đã khá vững. Học tiếp sa hình: còn ${11 - seenCount()} bài chưa xem.`, `Học bài ${unseen}`, `#/m/${m.id}/sim/${unseen}`];
-  if (hasSim(m) && !S.rehLast?.pass) return [ICON.play, 'Bạn đã xem đủ 11 bài. Diễn tập trọn bài thi sa hình tới khi đạt.', 'Diễn tập sa hình', `#/m/${m.id}/sim/rehearse`];
+  const unseen = hasSim(m) && simExercises(m).find((e) => !S.seen?.[e.no])?.no;
+  if (hasSim(m) && unseen) return [ICON.wheel, `Lý thuyết đã khá vững. Học tiếp sa hình: còn ${simExercises(m).length - seenCount()} bài chưa xem.`, `Học bài ${unseen}`, `#/m/${m.id}/sim/${unseen}`];
+  if (hasSim(m) && !S.rehLast?.pass) return [ICON.play, 'Bạn đã xem đủ các bài. Diễn tập trọn bài thi sa hình tới khi đạt.', 'Diễn tập sa hình', `#/m/${m.id}/sim/rehearse`];
+  if (!m.day) return [ICON.play, 'Bạn đang vững. Thi thêm một đề để giữ phong độ.', 'Thi đề mới', `#/m/${m.id}/theory`];
   return [ICON.calendar, 'Bạn đã sẵn sàng. Xem lại những việc cần làm trong ngày thi.', 'Chuẩn bị ngày thi', `#/m/${m.id}/day`];
 }
 function meter(value, max, label) { return `<span class="meter" role="img" aria-label="${esc(label)}"><i style="width:${Math.round((value / max) * 100)}%"></i></span>`; }
@@ -69,23 +70,23 @@ function hubView(m) {
       ${hasSim(m) ? `<a class="panel path-card" href="#/m/${m.id}/sim" aria-labelledby="h-p-sim">
         <span class="path-ico" aria-hidden="true">${ICON.wheel}</span>
         <h2 id="h-p-sim">Sa hình ${BETA}</h2>
-        <p class="muted">11 bài liên hoàn · 18 phút · đạt từ 80/100</p>
-        ${meter(seen, 11, `Đã học ${seen}/11 bài`)}<p class="path-state">Đã học <b>${seen}/11</b> bài${reh ? ` · diễn tập ${reh.score}/100` : ''}</p>
-        <span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : isMoto(m) ? `<a class="panel path-card" href="#/m/${m.id}/sim" aria-labelledby="h-p-sim"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2 id="h-p-sim">Sa hình ${BETA}</h2><p class="muted">${motoRule(m).exercises.length} bài liên hoàn · ${motoRule(m).minutes} phút · đạt từ ${motoRule(m).passMark}/${motoRule(m).start}</p>${meter(0, motoRule(m).exercises.length, `Đã học 0/${motoRule(m).exercises.length} bài`)}<p class="path-state">Đã học <b>0/${motoRule(m).exercises.length}</b> bài</p><span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : `<div class="panel path-card off"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2>Sa hình</h2><p class="muted">Sắp có</p></div>`}
+        <p class="muted">${simRule(m).exercises.length} bài liên hoàn · ${simRule(m).minutes} phút · đạt từ ${simRule(m).passMark}/${simRule(m).start}</p>
+        ${meter(seen, simExercises(m).length, `Đã học ${seen}/${simExercises(m).length} bài`)}<p class="path-state">Đã học <b>${seen}/${simExercises(m).length}</b> bài${reh ? ` · diễn tập ${reh.score}/${simRule(m).start}` : ''}</p>
+        <span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : isMoto(m) ? `<a class="panel path-card" href="#/m/${m.id}/sim" aria-labelledby="h-p-sim"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2 id="h-p-sim">Sa hình ${BETA}</h2><p class="muted">${simRule(m).exercises.length} bài${isFigure(m) ? '' : ' liên hoàn'} · ${simRule(m).minutes} phút · đạt từ ${simRule(m).passMark}/${simRule(m).start}</p>${meter(0, simRule(m).exercises.length, `Đã học 0/${simRule(m).exercises.length} bài`)}<p class="path-state">Đã học <b>0/${simRule(m).exercises.length}</b> bài</p><span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : `<div class="panel path-card off"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2>Sa hình</h2><p class="muted">Sắp có</p></div>`}
     </div>
     <p class="stats-link hub-stats"><a href="#/m/${m.id}/stats">${ICON.chart}Phân tích kết quả ôn thi lý thuyết${ICON.chev}</a><a href="#/m/${m.id}/play">${ICON.motorbike}Trò chơi${ICON.chev}</a></p>
     <h2 class="section-h">Hướng dẫn</h2>
     <div class="guide-grid">
       ${m.journey ? `<a class="panel guide-card wide" href="#/m/${m.id}/journey"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><span><b>Lộ trình lấy bằng ${esc(m.short)}</b><span class="muted">Từ chọn trường, học, đăng ký thi tới từng phần thi và nhận bằng</span></span>${ICON.chev}</a>` : ''}
       <details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.book}</span><span><b>Cách thi lý thuyết ${esc(m.short)}</b><span class="muted">${rule.questions} câu, ${rule.minutes} phút, những điều cần nhớ</span></span>${ICON.down}</summary>${guideHtml(m, rule)}</details>
-      ${hasSim(m) ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${BETA}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${simGuide(m)}</details>` : isMoto(m) ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${BETA}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${motoGuide(motoRule(m))}</details>` : ''}
+      ${hasSim(m) ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${BETA}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${simGuide(m)}</details>` : isMoto(m) ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${BETA}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${motoGuide(m, simRule(m))}</details>` : ''}
       ${installGuide(false)}
-      <a class="panel guide-card" href="#/m/${m.id}/day"><span class="path-ico" aria-hidden="true">${ICON.calendar}</span><span><b>Chuẩn bị ngày thi</b><span class="muted">Thứ tự, mang theo gì, giữ bình tĩnh</span></span>${ICON.chev}</a>
+      ${m.day ? `<a class="panel guide-card" href="#/m/${m.id}/day"><span class="path-ico" aria-hidden="true">${ICON.calendar}</span><span><b>Chuẩn bị ngày thi</b><span class="muted">Thứ tự, mang theo gì, giữ bình tĩnh</span></span>${ICON.chev}</a>` : ''}
     </div>
     <div class="row share-row"><p class="muted">Có bạn cũng đang học? Gửi link cho bạn.</p><button id="share-link">${ICON.share}Rủ bạn ôn cùng</button><p id="share-status" class="muted" role="status">${S.shareNote ?? ''}</p></div>
     <details class="panel rules-card"><summary><b>Bộ luật thi</b><span class="muted">${esc(rule.name)} · ${ruleStatus(m, rule)}</span>${ICON.down}</summary>
       <p class="muted small" style="margin:12px 0 0">Một văn bản quy định cả hai phần thi.</p>
       <h3 class="facts-h">${ICON.book}Lý thuyết</h3><div class="facts"><div class="fact"><b>${rule.questions}</b><span>câu mỗi đề</span></div><div class="fact"><b>${rule.minutes} phút</b><span>thời gian làm bài</span></div><div class="fact"><b>${rule.passMark}/${rule.questions}</b><span>đúng để đạt</span></div><div class="fact"><b>${rule.criticalFails ? critCount(rule) : 'Không'}</b><span>${rule.criticalFails ? 'câu điểm liệt mỗi đề, sai là trượt' : 'còn câu điểm liệt'}</span></div></div>
-      ${hasSim(m) ? `<h3 class="facts-h">${ICON.wheel}Sa hình</h3><div class="facts"><div class="fact"><b>11 bài</b><span>liên hoàn trên sân</span></div><div class="fact"><b>18 phút</b><span>tổng thời gian</span></div><div class="fact"><b>80/100</b><span>điểm để đạt</span></div><div class="fact"><b>Đình chỉ</b><span>mắc lỗi đình chỉ là trượt ngay</span></div></div>` : ''}</details>
+      ${m.simulator ? `<h3 class="facts-h">${ICON.wheel}Sa hình</h3><div class="facts"><div class="fact"><b>${simRule(m).exercises.length} bài</b><span>${isFigure(m) ? 'trên sân' : 'liên hoàn trên sân'}</span></div><div class="fact"><b>${simRule(m).minutes} phút</b><span>tổng thời gian</span></div><div class="fact"><b>${simRule(m).passMark}/${simRule(m).start}</b><span>điểm để đạt</span></div><div class="fact"><b>Đình chỉ</b><span>mắc lỗi đình chỉ là trượt ngay</span></div></div>` : ''}</details>
     ${adSlot()}`;
 }

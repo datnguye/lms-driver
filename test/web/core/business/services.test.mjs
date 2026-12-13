@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { NO_CLASSES } from '../../../../src/web/core/business/classes.js';
 import { createServices } from '../../../../src/web/core/business/services.js';
-import { fakeFetch, fixtureSimModule, memoryStorage } from '../../../helpers.mjs';
+import { fakeFetch, fixtureSimModule, fixtureTenModule, memoryStorage } from '../../../helpers.mjs';
 
 const RULE = { id: 'r', effective: '2025-06-01', questions: 1, minutes: 1, passMark: 1, criticalFails: false, draw: [{ chapter: 1, count: 1 }] };
 const services = (table) => createServices({ fetch: fakeFetch(table), storage: memoryStorage(), now: () => 0, random: () => 0 });
@@ -93,6 +93,17 @@ test('sim gives lessons, rehearsal questions and poses for the chosen gearbox an
   const voice = s.sim.voice('d/', SIM);
   assert.deepEqual(voice[0], { id: 'welcome', text: voice[0].text, url: 'd/fx/voice/welcome.mp3' });
   assert.equal(voice.length, 18);
+});
+
+test('sim keeps a manual-only class on the manual gearbox, whatever was saved', () => {
+  const s = services({});
+  const ten = fixtureTenModule();
+  s.progress.gearbox(ten, 'automatic');
+  assert.equal(s.progress.gearbox(ten), 'automatic');
+  assert.equal(s.sim.gearbox(ten), 'manual');
+  assert.equal(s.sim.gearbox(ten, 'automatic'), 'manual');
+  assert.equal(s.sim.lesson(ten, 1).steps.length, 4);
+  assert.equal(s.sim.rehearsal(ten, 1)[0].options[0].text, ten.courses[0].rehearsal[0].options[0].text);
 });
 
 test('sim reads the chosen course: its lessons, rehearsal questions and course, the default until one is picked', () => {

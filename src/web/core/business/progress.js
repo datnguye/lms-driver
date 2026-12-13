@@ -16,7 +16,6 @@ export const ruleById = (module, id) => module.rules.find((rule) => rule.id === 
 const GEARBOXES = ['manual', 'automatic'];
 const RECENT = 5;
 const STEADY = 4;
-const LAST_EXERCISE = 11;
 
 /** An exam or saved attempt still matches the module: its rule set exists and every question id is in the bank. */
 export function isValidAttempt(module, exam) {
@@ -87,7 +86,7 @@ export function createProgress({ storage, now, random }) {
     const saved = storage.get(key(module, 'sim'), {});
     const ok = isTable(saved) ? saved : {};
     return {
-      seen: Array.isArray(ok.seen) ? [...new Set(ok.seen.filter((no) => Number.isInteger(no) && no >= 1 && no <= LAST_EXERCISE))] : [],
+      seen: Array.isArray(ok.seen) ? [...new Set(ok.seen.filter((no) => course(module)?.exercises.some((e) => e.no === no)))] : [],
       rehearsal: Number.isFinite(ok.rehearsal?.score) && typeof ok.rehearsal.pass === 'boolean' && (ok.rehearsal.rule ?? selectedRule(module).id) === selectedRule(module).id ? ok.rehearsal : null,
       checks: isTable(ok.checks) ? ok.checks : {},
     };

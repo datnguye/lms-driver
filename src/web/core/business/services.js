@@ -21,14 +21,16 @@ function createSim({ repository, progress, random }) {
     return paths.get(at);
   };
   const rule = (module) => module.simulator.rules.find((r) => r.id === progress.selectedRule(module).id) ?? currentRuleSet(module.simulator.rules, progress.today());
-  const rehearsal = (module, no) => rehearsalQuestions(course(module), rule(module), no, progress.gearbox(module));
+  /** Xe bạn thi, always `manual` for a class the rule set in use keeps to manual cars (`automatic: null`). */
+  const gearbox = (module, value) => (rule(module).automatic === null ? 'manual' : progress.gearbox(module, value));
+  const rehearsal = (module, no) => rehearsalQuestions(course(module), rule(module), no, gearbox(module));
   return {
     /** The simulator rule set sharing **Luyện theo** with the theory exam, else the one in force. */
     rule,
-    gearbox: progress.gearbox,
+    gearbox,
     /** Sân đang chọn, for every sa hình page. */
     course,
-    lesson: (module, no) => lesson(course(module), rule(module), no, progress.gearbox(module)),
+    lesson: (module, no) => lesson(course(module), rule(module), no, gearbox(module)),
     rehearsal,
     /** A fresh attempt at exercise `no` (0: all), its options in another order than in the attempt `before`. */
     rehearse: (module, no, before) => startRehearsal(rule(module), no, rehearsal(module, no).length, random, before),

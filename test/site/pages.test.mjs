@@ -154,10 +154,32 @@ test('an exercise worded differently by rule set: a dated panel per rule set wit
   hasNone(two, ['Các bước (số tự động)', 'Lỗi bị trừ ở bài', 'Bài 3']);
 });
 
-test('a motorbike exercise has one step list per rule set and the motorbike look heading', () => {
-  const html = PAGES['hang/a1/sa-hinh/bai-1/'];
-  hasAll(html, ['<h3>Các bước</h3><ol class="steps"><li>Chờ lệnh</li></ol>', '<h3>Các bước</h3><ol class="steps"><li>Bật xi nhan</li></ol>', 'Cách đi tham khảo']);
-  hasNone(html, ['số tự động', 'hỏi thầy mốc']);
+test('a manual-only class (automatic null) has the manual steps only, never an automatic note', () => {
+  const manualOnly = (rule) => ({ ...rule, automatic: null });
+  const pages = sitePages({ modules: [{ ...MODULES[0], simulator: { rules: [manualOnly(simRule(CURRENT, 500)), manualOnly(simRule(NEXT, 1000))] } }], classes: CLASSES, site: 'example.org', logo: LOGO, news: null });
+  const html = ['hang/b/sa-hinh/bai-1/', 'hang/b/sa-hinh/bai-2/'].map((at) => pages.find((p) => p.path === at).html).join('');
+  hasAll(html, ['<h2>Các bước (số sàn)</h2><ol class="steps"><li>Đạp côn</li><li>Vào số 1</li></ol>']);
+  hasNone(html, ['số tự động', 'Giữ phanh']);
+});
+
+test('a car course with its own lookNote says that line under Mốc căn tham khảo instead of the schools line', () => {
+  const pages = sitePages({ modules: [{ ...MODULES[0], courses: [{ ...COURSE, lookNote: 'Mốc trang gợi ý <C>' }] }], classes: CLASSES, site: 'example.org', logo: LOGO, news: null });
+  const one = pages.find((p) => p.path === 'hang/b/sa-hinh/bai-1/').html;
+  hasAll(one, ['<p class="muted">Mốc trang gợi ý &lt;C&gt;</p>']);
+  hasNone(one, ['các trường hay dạy']);
+});
+
+test('a motorbike or figure exercise has one step list per rule set and the drawn look heading', () => {
+  const figure = { ...MODULES[2], courses: [{ ...MOTO, kind: 'figure' }] };
+  const html = [PAGES['hang/a1/sa-hinh/bai-1/'], sitePages({ modules: [MODULES[0], MODULES[1], figure], classes: CLASSES, site: 'example.org', logo: LOGO, news: null }).find((p) => p.path === 'hang/a1/sa-hinh/bai-1/').html];
+  for (const one of html) {
+    hasAll(one, ['<h3>Các bước</h3><ol class="steps"><li>Chờ lệnh</li></ol>', '<h3>Các bước</h3><ol class="steps"><li>Bật xi nhan</li></ol>', 'Cách đi tham khảo']);
+    hasNone(one, ['số tự động', 'hỏi thầy mốc']);
+  }
+  assert.ok(html[0].includes('Theo cách các trường hay dạy, trên sân mẫu.'), 'the motorbike course: as schools teach');
+  assert.match(html[1], /<h3>Cách đi tham khảo<\/h3><ul class="q-list">[\s\S]*?<\/ul><p class="muted">Cách đi trang gợi ý trên sân mẫu, chưa kiểm với trường nào\.<\/p>\n<h3>Hay sai và cách tránh<\/h3>/, 'the figure course: the page\'s own advice, under Cách đi tham khảo only');
+  assert.equal(html[1].split('chưa kiểm với trường nào').length, html[1].split('<h3>Cách đi tham khảo</h3>').length, 'once per look block');
+  assert.ok(!html[1].includes('các trường hay dạy'));
 });
 
 test('with two courses every sa hình page is built from the default one', () => {

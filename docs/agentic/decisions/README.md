@@ -33,3 +33,4 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0027](0027-mo-ngay-tu-may.md) | Mở ngay từ bản lưu trong máy, dữ liệu làm mới phía sau (thay một phần 0018) | Chấp nhận |
 | [0028](0028-lat-tinh-nang.md) | Mã nguồn xếp theo lát tính năng, tệp trung tâm chỉ đăng ký (thay một phần 0010) | Chấp nhận |
 | [0029](0029-google-analytics-co-hoi-y.md) | Đếm lượt truy cập bằng Google Analytics, chỉ sau khi người học đồng ý (thu hẹp 0002, 0026; thay một phần 0011) | Chấp nhận |
+| [0030](0030-san-hinh-xe-theo-hang.md) | Sân hình: B1 và các hạng E vẽ từ nét, xe theo hạng, rơ moóc kéo theo; người chấm theo bộ luật (mở rộng 0019, 0020) | Chấp nhận |

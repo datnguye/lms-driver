@@ -12,6 +12,11 @@ export function limitText(seconds) {
   return seconds % 60 ? `${seconds} giây` : `${seconds / 60} phút`;
 }
 
+/** An exercise's own time in seconds: its `limitSeconds`, else the whole test's `minutes` when it is the rule set's only exercise (B1, BE, D1E, D2E, DE), else null. */
+export function exerciseLimit(rule, exercise) {
+  return exercise.limitSeconds ?? (rule.exercises.length === 1 ? rule.minutes * 60 : null);
+}
+
 const forGearbox = (gearbox) => (item) => gearbox !== 'automatic' || !item.manual;
 const forRule = (rule) => (step) => !step.rule || step.rule === rule.id;
 const pick = (gearbox, manual, auto) => (gearbox === 'automatic' && auto ? auto : manual);
@@ -48,7 +53,7 @@ export function rehearsalQuestions(course, rule, no, gearbox) {
 const ORDERS = 6;
 
 /**
- * A fresh rehearsal of exercise `no` (0: all eleven) with `count` questions, from the rule set's points. Each question draws the order of its options;
+ * A fresh rehearsal of exercise `no` (0: all of them) with `count` questions, from the rule set's points. Each question draws the order of its options;
  * after an earlier attempt `before`, an odd step away from its draw, so two or three options never keep their order.
  */
 export function startRehearsal(rule, no, count, random, before = null) {

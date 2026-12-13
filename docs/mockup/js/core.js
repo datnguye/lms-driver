@@ -96,7 +96,18 @@ const SCENARIOS = [
   ['sim-moto-ex1', 'Sa hình xe mô tô: bài 1, hình số 8'],
   ['sim-moto-lesson-bike', 'Sa hình A1: bài 1, xe máy ở bước 4'],
   ['sim-moto-rehearse', 'Sa hình xe mô tô: diễn tập'],
+  ['sim-b1-ex1', 'Sa hình B1: chữ chi, xe ba bánh đang lùi'],
+  ['sim-be', 'Sa hình BE: sơ đồ 05 cọc chuẩn'],
+  ['sim-de', 'Sa hình DE: sơ đồ một cột, sân rộng nhất'],
+  ['hub-be', 'Hạng BE: trang module, Bộ luật thi (sân hình)'],
+  ['sim-ce-ex2', 'Sa hình CE: ghép xe dọc, rơ moóc vào nơi đỗ'],
+  ['sim-c1e-rehearse', 'Sa hình C1E: diễn tập'],
+  ['sim-c1e-rehearse-wrong', 'Sa hình C1E: diễn tập, chọn sai'],
+  ['sim-ce-rehearse-done', 'Sa hình CE: diễn tập, kết quả có đình chỉ'],
   ['sim-ex7', 'Sa hình: bài 7, ghép dọc'],
+  ['sim-c', 'Sa hình hạng C (10 bài, chỉ số sàn)'],
+  ['sim-c-ex7', 'Sa hình hạng C: bài 7, ghép ngang'],
+  ['sim-c-rehearse', 'Sa hình hạng C: diễn tập'],
   ['sim-ex10-auto', 'Sa hình: bài 10, số tự động'],
   ['rehearse', 'Diễn tập: câu hỏi'],
   ['rehearse-wrong', 'Diễn tập: chọn sai bị đình chỉ'],
@@ -337,6 +348,8 @@ function scenario(name) {
     review: `#/m/${m.id}/review`, 'review-image': `#/m/${m.id}/review`, study: `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-resume': `#/m/${m.id}/study/${m.chapters[0].id}`, 'study-critical': `#/m/${m.id}/study/critical`,
   };
   Object.assign(routes, { sim: `#/m/${m.id}/sim`, 'sim-course-mien-dong': `#/m/${m.id}/sim`, 'study-group': `#/m/${m.id}/study/5/warning`, journey: `#/m/${m.id}/journey`, 'journey-new-rule': `#/m/${m.id}/journey`, 'module-new-rule': `#/m/${m.id}/theory`, 'journey-a1': '#/m/a1/journey', 'journey-a1-new-rule': '#/m/a1/journey', 'learn-plain': `#/m/${m.id}/learn/4`, learn: `#/m/${m.id}/learn`, 'learn-stage': `#/m/${m.id}/learn/2`, 'learn-right': `#/m/${m.id}/learn/2`, 'learn-wrong': `#/m/${m.id}/learn/2`, 'learn-done': `#/m/${m.id}/learn/2` });
+  Object.assign(routes, { 'sim-c': '#/m/c/sim', 'sim-c-ex7': '#/m/c/sim/7', 'sim-c-rehearse': '#/m/c/sim/rehearse' });
+  Object.assign(routes, { 'sim-b1-ex1': '#/m/b1/sim/1', 'sim-be': '#/m/be/sim', 'sim-de': '#/m/de/sim', 'hub-be': '#/m/be', 'sim-ce-ex2': '#/m/ce/sim/2', 'sim-c1e-rehearse': '#/m/c1e/sim/rehearse', 'sim-c1e-rehearse-wrong': '#/m/c1e/sim/rehearse', 'sim-ce-rehearse-done': '#/m/ce/sim/rehearse' });
   Object.assign(routes, { 'sim-moto': '#/m/a1/sim', 'sim-moto-ex1': '#/m/a1/sim/1', 'sim-moto-lesson-bike': '#/m/a1/sim/1', 'sim-moto-rehearse': '#/m/a1/sim/rehearse' });
   Object.assign(routes, { 'sim-ex3': `#/m/${m.id}/sim/3`, 'sim-ex7': `#/m/${m.id}/sim/7`, 'sim-ex10-auto': `#/m/${m.id}/sim/10`, rehearse: `#/m/${m.id}/sim/rehearse`, 'rehearse-mien-dong': `#/m/${m.id}/sim/rehearse`, 'rehearse-wrong': `#/m/${m.id}/sim/rehearse`, 'rehearse-done': `#/m/${m.id}/sim/rehearse`, 'sim-day': `#/m/${m.id}/day`, 'ads-sim': `#/m/${m.id}/sim/3`, 'rehearse-fail': `#/m/${m.id}/sim/rehearse` });
   Object.assign(routes, GAME_ROUTES);
@@ -394,13 +407,23 @@ function statsScenario(m, name) {
   }
 }
 
+/** A drawn-course Diễn tập for module `id`, shaped by `set(R, wrong, asked)`; `wrong` lists every wrong pick in exam order as [question, option, fault]. */
+function figureRehearsal(id, set) {
+  const m = mod(id); const r = simRule(m);
+  const asked = m.course.rehearsal.filter((x) => !x.rule || x.rule === r.id);
+  S.mreh = { id, i: 0, score: r.start, picked: null, log: [], stopped: null, done: false };
+  set(S.mreh, asked.flatMap((q) => q.options.map((_, k) => [q, k, motoFault(r, q, k)]).filter(([, , f]) => f)), asked);
+}
+
 function simScenario(name) {
   const mod1 = MODULES[0];
-  S.gearbox = name === 'sim-ex10-auto' || name === 'sim-course-mien-dong' ? { [mod1.id]: 'automatic' } : {}; S.course = name === 'sim-course-mien-dong' || name === 'rehearse-mien-dong' ? { [mod1.id]: 'mien-dong' } : {}; S.simFocus = null; S.sound = true; S.cardPlay = false; S.checks = {};
+  S.gearbox = name === 'sim-ex10-auto' || name === 'sim-course-mien-dong' ? { [mod1.id]: 'automatic' } : name === 'sim-c' ? { c: 'automatic' } : {}; S.course = name === 'sim-course-mien-dong' || name === 'rehearse-mien-dong' ? { [mod1.id]: 'mien-dong' } : {}; S.simFocus = null; S.sound = true; S.cardPlay = false; S.checks = {};
   S.seen = name === 'sim' || name === 'hub' || name.startsWith('rehearse') || name === 'sim-day' ? { 1: true, 2: true, 3: true, 4: true } : {};
-  S.card = { 'sim-moto-lesson-bike': { no: 1, step: 3 }, 'sim-ex3': { no: 3, step: 3 }, 'sim-ex7': { no: 7, step: 4 }, 'sim-ex10-auto': { no: 10, step: 0 } }[name] ?? null;
-  S.rehLast = ['sim', 'hub-new'].includes(name) ? null : { score: 85, pass: true };
-  S.reh = null;
+  S.card = { 'sim-moto-lesson-bike': { no: 1, step: 3 }, 'sim-b1-ex1': { no: 1, step: 4 }, 'sim-ce-ex2': { no: 2, step: 3 }, 'sim-ex3': { no: 3, step: 3 }, 'sim-ex7': { no: 7, step: 4 }, 'sim-c-ex7': { no: 7, step: 3 }, 'sim-ex10-auto': { no: 10, step: 0 } }[name] ?? null;
+  S.rehLast = ['sim', 'sim-c', 'hub-new'].includes(name) ? null : { score: 85, pass: true };
+  S.reh = null; S.mreh = null;
+  if (name === 'sim-c1e-rehearse-wrong') figureRehearsal('c1e', (R, wrong) => { const [q, k, f] = wrong.find(([, , f]) => f.points !== null); Object.assign(R, { picked: k, score: R.score - f.points, log: [{ no: q.no, fault: f.text, p: pointsText(f) }] }); });
+  if (name === 'sim-ce-rehearse-done') figureRehearsal('ce', (R, wrong, asked) => { const picks = [wrong.find(([, , f]) => f.points !== null), wrong.find(([, , f]) => f.points === null)]; Object.assign(R, { i: asked.length, done: true, score: R.score - picks[0][2].points, stopped: picks[1][2].text, log: picks.map(([q, , f]) => ({ no: q.no, fault: f.text, p: pointsText(f) })) }); });
   if (name.startsWith('rehearse')) { newRehearsal(0, 0); S.reh.i = name === 'rehearse' ? 2 : 3; S.reh.score = 95; S.reh.log = [{ no: 1, fault: 'Không tắt xi nhan trong 5 m sau vạch', p: '−5' }]; }
   if (name === 'rehearse-wrong') { S.reh.picked = 1; S.reh.score = 95; S.reh.stopped = 'Tụt dốc quá 50 cm'; S.reh.log.push({ no: 3, fault: 'Tụt dốc quá 50 cm', p: 'Đình chỉ' }); }
   if (name === 'rehearse-fail') { S.reh.done = true; S.reh.score = 75; S.reh.stopped = 'Tụt dốc quá 50 cm'; S.reh.log = [{ no: 3, fault: 'Tụt dốc quá 50 cm', p: 'Đình chỉ' }, { no: 0, fault: 'Tình huống nguy hiểm: không phanh dừng trong 3 giây', p: '−10' }, { no: 5, fault: 'Dừng quá vạch', p: '−5' }, { no: 7, fault: 'Đè vạch', p: '−5' }, { no: 11, fault: 'Không bật xi nhan phải khi qua vạch kết thúc', p: '−5' }]; }
