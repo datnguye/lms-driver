@@ -1102,7 +1102,7 @@ async function assertPinsReadable(page) {
 
 async function pinsReadableNow(page, width) {
   const [pin, slope] = await Promise.all([page.locator('a.ex-pin', { hasText: /^3$/ }).boundingBox(), page.locator('svg.course text.c-label', { hasText: 'Dốc' }).boundingBox()]);
-  assert.ok(slope.x >= pin.x + pin.width || slope.y + slope.height <= pin.y, `number 3 leaves Dốc 10% readable at ${width} px`);
+  assert.ok(slope.x >= pin.x + pin.width || slope.x + slope.width <= pin.x || slope.y + slope.height <= pin.y || slope.y >= pin.y + pin.height, `number 3 leaves Dốc 10% readable at ${width} px`);
   const pins = await page.$$eval('a.ex-pin', (all) => all.map((a) => { const r = a.getBoundingClientRect(); return [a.textContent, r.x, r.y, r.width]; }));
   const touching = pins.flatMap(([a, ax, ay, size], i) => pins.slice(i + 1).filter(([, bx, by]) => Math.hypot(ax - bx, ay - by) < size).map(([b]) => `${a}-${b}`));
   assert.deepEqual(touching, [], `no exercise number covers another at ${width} px`);

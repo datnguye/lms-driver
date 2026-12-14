@@ -119,7 +119,7 @@ function slopeSvg({ foot, dir, up, top, down, grade, width }) {
   const across = [Math.abs(dir[1]) * (width / 2), Math.abs(dir[0]) * (width / 2)];
   const box = [Math.min(foot[0], x2) - across[0], Math.min(foot[1], y2) - across[1], Math.max(foot[0], x2) + across[0], Math.max(foot[1], y2) + across[1]];
   const gradient = `<linearGradient id="slope" x2="${Math.abs(dir[0])}" y2="${Math.abs(dir[1])}"><stop offset="0" stop-color="var(--asphalt)"/><stop offset=".45" stop-color="var(--slope)"/><stop offset=".6" stop-color="var(--slope)"/><stop offset="1" stop-color="var(--asphalt)"/></linearGradient>`;
-  return `<defs>${gradient}</defs>${rect(box, 'fill="url(#slope)" opacity=".55"')}<text x="${n(dir[0] < 0 ? box[0] : box[2])}" y="${n(box[1] - 1)}" class="c-label" text-anchor="${dir[0] < 0 ? 'start' : 'end'}">Dốc ${Math.round(grade * 100)}%</text>`;
+  return `<defs>${gradient}</defs>${rect(box, 'fill="url(#slope)" opacity=".55"')}<text x="${n(dir[0] ? (dir[0] < 0 ? box[0] : box[2]) : box[0] - 1)}" y="${n(dir[0] ? box[1] - 1 : (box[1] + box[3]) / 2)}" class="c-label" text-anchor="${dir[0] < 0 ? 'start' : 'end'}">Dốc ${Math.round(grade * 100)}%</text>`;
 }
 
 function exerciseSvg(e, first) {

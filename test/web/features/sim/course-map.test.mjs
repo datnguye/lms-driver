@@ -16,13 +16,16 @@ for (const [name, dir, box] of [
   ['east', [1, 0], [20, 18.05, 12, 3.9]],
   ['west', [-1, 0], [8, 18.05, 12, 3.9]],
   ['north', [0, -1], [18.05, 8, 3.9, 12]],
+  ['south', [0, 1], [18.05, 20, 3.9, 12]],
 ]) {
-  test(`a hill running ${name} is shaded over the lane with Dốc above it`, () => {
+  test(`a hill running ${name} is shaded over the lane with Dốc beside it`, () => {
     const svg = courseSvg(hill(dir), ROADS, 'Sân');
     const [, x, y, width, height] = svg.match(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.-]+)" height="([\d.-]+)" fill="url\(#slope\)"/).map(Number);
     assert.deepEqual([x, y, width, height], box);
     const [, labelX, labelY, anchor] = svg.match(/<text x="([\d.-]+)" y="([\d.-]+)" class="c-label" text-anchor="(\w+)"/);
-    assert.deepEqual([Number(labelX), Number(labelY), anchor], dir[0] < 0 ? [x, Number((y - 1).toFixed(2)), 'start'] : [x + width, Number((y - 1).toFixed(2)), 'end']);
+    const expected = !dir[0] ? [Number((x - 1).toFixed(2)), y + height / 2, 'end'] : dir[0] < 0 ? [x, Number((y - 1).toFixed(2)), 'start'] : [x + width, Number((y - 1).toFixed(2)), 'end'];
+    assert.deepEqual([Number(labelX), Number(labelY), anchor], expected);
+    if (!dir[0]) assert.ok(Number(labelX) < x);
   });
 }
 

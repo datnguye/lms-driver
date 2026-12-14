@@ -227,7 +227,7 @@ function courseTests(module, course) {
 
 for (const module of realCarModules()) for (const course of module.courses) courseTests(module, course);
 
-test('Sân miền Đông: the sample path crosses the signalled crossroads four times, north, west, left and right, with the hazards after the first pass and between bài 9 and bài 10, as the video shows', { skip: !SIM?.courses.some((c) => c.id === 'mien-dong') }, () => {
+test('Sân miền Đông: the sample path turns left after the start, heads south through bài 2 and bài 3, east into bài 4 and north into the crossroads, then crosses the signalled crossroads four times, north, west, left and right, with the hazards after the first pass and between bài 9 and bài 10, as the video shows', { skip: !SIM?.courses.some((c) => c.id === 'mien-dong') }, () => {
   const course = SIM.courses.find((c) => c.id === 'mien-dong');
   const inBox = (pose) => inRect([pose.x, pose.y], course.exercises.find((e) => e.no === 5).box);
   const path = buildPath(course);
@@ -237,6 +237,8 @@ test('Sân miền Đông: the sample path crosses the signalled crossroads four 
   const degrees = (h) => Math.round((wrapAngle(h) * 180) / Math.PI);
   const APPROACH = 25;
   assert.deepEqual(entries.map((from, k) => [degrees(poses[from - APPROACH].h), degrees(poses[exits[k] + APPROACH].h - poses[from - APPROACH].h)]), [[-90, 0], [180, 0], [90, -90], [0, 90]]);
+  const stepHeading = (no, k) => degrees(poses[pathIndex(path, course.exercises.find((e) => e.no === no).lesson.steps[k].at)].h);
+  assert.deepEqual([stepHeading(1, 0), stepHeading(2, 0), stepHeading(4, 1)], [180, 90, 0]);
   const [first, second] = course.hazards.map((h) => pathIndex(path, h.at));
   const start = (no) => pathIndex(path, course.exercises.find((e) => e.no === no).lesson.steps[0].at);
   assert.ok(first > exits[0] && first < start(6) && first < entries[1], `hazard 1 at ${first} comes right after the first pass, before bài 6`);
