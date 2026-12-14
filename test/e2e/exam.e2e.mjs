@@ -1458,11 +1458,7 @@ test('the sa hình of C: ten exercises, manual only even when automatic was save
   await page.goto(`${URL}#/m/c/sim/9`);
   await page.waitForSelector('#h-steps');
   assert.equal(await page.getAttribute('#step-fig svg', 'viewBox'), course.exercises[8].lesson.steps[0].view.join(' '), 'the step frame, not the exercise frame');
-  const car = () => page.getAttribute('#step-fig .car', 'transform');
-  await page.click('#step-next');
-  const placed = await car();
-  await page.waitForTimeout(300);
-  assert.equal(await car(), placed, 'the step before lies outside the frame, so the car is placed, not driven in');
+  await drivesInFrame(page, '#/m/c/sim/9', 0, true);
   await page.goto(`${URL}#/m/c/sim/rehearse/9`);
   await page.waitForSelector('#reh-h');
   assert.equal(await page.getAttribute('.reh-fig svg', 'viewBox'), course.rehearsal.find((q) => q.no === 9).view.join(' '), 'the question frame, not the exercise frame');
@@ -1585,6 +1581,93 @@ const visit = async (page, hash, selector) => {
   await page.evaluate((to) => { location.hash = to; }, hash);
   await page.waitForSelector(selector);
 };
+/**
+ * Clicks each `[selector, ms]` of `clicks` that many ms after the start and samples #step-fig every animation frame for `ms`: the car's and the
+ * trailer's transform, the frame, their centres as fractions of the figure, the figure's height and its smallest label (sân hình) in px.
+ */
+const sample = (page, clicks, ms = 2400) => page.evaluate(([todo, until]) => new Promise((done) => {
+  const frames = [];
+  const t0 = performance.now();
+  const centre = (el, box) => {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return [(r.x + r.width / 2 - box.x) / box.width, (r.y + r.height / 2 - box.y) / box.height];
+  };
+  const tick = () => {
+    const t = performance.now() - t0;
+    while (todo.length && todo[0][1] <= t) document.querySelector(todo.shift()[0]).click();
+    const svg = document.querySelector('#step-fig svg');
+    const box = svg.getBoundingClientRect();
+    const [car, trailer] = ['.car', '.trailer'].map((s) => svg.querySelector(s));
+    const labels = svg.matches('.figure') ? [...svg.querySelectorAll('.mk-text')].map((e) => e.getBoundingClientRect().height).filter((h) => h > 0) : [];
+    frames.push({ t, state: [car.getAttribute('transform'), svg.getAttribute('viewBox'), trailer?.getAttribute('transform') ?? null], at: centre(car, box), tow: centre(trailer, box), height: Math.round(box.height), label: Math.min(99, ...labels) });
+    if (t < until) requestAnimationFrame(tick);
+    else done(frames);
+  };
+  tick();
+}), [clicks, ms]);
+
+/** Under reduced motion: the figure as drawn at step `to` of the card at `hash` ([car, viewBox, trailer]), then back at step `from` with motion on. */
+async function stepState(page, hash, from, to) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await visit(page, hash, '#step-fig');
+  await page.click(`[data-step="${to}"]`);
+  const [end] = await sample(page, [], 0);
+  await page.click(`[data-step="${from}"]`);
+  const [start] = await sample(page, [], 0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  return { start: start.state, end: end.state };
+}
+
+/** Every frame: the figure keeps its size, the car and trailer centres stay in it, no frame-to-frame jump over a quarter of it, labels at least 9 px. */
+function staysInFrame(frames, what) {
+  assert.equal(new Set(frames.map((f) => f.height)).size, 1, `${what}: the figure keeps its size while the frame glides`);
+  const out = frames.filter((f) => [f.at, f.tow].some((c) => c && c.some((v) => v < 0 || v > 1)));
+  assert.deepEqual(out.map((f) => Math.round(f.t)), [], `${what}: the car and its trailer never leave the picture`);
+  const jump = Math.max(...frames.slice(1).map((f, i) => Math.hypot(f.at[0] - frames[i].at[0], f.at[1] - frames[i].at[1])));
+  assert.ok(jump < 0.25, `${what}: the car never jumps (largest move in one frame: ${jump.toFixed(2)} of the figure)`);
+  assert.ok(Math.min(...frames.map((f) => f.label)) >= 8.9, `${what}: labels stay at least 9 px in every frame`);
+}
+
+/** From step `from` of the card at `hash`, Bước sau: the car (and trailer) and the frame (when `glides`) pass through several values and end where the step is drawn without motion. */
+async function drivesInFrame(page, hash, from, glides) {
+  const { start, end } = await stepState(page, hash, from, from + 1);
+  const frames = await sample(page, [['#step-next', 0]]);
+  staysInFrame(frames, hash);
+  const between = (i) => new Set(frames.map((f) => f.state[i])).size;
+  assert.ok(between(0) > 3, `${hash}: the car drives through several places, not a jump`);
+  if (end[2]) assert.ok(between(2) > 3, `${hash}: the trailer follows`);
+  assert.equal(start[1] !== end[1], glides, `${hash}: the new step has ${glides ? 'another' : 'the same'} frame`);
+  if (glides) assert.ok(between(1) > 3, `${hash}: the frame glides through several frames`);
+  assert.deepEqual(frames.at(-1).state, end, `${hash}: the car and the frame end at the new step`);
+}
+
+test('Bước sau drives the car to the new step while the frame glides with it: a sân hình, bài 9 of sân C, sân miền Đông', async () => {
+  const page = await freshPage({ viewport: { width: 390, height: 844 } });
+  await drivesInFrame(page, '#/m/ce/sim/1', 3, true);
+  await drivesInFrame(page, '#/m/ce/sim/2', 4, true);
+  await visit(page, '#/m/b/sim', '#h-course');
+  await page.check('input[name="course"][value="mien-dong"]');
+  await page.waitForSelector('input[name="course"][value="mien-dong"]:checked');
+  await drivesInFrame(page, '#/m/b/sim/6', 0, false);
+  assert.deepEqual(page.errors, []);
+});
+
+test('the car never jumps: a second Bước sau mid-drive drives on from where it is, Tạm dừng stops at the new step, the same step again moves nothing', async () => {
+  const page = await freshPage({ viewport: { width: 1440, height: 900 } });
+  const twice = await stepState(page, '#/m/ce/sim/1', 3, 5);
+  const frames = await sample(page, [['#step-next', 0], ['#step-next', 400]], 3000);
+  staysInFrame(frames, 'Bước sau twice');
+  assert.deepEqual(frames.at(-1).state, twice.end, 'it ends at the second step');
+  const paused = await stepState(page, '#/m/ce/sim/1', 3, 4);
+  const played = await sample(page, [['#step-play', 0], ['#step-play', 3000]], 3300);
+  assert.ok(new Set(played.filter((f) => f.t > 2700 && f.t < 3000).map((f) => f.state[0])).size > 1, 'Tự chạy drives the car');
+  assert.deepEqual([...new Set(played.filter((f) => f.t >= 3000).map((f) => f.state.join()))], [paused.end.join()], 'Tạm dừng: the figure is at the new step at once');
+  const still = await sample(page, [['[data-step="4"]', 0]], 500);
+  assert.deepEqual([...new Set(still.map((f) => f.state.join()))], [paused.end.join()], 'the step shown, pressed again: nothing moves');
+  assert.deepEqual(page.errors, []);
+});
+
 const answer = async (page, q, wrongly = false) => {
   await page.click(`[data-pick="${wrongly ? wrong(q) : right(q)}"]`);
   await page.click('#reh-next');

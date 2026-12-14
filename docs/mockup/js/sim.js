@@ -181,18 +181,27 @@ function bikePoseAt(m, f) {
   const mix = (p, q) => [p.x + (q.x - p.x) * u, p.y + (q.y - p.y) * u, ((p.h + Math.atan2(Math.sin(q.h - p.h), Math.cos(q.h - p.h)) * u) * 180) / Math.PI];
   return a.trailer ? [...mix(a, b), mix(a.trailer, b.trailer)] : mix(a, b);
 }
-function moveBike(m, no, from, to) {
-  const g = document.querySelector('#step-fig .car'); const steps = motoSteps(m, no);
-  cancelAnimationFrame(carAnim);
-  const a = bikeIdx(m, steps[from].at); const b = bikeIdx(m, steps[to].at);
-  if (!g || matchMedia('(prefers-reduced-motion: reduce)').matches || a === b) return;
+/**
+ * Drive `.car` (and `.trailer`) from index `a` to `b` (ease-in-out, at most 2.2 s) while the frame glides from `vb0`, widened about its centre to the new frame's shape,
+ * to the new one, shifted where the path bends away so each vehicle centre keeps its pad inside; `poseOf(f)` is the vehicle at `f`: [[x, y, heading], trailer?].
+ */
+function drive(g, vb0, a, b, poseOf) {
+  const svg = g.ownerSVGElement; const trailer = svg.querySelector('.trailer'); const endView = svg.getAttribute('viewBox'); const end = endView.split(' ').map(Number);
+  if (a === b && vb0.join(' ') === end.join(' ')) return;
+  const [x, y, w, h] = vb0; const W = Math.max(w, (h * end[2]) / end[3]); const H = Math.max(h, (w * end[3]) / end[2]);
+  const start = [x - (W - w) / 2, y - (H - h) / 2, W, H];
+  const inset = ([px, py], [vx, vy, vw, vh]) => Math.min(px - vx, vx + vw - px, py - vy, vy + vh - py);
+  const last = poseOf(b); const pads = poseOf(a).map((p, k) => Math.min(5, inset(p, start), inset(last[k], end)));
+  const keep = ([vx, vy, vw, vh], ps) => { ps.forEach(([px, py], k) => { vx = Math.min(Math.max(vx, px + pads[k] - vw), px - pads[k]); vy = Math.min(Math.max(vy, py + pads[k] - vh), py - pads[k]); }); return [vx, vy, vw, vh]; };
+  const tf = ([px, py, ph]) => `translate(${px} ${py}) rotate(${ph})`;
   const t0 = performance.now(); const len = Math.min(2200, 300 + Math.abs(b - a) * 12);
-  const trailer = document.querySelector('#step-fig .trailer');
-  const [x0, y0] = bikePoseAt(m, a); const vb = g.ownerSVGElement.viewBox.baseVal;
-  if (x0 < vb.x || x0 > vb.x + vb.width || y0 < vb.y || y0 > vb.y + vb.height) return;
-  const place = (f) => { const [x, y, h, t] = bikePoseAt(m, f); g.setAttribute('transform', `translate(${x} ${y}) rotate(${h})`); if (t) trailer?.setAttribute('transform', `translate(${t[0]} ${t[1]}) rotate(${t[2]})`); };
-  const frame = (now) => { const u = Math.min(1, (now - t0) / len); place(a + (b - a) * u); if (u < 1) carAnim = requestAnimationFrame(frame); };
-  place(a);
+  const step = (u) => {
+    const f = a + (b - a) * u; const ps = poseOf(f); carAt = u < 1 ? f : null;
+    g.setAttribute('transform', tf(ps[0])); if (ps[1]) trailer?.setAttribute('transform', tf(ps[1]));
+    svg.setAttribute('viewBox', u < 1 ? keep(start.map((v, i) => v + (end[i] - v) * u), ps).join(' ') : endView); fitLabels();
+  };
+  const frame = (now) => { if (!g.isConnected) { carAt = null; return; } const u = Math.min(1, (now - t0) / len); step(u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2); if (u < 1) carAnim = requestAnimationFrame(frame); };
+  step(0);
   carAnim = requestAnimationFrame(frame);
 }
 /** After each render (as course-map.js gateLength and fitLabels): each gate's dash starts and ends on a dash; a sân hình label under 9 px tall is drawn 9 px tall; a cọc chuẩn under 6 px across is widened to 6 px. */
@@ -767,26 +776,29 @@ function simRoute(m, sub, arg) {
   return simView(m);
 }
 let carAnim = 0;
-function moveCar(m, no, from, to) {
-  if (isMoto(m)) { moveBike(m, no, from, to); return; }
-  const fig = document.getElementById('step-fig'); if (!fig) return;
-  const s = exSteps(m, no);
-  if (s[to].pose) return;
-  const a = stepIdx(s[from].at); const b = stepIdx(s[to].at);
-  const g = fig.querySelector('.car'); const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  cancelAnimationFrame(carAnim);
-  if (!g || reduce || a === b) return;
-  const [x0, y0] = poseAt(a); const vb = g.ownerSVGElement.viewBox.baseVal;
-  if (x0 < vb.x || x0 > vb.x + vb.width || y0 < vb.y || y0 > vb.y + vb.height) return;
-  const t0 = performance.now(); const len = Math.min(2200, 300 + Math.abs(b - a) * 12);
-  const frame = (now) => { const u = Math.min(1, (now - t0) / len); const [x, y, h] = poseAt(a + (b - a) * u); g.setAttribute('transform', `translate(${x} ${y}) rotate(${h})`); if (u < 1) carAnim = requestAnimationFrame(frame); };
-  const [x, y, h] = poseAt(a); g.setAttribute('transform', `translate(${x} ${y}) rotate(${h})`);
-  carAnim = requestAnimationFrame(frame);
+let carAt = null;
+/** A fixed-pose step: the pose `u` of the way from `p` to `q` ([x, y, heading in degrees]), turning the short way. */
+const poseMix = (p, q, u) => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + ((((q[2] - p[2]) % 360) + 540) % 360 - 180) * u];
+/** Drive to step `to` from where the car is drawn: `at0` its path index mid-drive (else the step left), `pose0` its pose read before the render (fixed-pose steps). */
+function moveCar(m, no, from, to, vb0, at0, pose0) {
+  cancelAnimationFrame(carAnim); carAt = null;
+  const g = document.querySelector('#step-fig .car');
+  if (!g || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (isMoto(m)) {
+    const s = motoSteps(m, no);
+    drive(g, vb0, at0 ?? bikeIdx(m, s[from].at), bikeIdx(m, s[to].at), (f) => { const [x, y, h, t] = bikePoseAt(m, f); return t ? [[x, y, h], t] : [[x, y, h]]; });
+    return;
+  }
+  const s = exSteps(m, no); const p = s[to].pose;
+  if (p) { const n = Math.hypot(p[0] - pose0[0], p[1] - pose0[1]) / 0.2; drive(g, vb0, 0, n, (f) => [poseMix(pose0, p, n ? f / n : 1)]); return; }
+  drive(g, vb0, at0 ?? stepIdx(s[from].at), stepIdx(s[to].at), (f) => [poseAt(f)]);
 }
 function goStep(m, no, to, focus) {
   const steps = exSteps(m, no); const from = S.card?.no === no ? S.card.step : 0;
   to = Math.max(0, Math.min(steps.length - 1, to)); if (to === steps.length - 1) S.cardPlay = false;
-  S.card = { no, step: to }; custom(); render(); moveCar(m, no, from, to);
+  const svg = document.querySelector('#step-fig svg'); const vb0 = svg.getAttribute('viewBox').split(' ').map(Number);
+  const pose0 = (svg.querySelector('.car')?.getAttribute('transform').match(/-?[\d.]+(?:e-?\d+)?/g) ?? []).map(Number); const at0 = carAt;
+  S.card = { no, step: to }; custom(); render(); moveCar(m, no, from, to, vb0, at0, pose0);
   const s = steps[to]; if (s.sound) sound(s.sound); if (s.say) say(voiceOf(m)[s.say], true, m.id === 'b' ? s.say : null);
   if (focus) document.querySelector(focus)?.focus();
 }
@@ -805,7 +817,7 @@ function simClick(t) {
   if (t.id === 'step-next') { goStep(m, no, (S.card?.no === no ? S.card.step : 0) + 1, '#step-next:not([disabled]), #step-prev'); return true; }
   if (t.id === 'step-prev') { goStep(m, no, (S.card?.no === no ? S.card.step : 0) - 1, '#step-prev:not([disabled]), #step-next'); return true; }
   if (t.dataset.step) { goStep(m, no, Number(t.dataset.step), `[data-step="${t.dataset.step}"]`); if (matchMedia('(max-width: 900px)').matches) document.getElementById('step-fig')?.scrollIntoView({ block: 'nearest' }); return true; }
-  if (t.id === 'step-play') { S.cardPlay = !S.cardPlay; if (S.cardPlay && (S.card?.no === no ? S.card.step : 0) >= exSteps(m, no).length - 1) S.card = { no, step: 0 }; custom(); render(); document.getElementById('step-play').focus(); autoStep(); return true; }
+  if (t.id === 'step-play') { S.cardPlay = !S.cardPlay; cancelAnimationFrame(carAnim); carAt = null; if (S.cardPlay && (S.card?.no === no ? S.card.step : 0) >= exSteps(m, no).length - 1) S.card = { no, step: 0 }; custom(); render(); document.getElementById('step-play').focus(); autoStep(); return true; }
   if (t.dataset.pick && S.reh) {
     const R = S.reh; const q = rehearsalList(m, R.no, simGearbox(m) === 'automatic')[R.i]; const k = Number(t.dataset.pick); R.picked = k; const f = q.opts[k][1];
     if (f) { R.score = Math.max(0, R.score - (pts(f[1]) === Infinity ? 0 : pts(f[1]))); R.log.push({ no: q.no, fault: f[0], p: f[1] }); if (f[1] === 'Đình chỉ' && !R.stopped) R.stopped = f[0]; const clip = Object.entries(VOICE.faults).find(([key]) => f[0].startsWith(key)); if (clip) say(clip[1], true, FAULT_IDS[clip[1]]); }

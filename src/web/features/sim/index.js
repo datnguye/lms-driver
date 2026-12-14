@@ -10,6 +10,8 @@ const sound = createSound();
 const STEP_EVERY = 2600;
 let playTimer = 0;
 let carFrame = 0;
+let carAt = null;
+const PAD = 5;
 
 const basisOf = (sim, m) => `${sim.rule(m).id} ${sim.gearbox(m)} ${sim.course(m).id}`;
 
@@ -56,34 +58,75 @@ function simPage(app, m, arg) {
 function stopPlay({ ui }) {
   ui.cardPlay = false;
   clearTimeout(playTimer);
-  cancelAnimationFrame(carFrame);
+  stopCar();
 }
 
 /** The step being shown on thẻ bài `no`: a step remembered for another exercise counts as the first. */
 const cardStep = ({ ui }, no) => (ui.card?.no === no ? ui.card.step : 0);
 
-/** Drive the car along the sample path from one step's position to another's, forwards or backwards as the path goes; jump when motion is reduced or the start lies outside the figure. */
-function moveCar({ sim }, m, fromAt, toAt) {
-  const car = document.querySelector('#step-fig .car');
+const frameOf = (svg) => ['x', 'y', 'width', 'height'].map((k) => svg.viewBox.baseVal[k]);
+const easeInOut = (u) => (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2);
+
+/** Frame `[x, y, w, h]` widened about its centre to the width over height of `like`, so a glide between the two keeps the figure's size. */
+function widenTo([x, y, w, h], [, , lw, lh]) {
+  const [width, height] = [Math.max(w, (h * lw) / lh), Math.max(h, (w * lh) / lw)];
+  return [x - (width - w) / 2, y - (height - h) / 2, width, height];
+}
+
+/** Stop the car where the render drew it: at its step. */
+function stopCar() {
   cancelAnimationFrame(carFrame);
+  carAt = null;
+}
+
+const glyphs = (pose) => [pose, pose.trailer].filter(Boolean);
+const margin = ({ x, y }, [vx, vy, w, h]) => Math.min(x - vx, vx + w - x, y - vy, vy + h - y);
+
+/** Frame `[x, y, w, h]` shifted, not resized, so each glyph centre stays at least its pad inside it. */
+function keepIn([x, y, w, h], points, pads) {
+  points.forEach((p, k) => {
+    x = Math.min(Math.max(x, p.x + pads[k] - w), p.x - pads[k]);
+    y = Math.min(Math.max(y, p.y + pads[k] - h), p.y - pads[k]);
+  });
+  return [x, y, w, h];
+}
+
+/**
+ * Drive the car along the sample path from pose index `from` (where it is drawn now, mid-drive or at the step left) to the step at `toAt`,
+ * forwards or backwards as the path goes, while the figure's frame glides from `fromView` (the frame shown before) to the new step's,
+ * shifted where the path bends away so the car and its trailer stay in the picture; nothing moves when motion is reduced.
+ */
+function moveCar({ sim }, m, from, toAt, fromView) {
+  const car = document.querySelector('#step-fig .car');
+  stopCar();
   if (!car || reduceMotion()) return;
-  const [from, to] = [sim.at(m, fromAt), sim.at(m, toAt)];
-  const start = sim.pose(m, from);
-  const { x, y, width, height } = car.ownerSVGElement.viewBox.baseVal;
-  if (from === to || start.x < x || start.x > x + width || start.y < y || start.y > y + height) return;
+  const to = sim.at(m, toAt);
+  const svg = car.ownerSVGElement;
+  const end = frameOf(svg);
+  const endView = svg.getAttribute('viewBox');
+  if (from === to && fromView.join() === end.join()) return;
+  const start = widenTo(fromView, end);
   const started = performance.now();
   const length = Math.min(2200, 300 + Math.abs(to - from) * 12);
   const trailer = document.querySelector('#step-fig .trailer');
-  const place = (pose) => {
+  const fig = $('step-fig');
+  const poseOf = (u) => sim.pose(m, from + (to - from) * u);
+  const last = glyphs(poseOf(1));
+  const pads = glyphs(poseOf(0)).map((p, k) => Math.min(PAD, margin(p, start), margin(last[k], end)));
+  const place = (u) => {
+    const pose = poseOf(u);
+    carAt = u < 1 ? from + (to - from) * u : null;
     car.setAttribute('transform', poseTransform(pose));
     trailer?.setAttribute('transform', poseTransform(pose.trailer));
+    svg.setAttribute('viewBox', u < 1 ? keepIn(start.map((v, i) => v + (end[i] - v) * u), glyphs(pose), pads).join(' ') : endView);
+    fitLabels(fig);
   };
   const frame = (now) => {
     const u = Math.min(1, (now - started) / length);
-    place(sim.pose(m, from + (to - from) * u));
+    place(easeInOut(u));
     if (u < 1) carFrame = requestAnimationFrame(frame);
   };
-  place(start);
+  place(0);
   carFrame = requestAnimationFrame(frame);
 }
 
@@ -92,11 +135,13 @@ function goStep(app, m, no, to, focus) {
   const { steps } = app.sim.lesson(m, no);
   const from = Math.min(cardStep(app, no), steps.length - 1);
   const at = Math.max(0, Math.min(steps.length - 1, to));
+  const drawn = carAt ?? app.sim.at(m, steps[from].at);
   if (at === steps.length - 1) stopPlay(app);
   app.ui.card = { no, step: at };
   const held = document.activeElement.id;
+  const shown = frameOf(document.querySelector('#step-fig svg'));
   app.render();
-  moveCar(app, m, steps[from].at, steps[at].at);
+  moveCar(app, m, drawn, steps[at].at, shown);
   const step = steps[at];
   const heard = [step.sound, step.say].filter(Boolean);
   heard.forEach((id) => playSound(app, m, id));
@@ -205,7 +250,10 @@ export default {
     Object.assign(ui, { cardPlay: false, rehearsals: new Map() });
     window.addEventListener('resize', () => fitLabels(document));
   },
-  rendered: () => fitLabels(document),
+  rendered: () => {
+    stopCar();
+    fitLabels(document);
+  },
   leave(app) {
     sound.stop();
     stopPlay(app);
