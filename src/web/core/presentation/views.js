@@ -125,9 +125,9 @@ export function questionHtml(ctx, m, q, label) {
   return `${label ? `<div class="q-num">${label}</div>` : ''}<p class="q-text" id="qt-${q.id}" tabindex="-1">${esc(q.text)}</p>${url ? `<button class="q-img-btn" data-zoom aria-label="Phóng to hình câu ${q.id}"><img class="q-img" crossorigin="anonymous" srcset="${url} 2x" src="${url}" alt="Hình minh họa cho câu ${q.id}"><span class="zoom-hint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6"/></svg></span></button>` : ''}`;
 }
 
-export function askGoogleLink(ctx, m, { question, chosen, doubted = null }) {
+export function askGoogleLink(ctx, m, { question, chosen }) {
   const image = question.image && new URL(ctx.imageUrl(ctx.catalog.base, m.bank ?? m.id, question.image), document.baseURI).href;
-  return `<a class="btn" id="ask-google" href="${esc(askGoogleUrl(question, chosen, image, doubted))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai (mở tab mới)">${ICON.spark}Hỏi Google</a>`;
+  return `<a class="btn" id="ask-google" href="${esc(askGoogleUrl(question, chosen, image))}" target="_blank" rel="noopener noreferrer" aria-label="Hỏi Google vì sao sai (mở tab mới)">${ICON.spark}Hỏi Google</a>`;
 }
 
 export const dialogButtons = (cancel, confirm) => `<div class="row" style="justify-content:flex-end">${cancel}${confirm}</div>`;

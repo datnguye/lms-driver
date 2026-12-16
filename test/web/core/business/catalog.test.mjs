@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { NO_CLASSES } from '../../../../src/web/core/business/classes.js';
 import { buildCatalog, courseProblems, moduleProblems, ownQuestions, voiceCatalogue } from '../../../../src/web/core/business/catalog.js';
 import { GAME_ROAD } from '../../../../src/web/features/game/business/road-test.js';
-import { DATA, dataIds, fixtureSimModule, fixtureTenModule, readData, realSimModule } from '../../../helpers.mjs';
+import { DATA, dataIds, fixtureSimModule, fixtureTenModule, readData, realSimModule, signFixture } from '../../../helpers.mjs';
 
 const RULE = { id: 'r1', effective: '2025-06-01', questions: 2, minutes: 20, passMark: 2, criticalFails: true, draw: [{ from: 'critical', count: 1 }, { chapter: 1, count: 1 }] };
 const MODULE = { order: 1, name: 'M', chapters: [{ id: 1, name: 'C1' }], rules: [RULE] };
@@ -303,14 +303,14 @@ test('the fixture module is well-formed, with or without an exam day', () => {
 test('a module whose data has the wrong shape is refused with the reason, the others stay', () => {
   const broken = fixtureSimModule();
   broken.simulator.rules[0].exercises = null;
-  const { modules, refused } = buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'broken', module: broken, questions: broken.questions, courses: broken.courses }, { id: 'a', module: MODULE, questions: QUESTIONS }] });
+  const { modules, refused } = buildCatalog({ signs: [], classes: NO_CLASSES, entries: [{ id: 'broken', module: broken, questions: broken.questions, courses: broken.courses }, { id: 'a', module: MODULE, questions: QUESTIONS }] });
   assert.deepEqual(modules.map((m) => m.id), ['a']);
   assert.match(refused[0].problems[0], /^dữ liệu sai cấu trúc: /);
 });
 
 test('buildCatalog rethrows what is not a shape error', () => {
   const module = { ...MODULE, get rules() { throw new RangeError('boom'); } };
-  assert.throws(() => buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'x', module, questions: QUESTIONS }] }), RangeError);
+  assert.throws(() => buildCatalog({ signs: [], classes: NO_CLASSES, entries: [{ id: 'x', module, questions: QUESTIONS }] }), RangeError);
 });
 
 test('courseProblems accepts the real course and the voice catalogue lists every line once', sim, () => {
@@ -322,7 +322,7 @@ test('courseProblems accepts the real course and the voice catalogue lists every
 
 test('buildCatalog sorts usable modules and refuses broken or unreadable ones with reasons', () => {
   const second = { ...MODULE, order: 2 };
-  const { modules, refused } = buildCatalog({ classes: NO_CLASSES, entries: [
+  const { modules, refused } = buildCatalog({ signs: [], classes: NO_CLASSES, entries: [
     { id: 'b', module: second, questions: QUESTIONS },
     { id: 'a', module: MODULE, questions: QUESTIONS },
     { id: 'broken', module: MODULE, questions: withQuestion(0, { answer: 9 }) },
@@ -340,7 +340,7 @@ for (const [name, module, questions] of [
   ['an old module.json with a new questions.json', MODULE, grouped],
 ]) {
   test(`buildCatalog takes ${name}, without the groups`, () => {
-    const { modules, refused } = buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'a', module, questions }] });
+    const { modules, refused } = buildCatalog({ signs: [], classes: NO_CLASSES, entries: [{ id: 'a', module, questions }] });
     assert.deepEqual(refused, []);
     assert.equal(modules[0].chapters[0].groups, undefined);
   });
@@ -348,20 +348,28 @@ for (const [name, module, questions] of [
 
 test('badly shaped groups refuse their own module only', () => {
   const bad = { ...MODULE, chapters: [{ id: 1, groups: {} }] };
-  const { modules, refused } = buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'bad', module: bad, questions: QUESTIONS }, { id: 'a', module: MODULE, questions: QUESTIONS }] });
+  const { modules, refused } = buildCatalog({ signs: [], classes: NO_CLASSES, entries: [{ id: 'bad', module: bad, questions: QUESTIONS }, { id: 'a', module: MODULE, questions: QUESTIONS }] });
   assert.deepEqual([modules.map((m) => m.id), refused.map((m) => m.id)], [['a'], ['bad']]);
 });
 
 test('buildCatalog keeps groups every question matches', () => {
-  assert.deepEqual(buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'a', module: GROUPED, questions: grouped }] }).modules[0].chapters, GROUPED.chapters);
+  assert.deepEqual(buildCatalog({ signs: [], classes: NO_CLASSES, entries: [{ id: 'a', module: GROUPED, questions: grouped }] }).modules[0].chapters, GROUPED.chapters);
 });
 
 test('buildCatalog keeps the licence classes, and without them says why', () => {
   const classes = { groups: [{ id: 'car', name: 'Ô tô con' }], classes: [{ id: 'b', name: 'B', group: 'car', covers: 'Ô tô', age: 18, old: [] }] };
-  assert.equal(buildCatalog({ classes, entries: [] }).classes, classes);
-  const { classes: none, refused } = buildCatalog({ classes: { error: 'HTTP 404' }, entries: [] });
+  assert.equal(buildCatalog({ signs: [], classes, entries: [] }).classes, classes);
+  const { classes: none, refused } = buildCatalog({ signs: [], classes: { error: 'HTTP 404' }, entries: [] });
   assert.equal(none, NO_CLASSES);
   assert.deepEqual(refused, [{ id: 'classes.json', problems: ['HTTP 404'] }]);
+});
+
+test('buildCatalog gives every module the road signs, and without them says why and keeps the modules', () => {
+  const entries = [{ id: 'a', module: MODULE, questions: QUESTIONS }];
+  const signs = [signFixture(1)];
+  assert.equal(buildCatalog({ signs, classes: NO_CLASSES, entries }).modules[0].signs, signs);
+  const { modules, refused } = buildCatalog({ signs: { error: 'HTTP 404' }, classes: NO_CLASSES, entries });
+  assert.deepEqual([modules[0].signs, refused], [[], [{ id: 'signs.json', problems: ['HTTP 404'] }]]);
 });
 
 const MIEN_DONG = { id: 'mien-dong', file: 'mien-dong.json' };
@@ -374,7 +382,7 @@ const twoCourses = () => {
 
 test('buildCatalog keeps every course of a module with a simulator, each with its id', () => {
   const { module, files } = twoCourses();
-  const { modules, refused } = buildCatalog({ classes: NO_CLASSES, entries: [{ id: 'fx', module, questions: module.questions, courses: files }] });
+  const { modules, refused } = buildCatalog({ signs: [], classes: NO_CLASSES, entries: [{ id: 'fx', module, questions: module.questions, courses: files }] });
   assert.deepEqual(refused, []);
   assert.deepEqual(modules[0].courses.map((c) => [c.id, c.name]), [['mau', files[0].name], ['mien-dong', 'Sân miền Đông']]);
 });

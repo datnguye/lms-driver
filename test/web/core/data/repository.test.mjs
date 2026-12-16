@@ -33,6 +33,12 @@ test('load reads the licence classes, or why they cannot be read', async () => {
   assert.deepEqual((await createRepository(fakeFetch(table())).load()).classes, { error: `${DATA}/classes.json: HTTP 404` });
 });
 
+test('load reads the road signs of the games, or why they cannot be read', async () => {
+  const signs = [{ id: 1 }];
+  assert.deepEqual((await createRepository(fakeFetch(table({ [`${DATA}/signs.json`]: signs }))).load()).signs, signs);
+  assert.deepEqual((await createRepository(fakeFetch(table())).load()).signs, { error: `${DATA}/signs.json: HTTP 404` });
+});
+
 test('the news server comes from config.json, null when absent, and is read as JSON', async () => {
   assert.equal((await createRepository(fakeFetch(table())).load()).news, null);
   const repository = createRepository(fakeFetch(table({ 'config.json': { data: DATA, news: 'https://news.example/' }, 'https://news.example/': { items: [] } })));
@@ -79,9 +85,10 @@ test('a simulator without a course list, or a course without a file, loads only 
   assert.deepEqual(entries[1].courses, [{ type: 2 }]);
 });
 
-test('imageUrl, voiceUrl and isReadError', () => {
+test('imageUrl, signUrl, voiceUrl and isReadError', () => {
   const repository = createRepository(fakeFetch({}));
   assert.equal(repository.imageUrl(`${DATA}/`, 'b', 'a b.webp'), `${DATA}/b/images/a%20b.webp`);
+  assert.equal(repository.signUrl(`${DATA}/`, '1.webp'), `${DATA}/signs/1.webp`);
   assert.equal(repository.voiceUrl(`${DATA}/`, 'b', 'next-2'), `${DATA}/b/voice/next-2.mp3`);
   assert.ok(repository.isReadError(new LoadError('x')) && repository.isReadError(new TypeError('x')) && !repository.isReadError(new RangeError('x')));
 });

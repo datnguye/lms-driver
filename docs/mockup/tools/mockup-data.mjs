@@ -42,5 +42,5 @@ const modules = ids
   .sort((a, b) => a.order - b.order);
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 const cars = Object.fromEntries(modules.filter((m) => m.simulator && !m.course).map((m) => [m.id, carCourses(m.id, m)]));
-fs.writeFileSync(OUT, `window.LMS_DATA_BASE = ${JSON.stringify(path.relative(path.dirname(path.dirname(OUT)), MODULES) + '/')};\nwindow.LMS_MODULES = ${JSON.stringify(modules)};\nwindow.LMS_CAR_COURSES = ${JSON.stringify(cars)};\nwindow.LMS_CLASSES = ${JSON.stringify(JSON.parse(fs.readFileSync(path.join(MODULES, 'classes.json'), 'utf8')))};\n`);
+fs.writeFileSync(OUT, `window.LMS_DATA_BASE = ${JSON.stringify(path.relative(path.dirname(path.dirname(OUT)), MODULES) + '/')};\nwindow.LMS_MODULES = ${JSON.stringify(modules)};\nwindow.LMS_CAR_COURSES = ${JSON.stringify(cars)};\nwindow.LMS_SIGNS = ${fs.readFileSync(path.join(MODULES, 'signs.json'), 'utf8').trim()};\nwindow.LMS_CLASSES = ${JSON.stringify(JSON.parse(fs.readFileSync(path.join(MODULES, 'classes.json'), 'utf8')))};\n`);
 console.log(`${modules.length} modules, ${modules.reduce((n, m) => n + (m.questions?.length ?? 0), 0)} questions → ${path.relative(ROOT, OUT)}`);

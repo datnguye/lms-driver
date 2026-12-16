@@ -43,7 +43,7 @@ const painted = (page) => page.evaluate(() => [...document.querySelectorAll('can
 test('Trò chơi lists every game with its state, and Gara opens from it', async () => {
   const page = await openAt('#/m/a1/play');
   for (const [id, n] of [['game', 1], ['daily', 1], ['garage', 1], ['signs', 0], ['ride', 0]]) assert.equal(await page.locator(`#play-${id}`).count(), n, id);
-  assert.match(await page.textContent('main'), /Mỗi lần chọn Đúng ở Chạy Bằng Lái và Thử thách hằng ngày được lưu như một lần luyện ở Câu hay sai/);
+  assert.match(await page.textContent('main'), /Câu Đúng\/Sai do trang tự soạn từ biển báo trong bộ 600 câu, đối chiếu quy chuẩn biển báo; không phải câu của đề thi\./);
   assert.match(await page.textContent('#play-game'), /Kỷ lục 12\.000 điểm/);
   assert.match(await page.textContent('#play-daily'), /Hôm nay chưa làm/);
   assert.match(await page.textContent('#play-garage'), /Đã mở 6\/17 món · 3 món mới/);

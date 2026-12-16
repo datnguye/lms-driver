@@ -10,9 +10,9 @@ function dailyView(m) {
       <div class="row"><button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>${challengeBtn('daily')}<button id="daily-replay">${ICON.refresh}Chạy lại (không tính điểm)</button></div>`
     : `${streak}${switches}
       <div class="row game-go-row"><button class="primary" id="daily-start">${ICON.play}Chạy thử thách hôm nay</button></div>
-      <p class="muted small">Lượt chạy đầu tiên trong ngày được tính điểm và giữ chuỗi, kể từ câu trả lời đầu tiên. Thử thách luôn chạy đủ ${DAILY_QUESTIONS} câu và lái tới hết đường: lỗi và câu sai (cả câu điểm liệt) vẫn trừ Điểm thi nhưng không bao giờ hết lượt sớm. Đã trả lời câu đầu là ngày được tính, kể cả khi rời trang giữa chừng.</p>`;
+      <p class="muted small">Lượt chạy đầu tiên trong ngày được tính điểm và giữ chuỗi, kể từ câu trả lời đầu tiên. Thử thách luôn chạy đủ ${DAILY_QUESTIONS} câu và lái tới hết đường: lỗi và câu sai vẫn trừ Điểm thi nhưng không bao giờ hết lượt sớm. Đã trả lời câu đầu là ngày được tính, kể cả khi rời trang giữa chừng.</p>`;
   return `<section class="game game-start" aria-labelledby="game-h">${backRow(m)}<h1 id="game-h" tabindex="-1">Thử thách hằng ngày · ${esc(m.short)}</h1>
-    <p class="muted">${fmtDate(S.today)} · ${DAILY_QUESTIONS} câu, ai ôn ${esc(m.short.replace(/^Hạng/, 'hạng'))} hôm nay cũng chạy đúng ${DAILY_QUESTIONS} câu này. Không ai được chép bài.</p>
+    <p class="muted">${fmtDate(S.today)} · ${DAILY_QUESTIONS} câu biển báo, ai ôn ${esc(m.short.replace(/^Hạng/, 'hạng'))} hôm nay cũng chạy đúng ${DAILY_QUESTIONS} câu này. Không ai được chép bài.</p>
     ${dailyRivalHtml()}
     <section class="panel daily-card" aria-labelledby="h-daily"><h2 id="h-daily">${done ? 'Kết quả hôm nay' : 'Hôm nay chưa chạy'}</h2>${body}</section>${rulesHtml(m, true)}</section>`;
 }

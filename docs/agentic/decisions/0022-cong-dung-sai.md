@@ -1,6 +1,6 @@
 # 0022. Chạy Bằng Lái hỏi Đúng/Sai về một đáp án, bảng câu hỏi gọn (thay một phần 0021)
 
-- Trạng thái: Chấp nhận, thay một phần bởi [0025](0025-dap-an-gop-va-bang-phu.md)
+- Trạng thái: Chấp nhận, thay một phần bởi [0025](0025-dap-an-gop-va-bang-phu.md), [0031](0031-cau-bien-bao-tu-soan.md)
 - Ngày: 2026-12-06
 
 ## Bối cảnh

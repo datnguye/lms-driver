@@ -255,7 +255,7 @@ test('on the real lms-data every internal link points at a page that exists', { 
     const module = readData(id, 'module.json');
     return { id, module, questions: readData(module.bank ?? id, 'questions.json'), courses: module.simulator ? module.simulator.courses.map((c) => readData(id, c.file)) : [] };
   });
-  const catalog = buildCatalog({ classes: readData('classes.json'), entries });
+  const catalog = buildCatalog({ classes: readData('classes.json'), signs: readData('signs.json'), entries });
   const pages = sitePages({ modules: catalog.modules, classes: catalog.classes, site: 'example.org', logo: '', news: null });
   const paths = new Set(pages.map((p) => p.path));
   assert.equal(pages.filter((p) => /^cau-hoi\/\d+\/$/.test(p.path)).length, 600);

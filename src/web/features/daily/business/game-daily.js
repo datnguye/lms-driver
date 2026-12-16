@@ -1,8 +1,7 @@
 import { isTable } from '../../../core/business/catalog.js';
-import { canGate } from '../../game/business/game-maps.js';
 import { seeded, shuffle } from '../../../core/business/random.js';
 
-/** Thử thách hằng ngày as pure functions: the day's questions (the same for everyone on a module and local date), one scored attempt a day, the streak of days in a row. Dates are `YYYY-MM-DD` from `progress.today()`. */
+/** Thử thách hằng ngày as pure functions: the day's signs (the same for everyone on a module and local date), one scored attempt a day, the streak of days in a row. Dates are `YYYY-MM-DD` from `progress.today()`. */
 
 export const DAILY_QUESTIONS = 20;
 /** Right answers out of 20 that earn the confetti at the end of the day's run. */
@@ -11,16 +10,11 @@ export const DAILY_CHEER = 16;
 /** A daily run ends in confetti when it drove to the end with all 20 questions answered and at least 16 right. */
 export const dailyCheers = ({ end, answered, right }) => end !== 'quit' && answered === DAILY_QUESTIONS && right >= DAILY_CHEER;
 
-/** The chapters `rule` draws from, in its order; every chapter of the module when it has no published draw. */
-function chaptersOf(module, rule) {
-  const drawn = (rule.draw ?? []).flatMap((step) => (step.from === 'critical' ? [] : [step.chapter].flat()));
-  return drawn.length ? [...new Set(drawn)] : module.chapters.map((c) => c.id);
-}
-
-/** Today's questions, among those that can be gates (`canGate`): a seeded shuffle of each chapter, taken in turn across the chapters until there are 20, then shuffled together. */
-export function dailyQuestions(module, rule, date) {
-  const random = seeded(`${module.id}:${date}`);
-  const piles = chaptersOf(module, rule).map((id) => shuffle(module.questions.filter((q) => q.chapter === id && canGate(q)), random));
+/** Today's signs: a seeded shuffle of each group, taken in turn across the groups until there are 20, then shuffled together. */
+export function dailySigns({ id, signs }, date) {
+  const random = seeded(`${id}:${date}`);
+  const groups = [...new Set(signs.map((sign) => sign.group))];
+  const piles = groups.map((group) => shuffle(signs.filter((sign) => sign.group === group), random));
   const picked = [];
   for (let round = 0; picked.length < DAILY_QUESTIONS && piles.some((pile) => pile.length > round); round += 1) {
     for (const pile of piles) if (round < pile.length && picked.length < DAILY_QUESTIONS) picked.push(pile[round]);

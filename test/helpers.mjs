@@ -55,11 +55,17 @@ export const DATA = path.resolve(import.meta.dirname, '..', process.env.LMS_DATA
 export const readData = (...parts) => JSON.parse(fs.readFileSync(path.join(DATA, ...parts), 'utf8'));
 export const dataIds = fs.existsSync(path.join(DATA, 'index.json')) ? readData('index.json') : [];
 
+/** A road sign of Bộ câu biển báo with `rights` true and `wrongs` false statements (true ones first). */
+export const signFixture = (id, { group = 'cam-xe', rights = 1, wrongs = 1, ...rest } = {}) => ({
+  id, group, code: `P.${id}`, name: `Biển ${id}`, look: `Hình ${id}`, image: `${id}.webp`, why: `Vì ${id}.`, source: 'QCVN',
+  statements: [...Array(rights).fill(true), ...Array(wrongs).fill(false)].map((right, i) => ({ text: `Câu ${id}.${i + 1}.`, right })), ...rest,
+});
+
 /** The real module `b` with its courses, as the catalog builds it; null without an lms-data checkout. */
 export function realSimModule() {
   if (!dataIds.includes('b')) return null;
   const module = readData('b', 'module.json');
-  return { ...module, id: 'b', questions: readData('b', 'questions.json'), courses: module.simulator.courses.map((c) => ({ ...readData('b', c.file), id: c.id })) };
+  return { ...module, id: 'b', signs: readData('signs.json'), questions: readData('b', 'questions.json'), courses: module.simulator.courses.map((c) => ({ ...readData('b', c.file), id: c.id })) };
 }
 
 /** Every module of lms-data with a car course, as the catalog builds it (`b` first, then C1, C, D1, D2, D); empty without a checkout. */

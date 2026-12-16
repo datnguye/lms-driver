@@ -1,20 +1,16 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { canGate, shownWrong } from '../../src/web/features/game/business/game-maps.js';
 import { gameStats, nextLocked, remaining, ruleText } from '../../src/web/features/garage/business/game-unlocks.js';
-import { boardTruth, course, freeze, judgeGate, obey } from './drive.mjs';
+import { SIGNS, boardTruth, course, freeze, judgeGate, obey } from './drive.mjs';
 import { launchQuiet } from './quiet.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const PORT = String(Number(process.env.E2E_PORT ?? 4399) + 1);
 const URL = `http://127.0.0.1:${PORT}/`;
 const DATA = path.resolve(ROOT, process.env.LMS_DATA ?? '../lms-data');
-const QUESTIONS = JSON.parse(fs.readFileSync(path.join(DATA, 'b/questions.json'), 'utf8'));
-const A1 = JSON.parse(fs.readFileSync(path.join(DATA, 'a1/questions.json'), 'utf8'));
 const SHOTS = process.env.GAME_SHOTS;
 const GAME = '#/m/b/game';
 const BOARD = '#game-board:not([hidden]) #game-go';
@@ -35,11 +31,12 @@ after(async () => {
   server.kill();
 });
 
-/** A fresh browser on the game page, on a fake clock the tests run on; `storage` is put into localStorage before the app starts; `Math.random` always gives `random` (0.99: every gate shows the last wrong option, the plan is fixed). */
-async function gamePage({ storage = {}, ads = false, hash = GAME, random = 0.99, ...options } = {}) {
+/** A fresh browser on the game page, on a fake clock the tests run on; `storage` is put into localStorage before the app starts; `Math.random` always gives `random` (0.99: the signs in the order of the data, the plan is fixed); `signs` replaces Bộ câu biển báo (a status: it cannot be read). */
+async function gamePage({ storage = {}, ads = false, hash = GAME, random = 0.99, signs = null, ...options } = {}) {
   const context = await browser.newContext(options);
   await context.clock.install();
   if (ads) await context.route('**/config.json', (route) => route.fulfill({ json: { data: 'lms-data/', ads: ADS } }));
+  if (signs) await context.route('**/signs.json', (route) => route.fulfill(typeof signs === 'number' ? { status: signs } : { json: signs }));
   await context.route(/googlesyndication\.com/, (route) => route.abort());
   await context.addInitScript(`${AUDIO_SPY} Math.random = () => ${random}; if (!sessionStorage.seeded) { sessionStorage.seeded = 1; for (const [k, v] of Object.entries(${JSON.stringify(storage)})) localStorage.setItem(k, JSON.stringify(v)); }`);
   const page = await context.newPage();
@@ -59,19 +56,13 @@ async function axeViolations(page) {
   return violations.map((v) => v.id);
 }
 
-/** The question on the board once it shows (see `boardTruth`), with `shown`, the number of the option it shows. */
-async function boardQuestion(page, bank = QUESTIONS) {
+/** The sign on the board once it shows (see `boardTruth`). */
+async function boardSign(page) {
   await page.waitForSelector(BOARD, { timeout: 5000 });
-  const { question, shown } = await boardTruth(page, bank);
-  return { ...question, shown };
+  return boardTruth(page);
 }
 
-const wrongOf = (q) => (q.answer % q.options.length) + 1;
-/** The gate of the right judgement: Đúng (1) when the shown option is the answer, else Sai (2). */
-const rightGate = (q) => (q.shown === q.answer ? 1 : 2);
-const wrongGate = (q) => 3 - rightGate(q);
-/** The option `Math.random` always giving 0.99 shows at the gate: the last of `shownWrong()` (none: the answer). */
-const lastWrong = (q) => shownWrong(q).at(-1) ?? q.answer;
+const wrongGate = ({ truth }) => 3 - truth;
 const storageOf = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
 const live = (page) => page.textContent('#live');
 const audioState = (page) => page.evaluate(() => window.__audio[0]?.state ?? 'none');
@@ -88,11 +79,11 @@ const A1_GAME = course('a1', 'tt12-2025');
 /** Drive (obeying every command) to the next Đúng/Sai gate. */
 const toGate = (page, learner = B12) => obey(page, learner, { done: (now) => now.gate });
 
-/** Drive to the next gate and judge its question right or wrong with key 1 (Đúng) or 2 (Sai) pressed twice (pick, then go); returns the question. */
-async function answer(page, right, bank = QUESTIONS, learner = B12) {
+/** Drive to the next gate and judge its statement right or wrong with key 1 (Đúng) or 2 (Sai) pressed twice (pick, then go); returns what the board showed. */
+async function answer(page, right, learner = B12) {
   await toGate(page, learner);
-  const q = await boardQuestion(page, bank);
-  const key = String(right ? rightGate(q) : wrongGate(q));
+  const q = await boardSign(page);
+  const key = String(right ? q.truth : wrongGate(q));
   await page.keyboard.press(key);
   await page.keyboard.press(key);
   await page.waitForSelector('.game-verdict');
@@ -113,7 +104,6 @@ async function stopRun(page) {
 }
 const firstIs = (page, selector) => page.$eval(selector, (node) => node.firstElementChild.matches('.back-row') && Boolean(node.firstElementChild.querySelector('a[href$="/play"]')));
 
-const weakDrill = (id, chosen) => [1, 2, 3].map((i) => ({ id, chosen, at: 1_700_000_000_000 + i }));
 const tall = (page, selector) => page.$$eval(selector, (nodes) => nodes.map((n) => Math.round(n.getBoundingClientRect().height)));
 
 test('the module hub and Lý thuyết link to Trò chơi, which opens Chạy Bằng Lái: the road test of the rule set, Điểm thi, the car; no ads and no Hộp hỏi ý there', async () => {
@@ -154,16 +144,12 @@ test('the module hub and Lý thuyết link to Trò chơi, which opens Chạy B�
   await page.context().close();
 });
 
-test('a chapter map draws only its chapter, a locked or unknown map shows Chọn bản đồ', async () => {
-  const MODULE = JSON.parse(fs.readFileSync(path.join(DATA, 'b/module.json'), 'utf8'));
-  const chapter = MODULE.chapters.find((c) => /văn hóa/i.test(c.short));
-  const ids = new Set(QUESTIONS.filter((q) => q.chapter === chapter.id).map((q) => q.text));
+test('a map draws only its group of signs, a locked or unknown map shows Chọn bản đồ', async () => {
   const page = await gamePage({ hash: '#/m/b/game/lang-que' });
   assert.match(await page.textContent('.crumbs'), /Trò chơi › Làng quê/);
   await start(page);
   await toGate(page);
-  const q = await boardQuestion(page);
-  assert.ok(ids.has(q.text), 'the first question is from Văn hóa');
+  assert.equal((await boardSign(page)).sign.group, 'giao-nhau', 'the first sign is of the map');
   for (const hash of ['#/m/b/game/cao-toc', '#/m/b/game/nowhere']) {
     await page.goto(`${URL}${hash}`);
     await page.waitForSelector('.game-maps');
@@ -224,7 +210,7 @@ test('the start command: the bubble names it verbatim with the metres left and a
   await obey(page, B12, { skip: ['start'], done: (now) => now.gate });
   assert.ok((await said()).includes('✓ Xuất phát +50'));
   assert.equal(await page.textContent('#game-exam-score'), '100');
-  await judgeGate(page, QUESTIONS, true);
+  await judgeGate(page, true);
   const command = await obey(page, B12, { done: (now) => now.cmd?.name === 'Tăng số, tăng tốc độ' });
   assert.ok(command.cmd.m > 95 && command.cmd.m <= 100, `${command.cmd.m} m: the 100 m of the rule set`);
   await page.keyboard.press('ArrowUp');
@@ -235,12 +221,35 @@ test('the start command: the bubble names it verbatim with the metres left and a
   await page.context().close();
 });
 
-test('a gate: the question and one option verbatim, Đúng and Sai by key; only a Đúng is a drill; a wrong answer takes 5 off the Điểm thi; the car waits while it is read', async () => {
+test('signs.json cannot be read: the games say so, the rest of the module still works', async () => {
+  for (const hash of ['#/m/b/game', '#/m/b/daily', '#/m/b/race?map=pho-co']) {
+    const page = await gamePage({ hash, signs: 404 });
+    assert.match(await page.textContent('main'), /Chưa tải được bộ câu biển báo/, hash);
+    assert.deepEqual(await axeViolations(page), []);
+    await page.goto(`${URL}#/m/b/theory`);
+    await page.waitForSelector('#start-exam');
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  }
+});
+
+test('the pictures of every sign of the run are asked for at the start, before any gate', async () => {
+  const page = await gamePage();
+  const asked = new Set();
+  page.on('request', (request) => { if (/\/signs\/\d+\.webp$/.test(request.url())) asked.add(request.url()); });
+  await start(page);
+  await page.waitForTimeout(500);
+  assert.equal(asked.size, 12);
+  await page.context().close();
+});
+
+test('a gate: the sign and one statement about it, Đúng and Sai by key; nothing goes into Câu hay sai; a wrong answer takes 5 off the Điểm thi; the car waits while it is read', async () => {
   const page = await gamePage();
   await start(page);
   await toGate(page);
-  const q = await boardQuestion(page);
+  const q = await boardSign(page);
   assert.equal(await page.isVisible('#game-cmd'), false, 'no command while a question is read');
+  assert.equal(await live(page), `Câu 1. ${q.sign.look}. ${q.sign.statements[q.shown - 1].text} Đúng hay sai?`);
   const metres = await page.textContent('#game-metres');
   await page.clock.runFor(2000);
   assert.equal(await page.textContent('#game-metres'), metres, 'the car stands still at the gate');
@@ -255,25 +264,25 @@ test('a gate: the question and one option verbatim, Đúng and Sai by key; only 
   assert.equal(await page.textContent('.game-option.picked .game-pick-hint .keys'), 'Chọn lại hoặc Space để đi');
   await page.keyboard.press(' ');
   await page.waitForSelector('.game-verdict');
-  if (wrongGate(q) === 1) assert.match(await page.textContent('.game-fix'), /✓ Đáp án đúng/, 'Đúng on a wrong option shows the right one');
-  assert.match(await live(page), /Trừ 5 Điểm thi, còn 95/);
+  assert.equal(await page.textContent('.game-fix-text'), q.sign.why, 'a wrong judgement shows why');
+  assert.equal(await page.getAttribute('.game-board .game-sign', 'alt'), q.sign.look, 'the alt says what is drawn');
+  assert.ok((await live(page)).includes(`. Vì sao: ${q.sign.why.replace(/\.$/, '')}. Trừ 5 Điểm thi, còn 95`));
   assert.equal(await page.textContent('#game-exam-score'), '95');
-  const drill = (await storageOf(page, 'lms:b:drill')) ?? [];
-  assert.deepEqual(drill.map((d) => [d.id, d.chosen]), wrongGate(q) === 1 ? [[q.id, q.shown]] : []);
+  assert.equal(await storageOf(page, 'lms:b:drill'), null);
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
 
-test('a gate left alone until the reading time runs out is unanswered: wrong for the game, no drill saved', async () => {
+test('a gate left alone until the reading time runs out is unanswered: wrong for the game', async () => {
   const page = await gamePage();
   await start(page);
   await toGate(page);
-  const q = await boardQuestion(page);
+  const q = await boardSign(page);
   while (!(await page.$('.game-verdict'))) await page.clock.runFor(250);
-  assert.equal(await page.textContent('.game-verdict'), q.shown === q.answer ? '✕ Hết giờ, đây là đáp án đúng' : '✕ Hết giờ, đáp án này sai');
+  assert.equal(await page.textContent('.game-verdict'), q.truth === 1 ? '✕ Hết giờ, đáp án là Đúng' : '✕ Hết giờ, đáp án là Sai');
   assert.equal(await page.textContent('#game-exam-score'), '95');
-  assert.deepEqual((await storageOf(page, 'lms:b:drill')) ?? [], []);
-  await page.clock.runFor(4000);
+  await page.clock.runFor(450);
+  await page.click('#game-on');
   await stopRun(page);
   assert.match(await page.textContent('.game-judged'), /bạn chưa chọn\./);
   assert.deepEqual(page.errors, []);
@@ -409,7 +418,7 @@ test('Chờ tôi đọc xong: no reading time, the gate waits for an answer', as
   assert.equal((await storageOf(page, 'lms:b:game')).untimed, true);
   await start(page);
   await toGate(page);
-  const q = await boardQuestion(page);
+  const q = await boardSign(page);
   assert.equal(await page.locator('#game-read').count(), 0);
   await page.clock.runFor(60000);
   assert.equal(await page.locator('.game-verdict').count(), 0, 'not answered by itself');
@@ -421,11 +430,11 @@ test('Chờ tôi đọc xong: no reading time, the gate waits for an answer', as
   assert.equal(await page.getAttribute('#game-go', 'aria-disabled'), 'false');
   await page.click('#game-go');
   await page.waitForSelector('.game-verdict');
-  assert.equal(await page.textContent('.game-verdict'), rightGate(q) === 1 ? '✓ Chính xác +100' : '✕ Chưa đúng, đáp án này sai');
+  assert.equal(await page.textContent('.game-verdict'), q.truth === 1 ? '✓ Chính xác +100' : '✕ Chưa đúng, đáp án là Sai');
   await page.context().close();
 });
 
-test('five wrong answers take the Điểm thi under 80: Trượt, Vì sao trừ điểm? and Vì sao sai? explain each, Kỷ lục stays after a reload, Câu hay sai counts the Đúng ones', async () => {
+test('five wrong answers take the Điểm thi under 80: Trượt, Vì sao trừ điểm? and Vì sao sai? explain each, Kỷ lục stays after a reload', async () => {
   const page = await gamePage();
   await start(page);
   await answer(page, true);
@@ -443,11 +452,11 @@ test('five wrong answers take the Điểm thi under 80: Trượt, Vì sao trừ 
   assert.equal(await page.textContent('.game-next'), `Món tiếp ở Gara: ${nearest.name} · ${ruleText(nearest)}${have.toLocaleString('vi-VN')}/${nearest.rule.at.toLocaleString('vi-VN')}`, 'the locked item nearest to open, with how far it is');
   assert.match(await page.textContent('.game-facts'), /75\/100Điểm thi[\s\S]*✓ Điểm cao nhất[\s\S]*1\/6câu đúng[\s\S]*Chuỗi dài nhất/);
   assert.ok(await firstIs(page, '.game-over'), 'Về trò chơi comes first on the end screen');
-  assert.deepEqual(await page.$$eval('.game-fault-text', (nodes) => nodes.map((n) => n.textContent)), Array(5).fill('Trả lời sai câu lý thuyết (luật trò chơi)'));
+  assert.deepEqual(await page.$$eval('.game-fault-text', (nodes) => nodes.map((n) => n.textContent)), Array(5).fill('Trả lời sai câu biển báo (luật trò chơi)'));
   assert.match(await page.textContent('.game-fault'), /Câu Đúng\/Sai · ở mét/);
   assert.equal(await page.locator('.game-miss').count(), 5);
-  assert.deepEqual(await page.$$eval('.game-miss .q-text', (nodes) => nodes.map((n) => n.textContent)), missed.map((q) => q.text));
-  assert.equal(await page.locator('.game-miss a[href*="google.com/"][target="_blank"]').count(), 5);
+  const misses = await page.$$eval('.game-miss', (nodes) => nodes.map((n) => n.textContent));
+  missed.forEach(({ sign, shown }, i) => [sign.name, sign.statements[shown - 1].text, sign.why, sign.source].forEach((words) => assert.ok(misses[i].includes(words), `${sign.id}: ${words}`)));
   assert.ok(await page.isVisible('#tail'), 'the footer is back');
   assert.deepEqual(await axeViolations(page), []);
   const { best } = await storageOf(page, 'lms:b:game');
@@ -455,29 +464,7 @@ test('five wrong answers take the Điểm thi under 80: Trượt, Vì sao trừ 
   await page.reload();
   await page.waitForSelector('#game-start');
   assert.match(await page.textContent('.game-goal'), new RegExp(`Kỷ lục ${best.toLocaleString('vi-VN')}`));
-  await page.goto(`${URL}#/m/b/weak`);
-  await page.waitForSelector('#h-weaklist');
-  const said = missed.filter((q) => wrongGate(q) === 1).length;
-  if (said) assert.match(await page.textContent('#h-weaklist'), new RegExp(`Câu hay sai \\(${said}\\)`));
   assert.deepEqual(page.errors, []);
-  await page.context().close();
-});
-
-test('a wrong critical question under a rule set with critical fails ends the run at once', async () => {
-  const critical = QUESTIONS.find((q) => q.critical);
-  const page = await gamePage({ storage: { 'lms:b:pick': 'tt12-2025', 'lms:b:drill': weakDrill(critical.id, wrongOf(critical)) } });
-  assert.match(await page.textContent('.game-start'), /Sai câu điểm liệt là hết lượt ngay\./);
-  await start(page);
-  await toGate(page);
-  const q = await boardQuestion(page);
-  assert.equal(q.id, critical.id, 'the weak question comes first');
-  assert.match(await page.textContent('.game-board'), /⚠ Điểm liệt/);
-  await page.keyboard.press(String(wrongGate(q)));
-  await page.keyboard.press(String(wrongGate(q)));
-  await page.clock.runFor(3000);
-  await page.waitForSelector('#game-again');
-  assert.equal(await page.textContent('#game-h'), 'Hết lượt');
-  assert.match(await page.textContent('.game-reason'), new RegExp(`Sai câu điểm liệt \\(câu ${q.id}\\): ở bài thi thật là trượt\\.`));
   await page.context().close();
 });
 
@@ -500,7 +487,7 @@ test('Dừng chạy ends the run from the pause screen', async () => {
 test('a run on a map adds its right answers to the total, keeps the map Kỷ lục and names the Gara item it opens', async () => {
   const page = await gamePage({ hash: '#/m/a1/game/lang-que', storage: { 'lms:a1:game': { best: 5000, right: 49 } } });
   await start(page);
-  await answer(page, true, A1, A1_GAME);
+  await answer(page, true, A1_GAME);
   await stopRun(page);
   assert.deepEqual(await page.$$eval('.game-unlocked li', (nodes) => nodes.map((n) => n.textContent.trim())), ['Mở khóa: Xe ga']);
   assert.equal(await page.locator('.game-next').count(), 0, 'no Món tiếp ở Gara when the run opened one');
@@ -533,17 +520,18 @@ test('reduced motion still plays, and nothing scrolls sideways at 320 px', async
   await page.context().close();
 });
 
-const lengthOf = (q) => q.text.length + q.options[lastWrong(q) - 1].length;
-const GATE_QUESTIONS = QUESTIONS.filter(canGate);
-const LONGEST = [...GATE_QUESTIONS].sort((x, y) => lengthOf(y) - lengthOf(x))[0];
-const LONGEST_IMAGE = GATE_QUESTIONS.filter((q) => q.image).sort((x, y) => lengthOf(y) - lengthOf(x))[0];
+/** The sign whose picture, longest statement and why leave the least room on the board, alone in Bộ câu biển báo with the widest and the tallest plates. */
+const roomOf = (sign) => sign.why.length + Math.max(...sign.statements.map(({ text }) => text.length));
+const LONGEST = [...SIGNS].sort((x, y) => roomOf(y) - roomOf(x))[0];
+const WIDEST = SIGNS.find((sign) => sign.code === 'R.412');
+const PLATE = SIGNS.find((sign) => /S\.50/.test(sign.code));
 const rect = (page, selector) => page.$eval(selector, (n) => n.getBoundingClientRect().toJSON());
 const inView = (page, selector) => page.$$eval(selector, (nodes) => nodes.map((n) => { const box = n.getBoundingClientRect(); return box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth && box.height >= 44; }));
 
 for (const [width, height] of [[390, 844], [390, 667], [320, 568], [844, 390]]) {
-  test(`at ${width}×${height} the control bar and the context buttons are whole on screen; at a gate, even with the longest question, the board covers the field, the dashboard and control bar give way, and Đúng and Sai are whole thumb targets`, async () => {
-    for (const long of [LONGEST, LONGEST_IMAGE]) {
-      const page = await gamePage({ storage: { 'lms:b:drill': weakDrill(long.id, wrongOf(long)) }, viewport: { width, height }, hasTouch: true, isMobile: true });
+  test(`at ${width}×${height} the control bar and the context buttons are whole on screen; at a gate, even with the longest texts, the board covers the field, the dashboard and control bar give way, and Đúng and Sai are whole thumb targets`, async () => {
+    for (const long of [LONGEST, PLATE, WIDEST]) {
+      const page = await gamePage({ signs: [long], viewport: { width, height }, hasTouch: true, isMobile: true });
       assert.equal(await page.isVisible('.game-keys-board'), false, 'no keyboard help on a touch screen');
       assert.match(await page.textContent('.game-keys'), /thanh nút dưới đường \(xi nhan, số, phanh giữ tay\), vuốt ngang để đổi làn; nút cần lúc nào hiện lúc đó\. Ở cổng: chạm Đúng hay Sai, rồi chạm nút đó lần nữa hoặc Đi ngay để đi\./);
       if (long === LONGEST && width < 640) {
@@ -559,9 +547,9 @@ for (const [width, height] of [[390, 844], [390, 667], [320, 568], [844, 390]]) 
       const canvas = await page.$eval('#game-canvas', (c) => [c.width, c.height]);
       if (SHOTS && long === LONGEST) await page.screenshot({ path: path.join(SHOTS, `game-drive-${width}x${height}.png`) });
       await toGate(page);
-      const q = await boardQuestion(page);
-      assert.equal(q.id, long.id);
-      if (q.image) await page.locator('.game-q-img').evaluate((img) => img.decode());
+      const q = await boardSign(page);
+      assert.equal(q.sign.id, long.id);
+      await page.locator('.game-board .game-sign').evaluate((img) => img.decode());
       await page.clock.runFor(100);
       if (long === LONGEST) assert.equal(await page.evaluate(() => document.activeElement.id), 'game-qn', 'the focus leaves the hidden control bar for the board');
       const [field, board] = [await rect(page, '#game-field'), await rect(page, '#game-board')];
@@ -570,18 +558,21 @@ for (const [width, height] of [[390, 844], [390, 667], [320, 568], [844, 390]]) 
       assert.deepEqual(await rect(page, '.game-hud'), hud, 'the top row does not move or change height');
       assert.deepEqual(await page.$eval('#game-canvas', (c) => [c.width, c.height]), canvas, 'the canvas keeps its size under the board');
       const whole = () => page.$$eval('.game-option', (nodes) => nodes.map((n) => { const box = n.getBoundingClientRect(); const board = document.getElementById('game-board').getBoundingClientRect(); return box.top >= Math.max(0, board.top) && box.bottom <= Math.min(innerHeight, board.bottom) && box.left >= 0 && box.right <= innerWidth && box.height >= 56; }));
-      assert.deepEqual(await whole(), [true, true], `${q.id}: Đúng and Sai whole on screen, in the board, 56 px or more`);
-      const [shown, options] = [await rect(page, '.game-answer'), await rect(page, '.game-options')];
-      assert.ok(options.top - shown.bottom <= 12, 'the shown option sits right above the buttons');
+      assert.deepEqual(await whole(), [true, true], `${long.id}: Đúng and Sai whole on screen, in the board, 56 px or more`);
+      const clipped = () => page.$$eval('.game-board-text, .game-answer', (nodes) => nodes.filter((n) => n.scrollHeight > n.clientHeight + 1).length);
+      assert.equal(await clipped(), 0, 'the sign and the statement show whole, without scrolling');
       assert.equal(await page.evaluate(() => document.scrollingElement.scrollTop), 0, 'the page does not scroll');
-      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `game-board-${width}x${height}-${q.image ? 'image' : 'long'}.png`) });
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `game-board-${width}x${height}-${long.id}.png`) });
       await page.keyboard.press(String(wrongGate(q)));
       await page.keyboard.press(String(wrongGate(q)));
       await page.waitForSelector('.game-verdict');
       assert.deepEqual(await whole(), [true, true], 'and with the verdict');
-      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `game-verdict-${width}x${height}-${q.image ? 'image' : 'long'}.png`) });
-      await page.clock.runFor(4000);
-      assert.equal(await page.isVisible('#game-board'), false);
+      assert.equal(await clipped(), 0, 'nor does Vì sao need scrolling');
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `game-verdict-${width}x${height}-${long.id}.png`) });
+      await page.clock.runFor(3400);
+      assert.ok(await page.isVisible('.game-fix'), 'Vì sao stays long enough to read');
+      await page.click('#game-on');
+      assert.equal(await page.isVisible('#game-board'), false, 'Đi tiếp drives on at once');
       assert.deepEqual(await inView(page, '.game-controls button'), Array(5).fill(true), 'the control bar is back once the car drives on');
       assert.deepEqual(await rect(page, '.game-hud'), hud, 'still the same top row');
       assert.deepEqual(page.errors, []);
@@ -590,27 +581,39 @@ for (const [width, height] of [[390, 844], [390, 667], [320, 568], [844, 390]]) 
   });
 }
 
-test('from 700 px up the question image sits to the right of the question text', async () => {
-  const sign = QUESTIONS.find((q) => q.image && q.options.length === 2);
-  const page = await gamePage({ storage: { 'lms:b:drill': weakDrill(sign.id, wrongOf(sign)) }, viewport: { width: 1024, height: 768 } });
-  await start(page);
-  await toGate(page);
-  assert.equal((await boardQuestion(page)).id, sign.id);
-  await page.locator('.game-q-img').evaluate((img) => img.decode());
-  const box = (selector) => page.$eval(selector, (el) => el.getBoundingClientRect().toJSON());
-  const [img, text, shown] = [await box('.game-q-img'), await box('.game-q-text'), await box('.game-shown')];
-  assert.ok(img.left >= text.right && img.top < text.bottom, 'the image is right of the question text');
-  assert.ok(shown.top >= text.bottom - 1, 'the shown option is under them');
-  assert.deepEqual(page.errors, []);
-  await page.context().close();
-});
+for (const [width, height, sign] of [[1280, 800, LONGEST], [1366, 625, LONGEST], [1366, 657, SIGNS[0]], [1280, 620, WIDEST], [820, 1180, LONGEST], [820, 1180, WIDEST], [700, 1000, WIDEST], [1440, 900, WIDEST]]) {
+  test(`at ${width}×${height} the board shows sign ${sign.code}, its statement beside it and Vì sao whole, with room to read`, async () => {
+    const page = await gamePage({ signs: [sign], viewport: { width, height } });
+    await start(page);
+    await toGate(page);
+    const q = await boardSign(page);
+    await page.locator('.game-board .game-sign').evaluate((img) => img.decode());
+    const [plate, statement, options] = [await rect(page, '.game-board .game-sign'), await rect(page, '.game-shown'), await rect(page, '.game-options')];
+    assert.ok(plate.right <= statement.left && Math.max(plate.bottom, statement.bottom) <= options.top, 'the sign beside the statement, Đúng and Sai under them');
+    assert.ok(statement.width >= options.width * 0.45, `${statement.width} px for the statement`);
+    await page.keyboard.press(String(wrongGate(q)));
+    await page.keyboard.press(' ');
+    await page.waitForSelector('.game-fix');
+    assert.equal(await page.$eval('.game-answer', (node) => node.scrollHeight > node.clientHeight + 1), false, 'Vì sao shows whole too');
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `game-verdict-${width}x${height}-${sign.id}.png`) });
+    const [head, answer, buttons] = [await rect(page, '.game-board-head'), await rect(page, '.game-answer'), await rect(page, '.game-options')];
+    assert.ok(answer.top >= head.bottom - 1 && answer.bottom <= buttons.top + 1, 'and stays between the header and the buttons');
+    await page.keyboard.press(' ');
+    assert.ok(await page.isVisible('.game-fix'), 'a double Space never skips Vì sao');
+    await page.clock.runFor(450);
+    await page.keyboard.press(' ');
+    assert.equal(await page.isVisible('#game-board'), false, 'Space drives on');
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+}
 
 test('a clean run that clears a map: chuỗi and Mức flashes, Về đích! +200, an Đạt drive, then the end screen with confetti and Bản đồ tiếp', async () => {
   const page = await gamePage({ hash: '#/m/a1/game/lang-que' });
   await start(page);
   const said = await listen(page);
   await page.evaluate(() => { window.__flashes = []; new MutationObserver(() => window.__flashes.push(document.getElementById('game-flash').textContent)).observe(document.getElementById('game-flash'), { childList: true, characterData: true, subtree: true }); });
-  while (!(await page.textContent('#game-goal')).includes('✓')) await answer(page, true, A1, A1_GAME);
+  while (!(await page.textContent('#game-goal')).includes('✓')) await answer(page, true, A1_GAME);
   assert.match(await page.textContent('#game-goal'), /Đích ✓ · đường thưởng còn \d+ m/);
   await obey(page, A1_GAME, { skip: ['light', 'pedestrian', 'oncoming'], right: () => false });
   const flashes = (await page.evaluate(() => window.__flashes)).join('\n');
@@ -673,11 +676,11 @@ test('controls: Phanh held by the pointer stops the car, a 40 px drag changes la
   await page.mouse.up();
   assert.match(await live(page), /Làn 2/);
   await toGate(page);
-  const q = await boardQuestion(page);
+  const q = await boardSign(page);
   await page.touchscreen.tap(x, field.y + field.height - 20);
   await page.clock.runFor(300);
   assert.equal(await page.locator('.game-verdict').count(), 0, 'a tap on the road before a pick does nothing');
-  await page.tap(`[data-option="${rightGate(q)}"]`);
+  await page.tap(`[data-option="${q.truth}"]`);
   await page.touchscreen.tap(x, field.y + field.height - 20);
   await page.waitForSelector('.game-verdict.ok');
   assert.deepEqual(page.errors, []);

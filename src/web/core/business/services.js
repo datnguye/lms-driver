@@ -71,6 +71,7 @@ export function createServices({ fetch, storage, now, random }) {
     consent: createConsent({ storage: store, now }),
     sim: createSim({ repository, progress, random }),
     imageUrl: repository.imageUrl,
+    signUrl: repository.signUrl,
     /** Tin tức from the news server at `url`, grouped for the page; `null` when it cannot be read. */
     async loadNews(url) {
       try {

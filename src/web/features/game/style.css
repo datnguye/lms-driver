@@ -35,11 +35,11 @@ body:has(.game-play) .page-tail { display: none; }
 .game-board-head .grow { flex: 1; }
 #game-go { min-height: 44px; }
 #game-go[aria-disabled="true"] { color: var(--muted); border-style: dashed; cursor: default; }
-.game-board-text, .game-answer { overflow-y: auto; overscroll-behavior: contain; line-height: 1.4; background: linear-gradient(var(--panel), var(--panel)) bottom / 100% 16px no-repeat local, linear-gradient(to top, color-mix(in srgb, var(--text) 25%, transparent), transparent) bottom / 100% 12px no-repeat scroll; }
-.game-board-text { flex: 0 1 auto; min-height: 2.8em; }
+.game-answer { overflow-y: auto; overscroll-behavior: contain; line-height: 1.4; }
+.game-board-text { flex: none; }
 .game-answer { flex: 0 1 auto; min-height: 3.2em; max-height: 30cqh; }
-.game-q-text { margin: 0 0 6px; font-size: .875rem; color: var(--muted); }
-.game-q-img { display: block; max-height: 18cqh; max-width: 100%; margin: 0 auto 6px; border-radius: 6px; background: #fff; }
+.game-sign { display: block; width: auto; max-width: 100%; object-fit: contain; box-sizing: border-box; padding: 6px; border-radius: 10px; background: #fff; color: #28211e; }
+.game-board .game-sign { height: clamp(96px, 26cqh, 200px); margin: 0 auto; }
 .game-shown { margin: 0; padding: 4px 0 4px 10px; border-left: 3px solid var(--g-gate); font-weight: 700; }
 .game-shown-lbl { display: block; font-size: .75rem; font-weight: 700; color: var(--muted); }
 .game-fix { margin-top: 6px; border-left-color: var(--ok); }
@@ -92,8 +92,10 @@ body:has(.game-play) .page-tail { display: none; }
 .game-record { color: var(--ok); }
 #game-missed { margin-top: 24px; }
 .game-missed { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
-.game-miss .q-img { max-height: 220px; }
-.game-judged { margin: 8px 0 0; }
+.game-miss { display: flex; gap: 16px; align-items: flex-start; }
+.game-miss .game-sign { flex: none; width: 96px; border: 1px solid var(--line); }
+.game-miss-text { min-width: 0; }
+.game-miss-text h3, .game-miss-text p { margin: 0 0 6px; }
 
 @media (max-width: 640px) {
   .game-start .game-hero { grid-template-columns: 1fr; }
@@ -190,11 +192,11 @@ a.game-map:hover { border-color: var(--line-strong); }
   .game-facts .fact { padding: 8px; }
   .game-facts .fact b { font-size: 1rem; }
 }
-@media (max-height: 640px) { .game-q-img { max-height: 10cqh; } }
+@media (max-width: 640px) { .game-miss { flex-direction: column; } .game-miss .game-sign { width: auto; height: 110px; } }
 @media (min-width: 700px) {
-  .game-board-text:has(.game-q-img) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-content: start; align-items: start; }
-  .game-board-text:has(.game-q-img) > * { grid-column: 1; }
-  .game-board-text:has(.game-q-img) > .game-q-img { grid-column: 2; grid-row: 1; align-self: start; max-width: 32cqw; margin: 0; }
+  .game-miss .game-sign { width: 140px; }
+  .game-board:not([hidden]) { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 16px; align-items: center; }
+  .game-board > :not(.game-board-text, .game-answer) { grid-column: 1 / -1; }
 }
 
 /* The drive: Điểm thi in the top row, the command bubble, the context buttons, the dashboard and the control bar. */
@@ -271,21 +273,33 @@ a.game-map:hover { border-color: var(--line-strong); }
 @media (prefers-reduced-motion: reduce) { .game-blink.on, .game-exam.loss b { animation: none; } }
 
 /* Phones and low windows: the car stands still at a gate, so the board covers the whole field and the dashboard and control bar give it their height. */
-@media (max-width: 520px), (max-height: 600px) {
+@media (max-width: 520px), (max-height: 700px) {
   .game-play:has(.game-board:not([hidden])) :is(.game-dash, .game-controls) { display: none; }
   .game-board { inset: 0; max-height: none; border: 0; border-radius: 0; box-shadow: none; padding: 12px 14px; gap: 10px; }
-  .game-board-text { line-height: 1.5; }
-  .game-board-text:has(.game-q-img) { flex-shrink: .25; }
-  .game-q-text { margin-bottom: 8px; font-size: 1rem; color: var(--text); }
-  .game-q-img { max-height: 25cqh; margin-bottom: 8px; }
-  .game-answer { margin-top: auto; max-height: 40cqh; line-height: 1.45; }
-  .game-shown { font-size: 1.0625rem; padding-block: 6px; }
+  .game-board .game-sign { height: clamp(88px, 34cqh, 260px); }
+  .game-board:has(.game-fix) .game-sign { height: clamp(72px, 22cqh, 260px); }
+  .game-answer { max-height: 46cqh; line-height: 1.45; }
+  .game-shown { font-size: 1.1875rem; padding-block: 6px; }
+  .game-fix { font-size: 1rem; }
   .game-shown-lbl { font-size: .8125rem; }
   .game-option { min-height: 56px; padding: 4px 8px; gap: 6px; font-size: 1.0625rem; }
   .game-option .key { width: 28px; height: 28px; }
   .game-read { height: 8px; border-radius: 4px; }
-  .game-board:not([hidden]) ~ .game-flash { top: 33%; bottom: auto; }
+  .game-board:not([hidden]) ~ .game-flash { top: auto; bottom: 96px; }
   .game-board:not([hidden]):not(:has(.game-verdict)) ~ .game-flash { display: none; }
+}
+@media (max-width: 520px) {
+  .game-board-text { margin-top: auto; }
+  .game-answer { margin-bottom: auto; }
+  .game-board-head:has(#game-on) .game-verdict { order: 1; flex-basis: 100%; text-align: left; }
+}
+@media (max-width: 360px), (max-height: 500px) {
+  .game-board { padding: 8px 12px; gap: 6px; }
+  .game-board .game-sign { padding: 3px; }
+  .game-answer { max-height: none; line-height: 1.35; }
+  .game-shown { font-size: 1.0625rem; padding-block: 3px; }
+  .game-fix { font-size: .9375rem; }
+  .game-option { min-height: 56px; }
 }
 @media (max-width: 520px), (max-height: 500px) { #app:has(.game-play) header.top { display: none; } }
 

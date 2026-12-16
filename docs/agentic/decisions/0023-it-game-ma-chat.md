@@ -1,6 +1,6 @@
 # 0023. Ít trò chơi mà chất: bỏ Ghép biển báo và Sa hình mini (thay một phần 0021)
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Chấp nhận, thay một phần bởi [0031](0031-cau-bien-bao-tu-soan.md) (câu của trò chơi)
 - Ngày: 2026-12-06
 
 ## Bối cảnh

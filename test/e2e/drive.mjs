@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { canGate, shownWrong } from '../../src/web/features/game/business/game-maps.js';
 
 /** A careful learner for the Chạy Bằng Lái e2e journeys: on the page's fake clock it reads the command bubble and the dashboard, does what each command or situation asks, and judges each Đúng/Sai gate. */
 
@@ -9,14 +8,17 @@ const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const DATA = path.resolve(ROOT, process.env.LMS_DATA ?? '../lms-data');
 const GAME_EVENTS = [{ id: 'light', name: 'Đèn tín hiệu' }, { id: 'pedestrian', name: 'Người đi bộ qua đường' }, { id: 'oncoming', name: 'Xe đi ngược chiều' }];
 const WAITS = ['light', 'pedestrian', 'minorRoad'];
-const read = (id, file) => JSON.parse(fs.readFileSync(path.join(DATA, id, file), 'utf8'));
+const read = (...parts) => JSON.parse(fs.readFileSync(path.join(DATA, ...parts), 'utf8'));
 
-/** What the learner needs of module `id` under rule set `rule` (its id): the bank, the names of its commands and situations, the gear the start asks for. */
+/** Bộ câu biển báo, the same for every module. */
+export const SIGNS = read('signs.json');
+
+/** What the learner needs of module `id` under rule set `rule` (its id): the names of its commands and situations, the gear the start asks for. */
 export function course(id, rule) {
   const module = read(id, 'module.json');
   const road = module.rules.find((r) => r.id === rule)?.road;
   const events = road ? [...road.commands, ...road.situations] : GAME_EVENTS;
-  return { bank: read(module.bank ?? id, 'questions.json'), road, idOf: (name) => events.find((e) => e.name === name)?.id ?? null, startGear: road?.commands[0].gear ?? 1 };
+  return { road, idOf: (name) => events.find((e) => e.name === name)?.id ?? null, startGear: road?.commands[0].gear ?? 1 };
 }
 
 /** Stop the page's fake clock where it is now (a few seconds on), so game time moves only by `page.clock.runFor`: the installed clock would otherwise flow with real time between steps and a slow machine would drive late. */
@@ -25,21 +27,19 @@ export async function freeze(page) {
   await page.clock.pauseAt(now + 5000);
 }
 
-/** The question on the board (never one whose answer is đáp án gộp, the option shown the answer or one of `shownWrong()`) and the gate of the right judgement: 1 (Đúng) when the shown option is the answer, else 2 (Sai). */
-export async function boardTruth(page, bank) {
-  const text = await page.textContent('.game-q-text');
-  const option = await page.textContent('.game-shown-text');
-  const image = await page.$eval('.game-q-img', (img) => img.getAttribute('src')).catch(() => '');
-  const question = bank.find((q) => q.text === text && q.options.includes(option) && (q.image ? image.endsWith(q.image) : !image));
-  assert.ok(question, 'the board shows a bank question and one of its options verbatim');
-  const shown = question.options.indexOf(option) + 1;
-  assert.ok(canGate(question) && (shown === question.answer || shownWrong(question).includes(shown)), `${question.id}: no đáp án gộp at a gate and no part of the answer shown as wrong`);
-  return { question, shown, truth: shown === question.answer ? 1 : 2 };
+/** The sign on the board, the statement shown about it (1-based, verbatim) and the gate of the right judgement: 1 (Đúng) when the statement is true, else 2 (Sai). */
+export async function boardTruth(page) {
+  const text = await page.textContent('.game-shown-text');
+  const image = await page.getAttribute('.game-board .game-sign', 'src');
+  const sign = SIGNS.find((each) => image.endsWith(`signs/${each.image}`));
+  const shown = sign.statements.findIndex((statement) => statement.text === text) + 1;
+  assert.ok(shown, `${sign.id}: the board shows one of the sign's statements verbatim`);
+  return { sign, shown, truth: sign.statements[shown - 1].right ? 1 : 2 };
 }
 
 /** Judge the gate on the board right or wrong by key, twice (pick, go). */
-export async function judgeGate(page, bank, right) {
-  const { truth } = await boardTruth(page, bank);
+export async function judgeGate(page, right) {
+  const { truth } = await boardTruth(page);
   const key = String(right ? truth : 3 - truth);
   await page.keyboard.press(key);
   await page.keyboard.press(key);
@@ -63,7 +63,7 @@ export const glance = (page) => page.evaluate(() => {
  * Drive on the fake clock until `done(glance)` or the end: obey every command and situation (`skip` lists the ids to ignore, to commit their faults), judge every gate with `right(n)` (n from 1),
  * `step` ms of game time between looks near a stop line (more elsewhere), `react()` ms of game time before acting on each new command, situation or gate (a person's reaction). Returns the last glance.
  */
-export async function obey(page, { bank, idOf, startGear }, { right = () => true, skip = [], done = () => false, step = 100, limit = 20000, react = () => 0 } = {}) {
+export async function obey(page, { idOf, startGear }, { right = () => true, skip = [], done = () => false, step = 100, limit = 20000, react = () => 0 } = {}) {
   let lane = 2;
   let blinker = null;
   let gates = 0;
@@ -92,7 +92,7 @@ export async function obey(page, { bank, idOf, startGear }, { right = () => true
         gates += 1;
         await run(react());
         const said = right(gates);
-        if (said !== null) await judgeGate(page, bank, said);
+        if (said !== null) await judgeGate(page, said);
       }
       await run(step);
       continue;

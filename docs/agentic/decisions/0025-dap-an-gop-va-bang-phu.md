@@ -1,6 +1,6 @@
 # 0025. Cổng Đúng/Sai bỏ đáp án gộp, bảng câu hỏi phủ vùng chơi trên điện thoại (thay một phần 0022)
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Chấp nhận, phần đáp án gộp thay bởi [0031](0031-cau-bien-bao-tu-soan.md)
 - Ngày: 2026-12-06
 
 ## Bối cảnh

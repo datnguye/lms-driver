@@ -18,7 +18,7 @@ const entries = read('index.json').map((id) => {
   const module = read(id, 'module.json');
   return { id, module, questions: read(module.bank ?? id, 'questions.json'), courses: module.simulator ? (module.simulator.courses ?? []).map((c) => read(id, c.file)) : [] };
 });
-const catalog = buildCatalog({ classes: read('classes.json'), entries });
+const catalog = buildCatalog({ classes: read('classes.json'), signs: read('signs.json'), entries });
 if (catalog.refused.length) throw new Error(`lms-data refused: ${JSON.stringify(catalog.refused)}`);
 
 fs.rmSync(OUT, { recursive: true, force: true });

@@ -281,11 +281,11 @@ test('signalOff is judged 20 m after the start window: switched off in time, no 
   assert.ok(kept.faults[0].at >= 15 + SIGNAL_GRACE - 1);
 });
 
-test('lock (Về đích): no fault, no wrong answer, no điểm liệt is taken off or ends the drive; the plan done says how it stood', () => {
+test('lock (Về đích): no fault, no wrong answer is taken off or ends the drive; the plan done says how it stood', () => {
   const locked = lock(cruising({ ...FULL, passMark: 100 }, [{ id: 'oncoming' }]));
   const crashed = pass(doing(reach(locked, 'oncoming'), lane(-1), lane(-1)), 'oncoming');
   assert.deepEqual([crashed.end, ids(crashed), crashed.score], [null, [], 100]);
-  assert.equal(theoryFault(locked, { critical: true }), locked);
+  assert.equal(theoryFault(locked), locked);
   const done = until({ ...locked, plan: [], next: 0, active: [] }, (x) => x.end, 1);
   assert.equal(done.end, 'passed');
 });
@@ -295,12 +295,10 @@ test('practice: every fault is taken off but nothing ends the drive early; at th
   const strict = { ...FULL, passMark: 100 };
   const late = run(practise(strict, [{ id: 'start', at: 0 }]), 31);
   assert.deepEqual([late.end, ids(late)], [null, ['start-late']]);
-  const critical = theoryFault(practise(FULL, []), { critical: true });
-  assert.deepEqual([critical.end, critical.score], [null, 95]);
   const finish = (state) => until(state, (x) => x.end);
   const going = (road) => run(doing({ ...practise(road, []), plan: [{ id: 'oncoming', at: 30 }], next: 0 }, { type: 'handbrake' }, gear(1), gear(1)), 1);
   assert.equal(finish(going(FULL)).end, 'passed');
-  assert.equal(finish(theoryFault(going(strict), { critical: false })).end, 'failed');
+  assert.equal(finish(theoryFault(going(strict))).end, 'failed');
   const crashed = finish(doing(going(GAME_ROAD), blinker('left'), lane(-1), lane(-1)));
   assert.deepEqual([crashed.end, ids(crashed)], ['stopped', ['accident']]);
 });
@@ -371,16 +369,15 @@ test('ending: under the pass mark fails, a stop fault stops, the finish judged p
   assert.ok(!has(movedOff, 'hazard') && ids(movedOff).includes('hazard-triangle'));
 });
 
-test('the Đúng/Sai seam: a wrong answer takes 5% of the scale (at least 1), a wrong điểm liệt ends the drive, nothing after the end', () => {
+test('the Đúng/Sai seam: a wrong answer takes 5% of the scale (at least 1), nothing after the end', () => {
   const s = startDrive({ road: FULL, gearbox: 'manual', random: seeded(1) });
-  const wrong = theoryFault(s, { critical: false });
+  const wrong = theoryFault(s);
   assert.deepEqual(wrong.faults, [{ id: 'theory', text: THEORY_TEXT, cause: THEORY_CAUSE, points: 5, at: 0 }]);
   assert.equal(wrong.score, 95);
-  assert.equal(theoryFault(startDrive({ road: { ...FULL, start: 20, passMark: 15 }, gearbox: 'manual', random: seeded(1) }), { critical: false }).score, 19);
-  assert.equal(theoryFault({ ...s, road: { ...FULL, start: 10 } }, { critical: false }).faults[0].points, 1);
-  const critical = theoryFault(s, { critical: true });
-  assert.equal(critical.end, 'critical');
-  assert.equal(theoryFault(critical, { critical: false }), critical);
+  assert.equal(theoryFault(startDrive({ road: { ...FULL, start: 20, passMark: 15 }, gearbox: 'manual', random: seeded(1) })).score, 19);
+  assert.equal(theoryFault({ ...s, road: { ...FULL, start: 10 } }).faults[0].points, 1);
+  const over = { ...s, end: 'passed' };
+  assert.equal(theoryFault(over), over);
 });
 
 test('roadOf: the rule set\'s road, else the game\'s', () => {

@@ -216,13 +216,13 @@ test('a tampered Thi cùng đề link says it cannot be read; a name with markup
   await done(sender, page);
 });
 
-/** Drive the run to its first gate and judge it right; then stop the run; returns the first question and the option shown. */
+/** Drive the run to its first gate and judge it right; then stop the run; returns the first sign and the statement shown. */
 async function oneGate(page) {
   await page.click('#game-start');
   await page.waitForSelector('.game-play');
   await obey(page, B12, { done: (now) => now.gate });
-  const first = await boardTruth(page, B12.bank);
-  await judgeGate(page, B12.bank, true);
+  const first = await boardTruth(page);
+  await judgeGate(page, true);
   await page.clock.runFor(2000);
   await page.keyboard.press('Escape');
   await page.click('#game-stop');
@@ -232,20 +232,20 @@ async function oneGate(page) {
 }
 
 for (const size of WIDTHS) {
-  test(`Đua cùng lượt at ${size[0]} px: the friend runs the same questions, shown options and road from the link, and the end compares`, async () => {
+  test(`Đua cùng lượt at ${size[0]} px: the friend runs the same signs, statements and road from the link, and the end compares`, async () => {
     const sender = await open('#/m/b/game', size, { game: true, random: 0.99 });
     const first = await oneGate(sender);
     await sender.click('[data-challenge="race"]');
     await sender.click('#challenge-send');
     const link = await copied(sender);
-    assert.match(link, /#\/m\/b\/race\?map=pho-co&rule=tt12-2025&q=[0-9a-z]+&seed=[0-9a-z]+&s=\d+&e=\d+$/);
+    assert.match(link, /#\/m\/b\/race\?map=pho-co&rule=tt12-2025&b=[0-9a-z]+&seed=[0-9a-z]+&s=\d+&e=\d+$/);
 
     const friend = await open(hashOf(link), size, { game: true, random: 0.3 });
     assert.equal(await friend.textContent('h1'), 'Bạn được thách đua cùng lượt');
     assert.match(await friend.textContent('.race-rival'), /Người thách: \d+ điểm, Điểm thi \d+\/100\./);
     assert.equal(await friend.locator('#game-untimed').count(), 0, 'always timed');
     const again = await oneGate(friend);
-    assert.deepEqual([again.question.id, again.shown], [first.question.id, first.shown], 'the same first gate');
+    assert.deepEqual([again.sign.id, again.shown], [first.sign.id, first.shown], 'the same first gate');
     assert.match(await friend.textContent('.game-notes'), /Người thách: \d+ điểm/);
     assert.match(await friend.textContent('.game-notes'), /Hòa\.|hơn/);
     assert.equal(await friend.isVisible('[data-challenge="race"]'), true, 'Thách bạn back');
@@ -257,7 +257,7 @@ for (const size of WIDTHS) {
 }
 
 test('a tampered Đua cùng lượt link says it cannot be read', async () => {
-  for (const query of ['map=pho-co&rule=tt12-2025&q=01&seed=zzzzzzz&s=1&e=1', 'map=mars&rule=tt12-2025&q=01&seed=1&s=1&e=1', 'map=pho-co&rule=tt12-2025&q=01&seed=1&s=1&e=999']) {
+  for (const query of ['map=pho-co&rule=tt12-2025&b=01&seed=zzzzzzz&s=1&e=1', 'map=mars&rule=tt12-2025&b=01&seed=1&s=1&e=1', 'map=pho-co&rule=tt12-2025&b=01&seed=1&s=1&e=999']) {
     const page = await open(`#/m/b/race?${query}`, WIDTHS[0]);
     assert.match(await page.textContent('main'), /✕ Link đua này không đọc được/);
     await done(page);

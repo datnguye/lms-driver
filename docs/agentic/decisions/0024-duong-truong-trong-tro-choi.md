@@ -1,6 +1,6 @@
 # 0024. Đường trường trong trò chơi chấm bằng bảng lỗi nguyên văn của bộ luật, luật trò chơi ghi rõ
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Chấp nhận, thay một phần bởi [0031](0031-cau-bien-bao-tu-soan.md) (câu của trò chơi)
 - Ngày: 2026-12-06
 
 ## Bối cảnh

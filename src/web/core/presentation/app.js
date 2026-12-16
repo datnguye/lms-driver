@@ -11,7 +11,7 @@ const services = createServices({ fetch: (url) => fetch(url), storage: localStor
 const ALL = [common, ...FEATURES];
 const fresh = () => Object.assign({}, ...ALL.map((feature) => feature.ui?.() ?? {}));
 const ui = { followed: null, ...fresh() };
-const ctx = { ui, progress: services.progress, sim: services.sim, backup: services.backup, imageUrl: services.imageUrl, catalog: { base: '', modules: [], classes: NO_CLASSES, refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
+const ctx = { ui, progress: services.progress, sim: services.sim, backup: services.backup, imageUrl: services.imageUrl, signUrl: services.signUrl, catalog: { base: '', modules: [], classes: NO_CLASSES, refused: [] }, template: (id) => document.getElementById(id)?.innerHTML ?? null };
 const ADS_SCRIPT = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
 
 /** The feature that owns a route: `m/<page>` inside a module, the first part outside; `m/*` and `*` take the rest. */

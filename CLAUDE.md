@@ -48,7 +48,7 @@ src/web/                index.html, config.json, sw.js, assets/ (style.css: shar
   features/<feature>/   index.js (routes, handlers, css), views, business/ (pure, 100% unit coverage), style.css
 src/site/               pages.js: the pages for Google (one per question, chapter, licence class), written by `npm run site` with sitemap.xml
 src/worker/             the news server (Cloudflare Worker): reads the papers' RSS for Tin tức; deployed by .github/workflows/news-worker.yml
-../lms-data/            separate repo github.com/datnguye/lms-data (index.json; <id>/ module.json, questions.json, images/), cloned beside this one
+../lms-data/            separate repo github.com/datnguye/lms-data (index.json; signs.json, signs/ the games' road signs; <id>/ module.json, questions.json, images/), cloned beside this one
 test/                   mirrors src/ (test/web/, test/worker/), .claude/hooks/ (test/hooks/) and .github/scripts/ (test/scripts/); e2e/ (Playwright); helpers.mjs
 .github/workflows/      pages.yml: verify on every PR; on main, publish _site/ to the gh-pages branch. news-worker.yml deploys src/worker/; question-bank.yml (with .github/scripts/question-bank.mjs) opens an issue when the papers report a new question bank
 docs/agentic/           the contract

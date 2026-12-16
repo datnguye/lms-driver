@@ -92,7 +92,7 @@ function raceView(m) {
   const { score, exam, nick, count } = S.race;
   return `<section class="game game-start" aria-labelledby="game-h">${backRow(m)}<h1 id="game-h" tabindex="-1">${nick ? `${esc(nick)} thách bạn đua cùng lượt` : 'Bạn được thách đua cùng lượt'}</h1>
     <p class="race-rival">${esc(Who(nick))}: <b>${num(score)} điểm</b>, Điểm thi ${exam}/${roadOf(selectedRule(m)).start}.</p>
-    <p class="muted">Cùng ${count} câu, cùng đáp án trên bảng, cùng đường ${esc(map.name)}. Chạy xong thì so điểm.</p>
+    <p class="muted">Cùng ${count} câu biển báo, cùng đường ${esc(map.name)}. Chạy xong thì so điểm.</p>
     ${driveWhat(m)}${vehicleHtml(m)}${gameSwitches(false)}
     <div class="row"><button class="primary" id="game-start">${ICON.play}Nhận lời thách</button></div>${rulesHtml(m)}</section>`;
 }
@@ -112,7 +112,7 @@ function openChallenge(m, kind) {
   const r = S.run;
   const about = {
     duel: () => { const e = S.exam; return `Bạn bè mở link là thi đúng đề này, cùng thứ tự câu, rồi so điểm với bạn: ${score(m, e).correct}/${e.ids.length} câu đúng, làm trong ${mmss(taken(m, e))}.`; },
-    race: () => `Bạn bè mở link là chạy đúng lượt này: cùng câu, cùng đáp án trên bảng, cùng đường. Điểm của bạn: ${num(r.score)} điểm, Điểm thi ${r.drive.score}/${r.drive.road.start}.`,
+    race: () => `Bạn bè mở link là chạy đúng lượt này: cùng câu biển báo, cùng đường. Điểm của bạn: ${num(r.score)} điểm, Điểm thi ${r.drive.score}/${r.drive.road.start}.`,
     daily: () => `Bạn bè mở link thấy điểm hôm nay của bạn (${num(S.game.daily.score)} điểm, đúng ${S.game.daily.right}/${DAILY_QUESTIONS}) trên trang thử thách của họ.`,
   }[kind]();
   const dlg = document.getElementById('dlg');

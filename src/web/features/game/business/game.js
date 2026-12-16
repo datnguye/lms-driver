@@ -1,18 +1,18 @@
 import { isTable } from '../../../core/business/catalog.js';
-import { byNeed } from '../../../core/business/exam.js';
 import { cleanDaily } from '../../daily/business/game-daily.js';
-import { canGate, readMaps, shownWrong } from './game-maps.js';
+import { readMaps } from './game-maps.js';
 import { itemOf, KINDS } from '../../garage/business/game-unlocks.js';
-import { mulberry32 } from '../../../core/business/random.js';
+import { mulberry32, shuffle } from '../../../core/business/random.js';
 import { act, lock, startDrive, theoryFault, tick as tickDrive } from './road-test.js';
 
-/** Chạy Bằng Lái rules as pure functions: the drive (`road-test.js`) with its Điểm thi, the Đúng/Sai gates between its commands and situations (question order, the option shown, reading time), level, score, streak, the end of a run. Time comes in as seconds from the page; every call returns a new run. */
+/** Chạy Bằng Lái rules as pure functions: the drive (`road-test.js`) with its Điểm thi, the Đúng/Sai gates between its commands and situations (sign order, the statement shown, reading time), level, score, streak, the end of a run. Time comes in as seconds from the page; every call returns a new run. */
 
 export const MAX_LEVEL = 10;
 const GATE_LANES = 2;
 /** The gate the learner said Đúng through (lane 1); Sai is lane 2. */
 export const SAID_TRUE = 1;
-const RESULT_SECONDS = { right: 1.5, wrong: 3.5 };
+const RIGHT_SECONDS = 1.5;
+const WRONG_SECONDS = 3.5;
 const EARLY_BONUS = 50;
 const POINTS = 100;
 const ANSWERS_PER_LEVEL = 5;
@@ -29,14 +29,13 @@ export const BONUS_METRES = 300;
 /** Hạt giống are 32-bit: below this. */
 export const SEED_LIMIT = 2 ** 32;
 
+const LOOK_SECONDS = 5;
+const CHARS_PER_SECOND = 15;
+
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
-/** Thời gian đọc: a second per 15 characters of the text and the `shown` option (1-based), 1.5 s more with an image, within 5–40 s, shortened 3% a level down to 85%. */
-export function readSeconds(question, shown, level) {
-  const length = question.text.length + question.options[shown - 1].length;
-  const base = clamp(length / 15 + (question.image ? 1.5 : 0), 5, 40);
-  return base * Math.max(0.85, 1 - 0.03 * (level - 1));
-}
+/** Thời gian đọc: 5 s to look at the sign and a second per 15 characters of the statement, shortened 3% a level down to 85%. */
+export const readSeconds = (text, level) => (LOOK_SECONDS + text.length / CHARS_PER_SECOND) * Math.max(0.85, 1 - 0.03 * (level - 1));
 
 /** Mức: one more every 5 answers in the run, up to 10. */
 export const levelOf = (answered) => Math.min(MAX_LEVEL, 1 + Math.floor(answered / ANSWERS_PER_LEVEL));
@@ -47,35 +46,44 @@ export const cruiseSeconds = (level) => Math.max(1.5, 3 - (level - 1) / 6);
 /** The Chuỗi đúng multiplier: ×2 from 3 right in a row, ×3 from 6. */
 export const multiplier = (streak) => (streak >= 6 ? 3 : streak >= 3 ? 2 : 1);
 
-/** The reading time of gate `index`, 0 past the last one. */
-const readOf = (order, shown, index, level, untimed) => (index >= order.length ? 0 : untimed ? Infinity : readSeconds(order[index], shown[index], level));
+/** How long the verdict stays: 1.5 s after a right answer; after a wrong one long enough to read `why` (never under 3.5 s), until Đi tiếp when untimed. */
+function verdictSeconds(right, { why }, untimed) {
+  if (right) return RIGHT_SECONDS;
+  return untimed ? Infinity : Math.max(WRONG_SECONDS, 2 + why.length / CHARS_PER_SECOND);
+}
 
-/** The option shown at the gate of `question`: the right one half the time, else one of `shownWrong()`, each as likely; the right one when there is none. */
-function shownOf(question, random) {
-  const wrong = shownWrong(question);
-  if (random() < 0.5 || !wrong.length) return question.answer;
-  return wrong[Math.floor(random() * wrong.length)];
+/** The statement on the board at gate `index`. */
+const statementAt = ({ order, shown }, index) => order[index].statements[shown[index] - 1];
+
+/** The reading time of gate `index`, 0 past the last one. */
+const readOf = (run, index, level) => (index >= run.order.length ? 0 : run.untimed ? Infinity : readSeconds(statementAt(run, index).text, level));
+
+/** The statement (1-based) shown at the gate of `sign`: a true one half the time, else a false one, each as likely. */
+function shownOf(sign, random) {
+  const right = random() < 0.5;
+  const pool = sign.statements.flatMap((statement, i) => (statement.right === right ? [i + 1] : []));
+  return pool[Math.floor(random() * pool.length)];
 }
 
 /**
  * A new run: a drive on `road` (`roadOf` of the rule set being practised) with `gearbox` (`startDrive`), and Đúng/Sai gates between its commands and situations,
- * over the questions that can be gates (`canGate`), weak ones first, then the least answered, at most `GATES`, or over a fixed `order` (Thử thách hằng ngày, every one); `report` from `weakReport()`, `criticalFails` from the rule set.
- * `seed` (Hạt giống, drawn from `random` before anything else when not given): the option each gate quotes, then the drive's plan, come from it, so the same questions and seed give the same run (Đua cùng lượt), whatever `random` the page has.
+ * over the road `signs` in a random order, at most `GATES`, or over a fixed `order` (Thử thách hằng ngày, every one).
+ * `seed` (Hạt giống, drawn from `random` before anything else when not given): the statement each gate shows, then the drive's plan, come from it, so the same signs and seed give the same run (Đua cùng lượt), whatever `random` the page has.
  * `practice`: the drive never ends early (`startDrive`). `untimed` (Chờ tôi đọc xong): no reading time. `target`: right answers that reach the map's đích, worth `FINISH_BONUS` once, or null.
  * A gate opens `cruiseSeconds()` after a command or situation ends (sooner when the next is within `GATE_ROOM`), once none is on; the drive stands still while it is open (`read`, `result`), so no command comes while a question is read.
  */
-export function startRun({ questions, order: fixed, report, criticalFails, untimed, random, seed = Math.floor(random() * SEED_LIMIT), road, gearbox, practice = false, target = null }) {
-  const order = fixed ?? byNeed(questions.filter(canGate), report, random).slice(0, GATES);
+export function startRun({ signs, order: fixed, untimed, random, seed = Math.floor(random() * SEED_LIMIT), road, gearbox, practice = false, target = null }) {
+  const order = fixed ?? shuffle(signs, random).slice(0, GATES);
   const seeded = mulberry32(seed);
-  const shown = order.map((question) => shownOf(question, seeded));
+  const shown = order.map((sign) => shownOf(sign, seeded));
   const drive = startDrive({ road, gearbox, random: seeded, practice, length: order.length + 1 });
   return {
-    seed, order, shown, drive, owed: 0, index: 0, phase: 'cruise', clock: 0, read: readOf(order, shown, 0, 1, untimed), lane: null, picked: null, lanes: GATE_LANES, level: 1,
-    score: 0, streak: 0, bestStreak: 0, answered: 0, right: 0, missed: [], last: null, cleared: null, end: null, untimed, criticalFails, target, bonusAt: null,
+    seed, order, shown, drive, owed: 0, index: 0, phase: 'cruise', clock: 0, read: readOf({ order, shown, untimed }, 0, 1), lane: null, picked: null, lanes: GATE_LANES, level: 1,
+    score: 0, streak: 0, bestStreak: 0, answered: 0, right: 0, missed: [], last: null, cleared: null, end: null, untimed, target, bonusAt: null,
   };
 }
 
-/** Change the gate lane by `delta` while a question is read (from no choice: left is Đúng, right is Sai); it forgets the picked option, so the next pick or road tap starts over. */
+/** Change the gate lane by `delta` while a question is read (from no choice: left is Đúng, right is Sai); it forgets the picked gate, so the next pick or road tap starts over. */
 export function steer(run, delta) {
   if (run.end || run.phase !== 'read') return run;
   return { ...run, lane: run.lane === null ? Number(delta > 0) : clamp(run.lane + delta, 0, run.lanes - 1), picked: null };
@@ -90,29 +98,33 @@ export function drive(run, action) {
 const over = (run) => (run.drive.end && !run.end ? { ...run, phase: 'over', end: run.drive.end } : run);
 
 /**
- * Cross the gate in the gate lane: `said` is Đúng (`SAID_TRUE`) or Sai about the shown option, right when it matches whether that option is the answer, or null with no lane chosen (wrong);
+ * Cross the gate in the gate lane: `said` is Đúng (`SAID_TRUE`) or Sai about the statement shown, right when it matches whether that statement is true, or null with no lane chosen (wrong);
  * a wrong one is a theory fault on the drive; `truth` is the gate of the right judgement. The answer that reaches the target locks the drive (Về đích).
  */
 function answer(run, bonus) {
-  const question = run.order[run.index];
+  const sign = run.order[run.index];
+  const { id } = sign;
   const shown = run.shown[run.index];
   const said = run.lane === null ? null : run.lane + 1;
-  const truth = shown === question.answer ? SAID_TRUE : 2;
+  const truth = statementAt(run, run.index).right ? SAID_TRUE : 2;
   const right = said === truth;
-  const critical = Boolean(run.criticalFails && question.critical);
   const streak = right ? run.streak + 1 : 0;
   const points = right ? POINTS * multiplier(streak) + bonus : 0;
   const finish = right && run.right + 1 === run.target ? FINISH_BONUS : 0;
   const answered = run.answered + 1;
-  const drive = right ? run.drive : theoryFault(run.drive, { critical });
+  const drive = right ? run.drive : theoryFault(run.drive);
   return over({
-    ...run, drive: finish ? lock(drive) : drive, bonusAt: finish ? drive.distance : run.bonusAt, phase: 'result', clock: RESULT_SECONDS[right ? 'right' : 'wrong'], level: levelOf(answered), score: run.score + points + finish, streak, bestStreak: Math.max(run.bestStreak, streak),
-    answered, right: run.right + Number(right), missed: right ? run.missed : [...run.missed, { id: question.id, shown, said }], last: { id: question.id, shown, said, truth, right, points, critical, finish },
+    ...run, drive: finish ? lock(drive) : drive, bonusAt: finish ? drive.distance : run.bonusAt, phase: 'result', clock: verdictSeconds(right, sign, run.untimed), level: levelOf(answered), score: run.score + points + finish, streak, bestStreak: Math.max(run.bestStreak, streak),
+    answered, right: run.right + Number(right), missed: right ? run.missed : [...run.missed, { id, shown, said }], last: { id, shown, said, truth, right, points, finish },
   });
 }
 
-/** Đi ngay: cross the gate now in the current lane; the early bonus is the share of reading time left, none when untimed. */
+/** Past the verdict: back on the road with the next sign. */
+const onward = (run) => ({ ...run, phase: 'cruise', index: run.index + 1, clock: 0, read: readOf(run, run.index + 1, run.level) });
+
+/** Đi ngay: cross the gate now in the current lane; the early bonus is the share of reading time left, none when untimed. After a wrong answer it is Đi tiếp: drive on without waiting for the verdict to go. */
 export function go(run) {
+  if (run.phase === 'result' && !run.last.right) return onward(run);
   if (run.phase !== 'read' || run.lane === null) return run;
   return answer(run, run.untimed ? 0 : Math.round(EARLY_BONUS * run.clock / run.read));
 }
@@ -143,8 +155,7 @@ export function tick(run, seconds) {
   if (run.phase === 'cruise') return cruise(run, seconds);
   if (seconds < run.clock) return { ...run, clock: run.clock - seconds };
   if (run.phase === 'read') return answer(run, 0);
-  const index = run.index + 1;
-  return { ...run, phase: 'cruise', index, clock: 0, read: readOf(run.order, run.shown, index, run.level, run.untimed) };
+  return onward(run);
 }
 
 /** Dừng chạy; on Đường thưởng the locked result stands. */

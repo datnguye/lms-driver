@@ -1,7 +1,8 @@
 import { questionOf, stepPool } from '../../../core/business/exam.js';
 import { GATES, SEED_LIMIT } from '../../game/business/game.js';
 import { DAILY_QUESTIONS } from '../../daily/business/game-daily.js';
-import { canGate, findMap } from '../../game/business/game-maps.js';
+import { findMap } from '../../game/business/game-maps.js';
+import { signOf } from '../../../core/business/signs.js';
 import { roadOf } from '../../game/business/road-test.js';
 
 /** Học chung, chơi chung as pure functions ([0026]): the query of each link the learner sends, reading one back (every parameter checked, null when any is wrong), the nickname, and who is ahead. */
@@ -45,10 +46,10 @@ function whole(text, min, max) {
   return n >= min && n <= max ? n : null;
 }
 
-/** The ids of `text` when each is a different question of `module`, else null. */
-function questionsIn(module, text) {
+/** The ids of `text` when each is a different item `find` knows in `module` (`questionOf`, `signOf`), else null. */
+function idsIn(module, text, find) {
   const ids = unpackIds(text);
-  return ids && new Set(ids).size === ids.length && ids.every((id) => questionOf(module, id)) ? ids : null;
+  return ids && new Set(ids).size === ids.length && ids.every((id) => find(module, id)) ? ids : null;
 }
 
 const query = (fields, nick) => new URLSearchParams({ ...fields, ...(cleanNick(nick) && { n: cleanNick(nick) }) }).toString();
@@ -71,7 +72,7 @@ function fitsDraw(rule, module, ids) {
 export function readDuel(module, text) {
   const params = read(text);
   const rule = module.rules.find((r) => r.id === params.get('rule'));
-  const ids = rule?.draw ? questionsIn(module, params.get('q')) : null;
+  const ids = rule?.draw ? idsIn(module, params.get('q'), questionOf) : null;
   if (!ids || !fitsDraw(rule, module, ids)) return null;
   const score = whole(params.get('s'), 0, ids.length);
   const seconds = whole(params.get('t'), 0, rule.minutes * 60);
@@ -88,16 +89,16 @@ export function readRival(rival, rule, total) {
   return { score: rival.score, seconds: rival.seconds, nick: cleanNick(rival.nick) };
 }
 
-/** Đua cùng lượt: the query carrying a run (map, rule, its questions in order, its seed), its points and Điểm thi, and the nickname. */
-export const raceQuery = ({ map, rule, ids, seed, score, exam }, nick) => query({ map, rule, q: packIds(ids), seed: seed.toString(36), s: score, e: exam }, nick);
+/** Đua cùng lượt: the query carrying a run (map, rule, its signs in order as `b`, its seed), its points and Điểm thi, and the nickname. */
+export const raceQuery = ({ map, rule, ids, seed, score, exam }, nick) => query({ map, rule, b: packIds(ids), seed: seed.toString(36), s: score, e: exam }, nick);
 
 /** The race a Đua cùng lượt query describes for `module` — `{ map, rule, ids, seed, rival: { score, exam, nick } }` — or null when any part is wrong. */
 export function readRace(module, text) {
   const params = read(text);
   const map = findMap(module, params.get('map'));
   const rule = module.rules.find((r) => r.id === params.get('rule'));
-  const ids = map && rule ? questionsIn(module, params.get('q')) : null;
-  if (!ids || ids.length > GATES || !ids.every((id) => canGate(questionOf(module, id)))) return null;
+  const ids = map && rule ? idsIn(module, params.get('b'), signOf) : null;
+  if (!ids || ids.length > GATES) return null;
   const seedText = params.get('seed');
   const seed = SEED.test(seedText ?? '') ? parseInt(seedText, 36) : SEED_LIMIT;
   const score = whole(params.get('s'), 0, SCORE_MAX);

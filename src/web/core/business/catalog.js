@@ -1,5 +1,6 @@
 /** Check one module's data against the spec; every problem is a Vietnamese sentence for the page, an empty list means well-formed. */
 import { NO_CLASSES, classProblems, isText } from './classes.js';
+import { signProblems } from './signs.js';
 import { isAbsolutePath, samplePath } from '../../features/sim/business/course.js';
 import { buildPath, pathIndex } from '../../features/sim/business/path.js';
 import { stepPool } from './exam.js';
@@ -473,16 +474,19 @@ function matchedChapters({ chapters }, questions) {
   });
 }
 
-/** Split a fetched dataset into usable modules (by `order`), the licence classes, and what was refused with the reasons. */
+/** Split a fetched dataset into usable modules (by `order`, each with the Bộ câu biển báo the games ask from: empty when it cannot be used), the licence classes, and what was refused with the reasons. */
 export function buildCatalog(dataset) {
   const modules = [];
   const refused = [];
+  const badSigns = signProblems(dataset.signs);
+  const signs = badSigns.length ? [] : dataset.signs;
   for (const entry of dataset.entries) {
     const problems = entry.error ? [entry.error] : checked(entry);
     if (problems.length) refused.push({ id: entry.id, problems });
-    else modules.push({ ...entry.module, chapters: matchedChapters(entry.module, entry.questions), id: entry.id, questions: ownQuestions(entry.module, entry.questions), courses: entry.module.simulator ? entry.module.simulator.courses.map((c, i) => ({ ...entry.courses[i], id: c.id })) : [] });
+    else modules.push({ ...entry.module, signs, chapters: matchedChapters(entry.module, entry.questions), id: entry.id, questions: ownQuestions(entry.module, entry.questions), courses: entry.module.simulator ? entry.module.simulator.courses.map((c, i) => ({ ...entry.courses[i], id: c.id })) : [] });
   }
   const problems = classProblems(dataset.classes);
   if (problems.length) refused.push({ id: 'classes.json', problems });
+  if (badSigns.length) refused.push({ id: 'signs.json', problems: badSigns });
   return { modules: modules.sort((a, b) => a.order - b.order), classes: problems.length ? NO_CLASSES : dataset.classes, refused };
 }

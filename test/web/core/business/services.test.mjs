@@ -9,7 +9,7 @@ const services = (table) => createServices({ fetch: fakeFetch(table), storage: m
 
 test('loadCatalog returns usable modules and refused ones', async () => {
   const catalog = await services({
-    'config.json': { data: 'd/', site: 'example.org', feedback: 'f', donate: 'q.png' }, 'd/index.json': ['ok', 'bad'], 'd/classes.json': NO_CLASSES,
+    'config.json': { data: 'd/', site: 'example.org', feedback: 'f', donate: 'q.png' }, 'd/index.json': ['ok', 'bad'], 'd/classes.json': NO_CLASSES, 'd/signs.json': [],
     'd/ok/module.json': { order: 1, chapters: [{ id: 1 }], rules: [RULE] }, 'd/ok/questions.json': [{ id: 1, chapter: 1, options: ['a', 'b'], answer: 1, critical: false, image: null }],
     'd/bad/module.json': { order: 2, chapters: [], rules: [] }, 'd/bad/questions.json': [],
   }).loadCatalog();

@@ -2,6 +2,7 @@ import { packIds, raceQuery, readDailyRival, readDuel, readRace, versus } from '
 import { DAILY_QUESTIONS } from '../daily/business/game-daily.js';
 import { findMap } from '../game/business/game-maps.js';
 import { questionOf } from '../../core/business/exam.js';
+import { signOf } from '../../core/business/signs.js';
 import { ruleById } from '../../core/business/progress.js';
 import { roadOf } from '../game/business/road-test.js';
 import { ICON, askFriendButton, esc, fmtDate, fmtNumber, mmss } from '../../core/presentation/format.js';
@@ -66,7 +67,7 @@ function about(m, kind, query) {
   }
   if (kind === 'race') {
     const race = readRace(m, query);
-    return `Bạn bè mở link là chạy đúng lượt này: cùng câu, cùng đáp án trên bảng, cùng đường. Điểm của bạn: ${fmtNumber(race.rival.score)} điểm, Điểm thi ${race.rival.exam}/${roadOf(ruleById(m, race.rule)).start}.`;
+    return `Bạn bè mở link là chạy đúng lượt này: cùng câu biển báo, cùng đường. Điểm của bạn: ${fmtNumber(race.rival.score)} điểm, Điểm thi ${race.rival.exam}/${roadOf(ruleById(m, race.rule)).start}.`;
   }
   const day = readDailyRival(query);
   return `Bạn bè mở link thấy điểm hôm nay của bạn (${fmtNumber(day.score)} điểm, đúng ${day.right}/${DAILY_QUESTIONS}) trên trang thử thách của họ.`;
@@ -105,18 +106,18 @@ function recordRace(race, rule, map, run) {
   return { best: null, isNew: false, notes: [`${Who(nick)}: ${fmtNumber(score)} điểm, Điểm thi ${exam}/${roadOf(rule).start}.`, line], challenge };
 }
 
-/** The runner of a race (`readRace()`): the challenger's questions in order, seed and rule set on their map, always timed, a start screen that says who challenged. */
+/** The runner of a race (`readRace()`): the challenger's signs in order, seed and rule set on their map, always timed, a start screen that says who challenged. */
 export function raceSetup(ctx, m, race) {
   const map = findMap(m, race.map);
   const rule = ruleById(m, race.rule);
   const { score, exam, nick } = race.rival;
   const start = (switches) => `<h1 id="game-h" tabindex="-1">${nick ? `${esc(nick)} thách bạn đua cùng lượt` : 'Bạn được thách đua cùng lượt'}</h1>
     <p class="race-rival">${esc(Who(nick))}: <b>${fmtNumber(score)} điểm</b>, Điểm thi ${exam}/${roadOf(rule).start}.</p>
-    <p class="muted">Cùng ${race.ids.length} câu, cùng đáp án trên bảng, cùng đường ${esc(map.name)}. Chạy xong thì so điểm.</p>
+    <p class="muted">Cùng ${race.ids.length} câu biển báo, cùng đường ${esc(map.name)}. Chạy xong thì so điểm.</p>
     ${switches}
     <div class="row"><button class="primary" id="game-start">${ICON.play}Nhận lời thách</button></div>`;
   return {
-    ...runnerSetup(ctx, m, map), key: `${m.id}:race:${race.map}:${race.rule}:${race.seed}:${packIds(race.ids)}`, title: 'Đua cùng lượt', order: race.ids.map((id) => questionOf(m, id)), seed: race.seed, rule, readSwitch: false,
+    ...runnerSetup(ctx, m, map), key: `${m.id}:race:${race.map}:${race.rule}:${race.seed}:${packIds(race.ids)}`, title: 'Đua cùng lượt', order: race.ids.map((id) => signOf(m, id)), seed: race.seed, rule, readSwitch: false,
     start, record: (c, module, run) => recordRace(race, rule, map, run), again: 'Chạy lại lượt này',
   };
 }

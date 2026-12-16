@@ -4,7 +4,7 @@ import { trail } from '../../core/presentation/views.js';
 import { readRace } from '../friends/business/challenge.js';
 import { raceMissing, raceSetup } from '../friends/friend-page.js';
 import { JOURNEY, findMap, isOpen } from './business/game-maps.js';
-import { mapMissingHtml, startMapPreviews } from './game-map-pick.js';
+import { mapMissingHtml, signsMissingHtml, startMapPreviews } from './game-map-pick.js';
 import { gameLive, gamePage, gameRunning, holdGame, mountGame, retheme, rewallGame, runnerSetup, unmountGame } from './game-page.js';
 import { paintSprites } from './game-sprites.js';
 
@@ -45,6 +45,7 @@ export default {
     return gameTrail(m, map && isOpen(map, ctx.progress.game(m).maps) ? esc(map.name) : 'Chạy Bằng Lái');
   },
   view(app, m, [, , page, arg]) {
+    if (!m.signs.length) return signsMissingHtml(m);
     if (page === 'game') return gameRoute(app, m, arg);
     const race = readRace(m, linkQuery());
     return race ? gamePage(app.ctx, m, raceSetup(app.ctx, m, race)) : raceMissing(m);

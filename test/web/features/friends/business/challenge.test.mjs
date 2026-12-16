@@ -3,18 +3,19 @@ import { test } from 'node:test';
 import { NICK_MAX, SCORE_MAX, cleanNick, dailyQuery, duelQuery, packIds, raceQuery, readDailyRival, readDuel, readRace, readRival, unpackIds, versus, withNick } from '../../../../../src/web/features/friends/business/challenge.js';
 import { drawExam } from '../../../../../src/web/core/business/exam.js';
 import { GATES } from '../../../../../src/web/features/game/business/game.js';
-import { realSimModule, seeded } from '../../../../helpers.mjs';
+import { realSimModule, seeded, signFixture } from '../../../../helpers.mjs';
 
 const OLD = { id: 'old', minutes: 20, passMark: 3, criticalFails: true, draw: [{ from: 'critical', count: 1 }, { chapter: 1, count: 2 }, { chapter: 2, count: 1 }] };
 const NEXT = { id: 'next', minutes: 33, passMark: 3, criticalFails: false, draw: [{ chapter: 1, count: 2 }, { chapter: 2, count: 1 }] };
 const BLANK = { id: 'blank', minutes: 33, passMark: 45, criticalFails: false, draw: null };
 const ROAD = { id: 'road', minutes: 20, passMark: 3, road: { start: 120 } };
-const q = (id, chapter, critical = false, options = ['a', 'b']) => ({ id, chapter, critical, options, answer: 1 });
+const q = (id, chapter, critical = false) => ({ id, chapter, critical, options: ['a', 'b'], answer: 1 });
 const MODULE = {
   id: 'fx',
   rules: [OLD, NEXT, BLANK, ROAD],
   chapters: [{ id: 1, short: 'Quy tắc giao thông' }, { id: 2, short: 'Biển báo' }],
-  questions: [q(1, 1, true), q(2, 1), q(3, 1), q(4, 1), q(5, 2), q(6, 2, true), q(7, 2, false, ['Cả hai ý trên.', 'b']), q(600, 2)],
+  questions: [q(1, 1, true), q(2, 1), q(3, 1), q(4, 1), q(5, 2), q(6, 2, true), q(600, 2)],
+  signs: [2, 5, 141].map((id) => signFixture(id)),
 };
 /** A valid Thi cùng đề under OLD: critical 1, two of chapter 1, one of chapter 2. */
 const DUEL = { rule: 'old', ids: [3, 1, 600, 2], score: 3, seconds: 754 };
@@ -111,24 +112,24 @@ for (const [name, rival, clean] of [
   test(`readRival: ${name}`, () => assert.deepEqual(readRival(rival, OLD, 4), clean));
 }
 
-const RACE = { map: 'pho-co', rule: 'road', ids: [2, 5, 600], seed: 2 ** 32 - 1, score: 1250, exam: 95 };
+const RACE = { map: 'pho-co', rule: 'road', ids: [2, 5, 141], seed: 2 ** 32 - 1, score: 1250, exam: 95 };
 
-test('raceQuery → readRace: the map, rule set, questions, seed and the sender score', () => {
+test('raceQuery → readRace: the map, rule set, signs, seed and the sender score', () => {
   const query = raceQuery(RACE, 'Minh');
   assert.equal(new URLSearchParams(query).get('seed'), '1z141z3');
-  assert.deepEqual(readRace(MODULE, query), { map: 'pho-co', rule: 'road', ids: [2, 5, 600], seed: 2 ** 32 - 1, rival: { score: 1250, exam: 95, nick: 'Minh' } });
+  assert.deepEqual(readRace(MODULE, query), { map: 'pho-co', rule: 'road', ids: [2, 5, 141], seed: 2 ** 32 - 1, rival: { score: 1250, exam: 95, nick: 'Minh' } });
   assert.equal(readRace(MODULE, raceQuery({ ...RACE, rule: 'old', exam: 100 }, '')).rival.exam, 100, 'the game road has 100 points');
 });
 
 for (const [name, changes] of [
   ['no query', null],
   ['an unknown map', { map: 'mars' }],
-  ['a map the module lacks', { map: 'san-tap' }],
+  ['a map the module lacks', { map: 'dai-lo' }],
   ['an unknown rule set', { rule: 'x' }],
-  ['a question not in the bank', { q: packIds([2, 8]) }],
-  ['a question twice', { q: packIds([2, 2]) }],
-  ['a question that cannot be a gate (đáp án gộp)', { q: packIds([2, 7]) }],
-  ['more questions than a run has', { q: packIds(Array.from({ length: GATES + 1 }, (_, i) => i + 1)) }],
+  ['a sign not in the bank', { b: packIds([2, 8]) }],
+  ['a sign twice', { b: packIds([2, 2]) }],
+  ['a link from before Bộ câu biển báo (question ids in `q`)', { b: null, q: packIds([2, 5]) }],
+  ['no signs', { b: null }],
   ['no seed', { seed: null }],
   ['a seed of 2³²', { seed: (2 ** 32).toString(36) }],
   ['a seed with odd characters', { seed: '-1' }],
@@ -140,6 +141,13 @@ for (const [name, changes] of [
     assert.equal(readRace(MODULE, changes ? edit(raceQuery(RACE, 'Minh'), changes) : ''), null);
   });
 }
+
+test('readRace: more signs than a run has is not a link', () => {
+  const ids = Array.from({ length: GATES + 1 }, (_, i) => i + 1);
+  const module = { ...MODULE, signs: ids.map((id) => signFixture(id)) };
+  assert.equal(readRace(module, raceQuery({ ...RACE, ids }, '')), null);
+  assert.deepEqual(readRace(module, raceQuery({ ...RACE, ids: ids.slice(1) }, '')).ids, ids.slice(1));
+});
 
 test('dailyQuery → readDailyRival: the day, points, right answers and name', () => {
   const query = dailyQuery({ date: '2026-12-06', score: 2400, right: 17 }, 'Hà');

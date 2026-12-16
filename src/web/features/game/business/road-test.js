@@ -28,7 +28,7 @@ const SURPRISES = ['pedestrian', 'minorRoad', 'oncoming'];
 export const MOVE_OFF_GEAR = 2;
 const GAP = { first: 50, most: 110, least: 80, step: 4, jitter: 20, finish: 60 };
 const THEORY_SHARE = 0.05;
-export const THEORY_TEXT = 'Trả lời sai câu lý thuyết (luật trò chơi)';
+export const THEORY_TEXT = 'Trả lời sai câu biển báo (luật trò chơi)';
 /** Nguyên nhân: what the learner did wrong in plain words, by `in.check` or by `check`; the verbatim text of the rule set stays beside it. */
 const CAUSES = {
   'start.signal': 'Xuất phát không xi nhan trái', 'start.handbrake': 'Xuất phát chưa nhả phanh tay', 'overtake.signal': 'Vượt xe không xi nhan trái', 'turnLeft.signal': 'Rẽ trái không xi nhan',
@@ -419,13 +419,9 @@ export function act(state, action) {
 /** The Điểm thi a wrong Đúng/Sai answer takes off `road` (game rule): 5% of the scale, at least 1. */
 export const theoryPoints = (road) => Math.max(1, Math.round(road.start * THEORY_SHARE));
 
-/**
- * The seam with the Đúng/Sai gates of the run (game rule): a wrong answer takes 5% of the scale off the Điểm thi (5 of 100, 1 of 20), named `THEORY_TEXT`;
- * a wrong điểm liệt question, when the rule set fails on it, ends the drive (`critical`), and in practice counts as any wrong answer.
- */
-export function theoryFault(state, { critical }) {
+/** The seam with the Đúng/Sai gates of the run (game rule): a wrong answer takes 5% of the scale off the Điểm thi (5 of 100, 1 of 20), named `THEORY_TEXT`. */
+export function theoryFault(state) {
   if (state.end || state.locked) return state;
-  if (critical && !state.practice) return { ...state, end: 'critical' };
   return charge(state, { id: 'theory', text: THEORY_TEXT, cause: THEORY_CAUSE, points: theoryPoints(state.road) });
 }
 

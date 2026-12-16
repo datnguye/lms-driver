@@ -2,22 +2,21 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BONUS_METRES, EVENT_POINTS, FINISH_BONUS, GATES, MAX_LEVEL, choose, cruiseSeconds, drive, go, levelOf, multiplier, readSeconds, startRun, steer, stopRun, tick } from '../../../../../src/web/features/game/business/game.js';
 import { THEORY_TEXT } from '../../../../../src/web/features/game/business/road-test.js';
-import { seeded } from '../../../../helpers.mjs';
+import { seeded, signFixture } from '../../../../helpers.mjs';
 
 const RESULT = 1.5;
 const WRONG = 3.5;
 const STEP = 0.25;
-const NO_HISTORY = { questions: [], seen: new Map() };
-const question = (id, lanes, { answer = 1, critical = false, image = null, text = 'x'.repeat(48) } = {}) => ({ id, chapter: 1, text, options: Array.from({ length: lanes }, () => ''), answer, critical, image });
-const QUESTIONS = [question(1, 2), question(2, 3, { answer: 2 }), question(3, 4, { answer: 4, critical: true }), question(4, 3)];
-const IN_ORDER = { questions: [], seen: new Map([[2, 1], [3, 2], [4, 3]]) };
+const SIGNS = [1, 2, 3, 4].map((id) => signFixture(id));
+/** One true statement and one false one a sign, so a run over them can be judged either way. */
+const many = (count) => Array.from({ length: count }, (_, i) => signFixture(i + 1, { rights: 2, wrongs: 2 }));
 /** A road of oncoming cars only, met in the right lane: every one ends clean 60 m after it shows; the left lane is a đình chỉ. */
 const ONCOMING = {
   source: 'test', start: 100, passMark: 80, commands: [],
   situations: [{ id: 'oncoming', name: 'Xe ngược chiều', do: 'Đi bên phải', window: null }],
   faults: [{ id: 'crash', in: 'any', check: 'accident', text: 'Va chạm', points: 'stop' }],
 };
-const run = (overrides = {}) => startRun({ questions: QUESTIONS, report: IN_ORDER, criticalFails: true, untimed: false, random: seeded(1), road: ONCOMING, gearbox: 'none', ...overrides });
+const run = (overrides = {}) => startRun({ signs: SIGNS, untimed: false, random: seeded(1), road: ONCOMING, gearbox: 'none', ...overrides });
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} ≈ ${expected}`);
 const gearUp = (r) => drive(r, { type: 'gear', delta: 1 });
 
@@ -31,31 +30,25 @@ function until(r, done, limit = 2000) {
 const toRead = (r) => until(r, (s) => s.phase === 'read');
 /** Tap option `option` twice: the first moves to its gate, the second (in that gate) goes. */
 const pick = (r, option) => choose(choose(r, option), option);
-/** The gate of the right judgement of the current question: Đúng (1) when the shown option is the answer, else Sai (2). */
-const rightOf = (r) => (r.shown[r.index] === r.order[r.index].answer ? 1 : 2);
+/** The gate of the right judgement of the current sign: Đúng (1) when the statement shown is true, else Sai (2). */
+const rightOf = (r) => (r.order[r.index].statements[r.shown[r.index] - 1].right ? 1 : 2);
 const wrongOf = (r) => 3 - rightOf(r);
 /** Judge the current question right or wrong, from wherever the run is, and drive on to the next read phase unless it ended or no question is left. */
 const answerWith = (r, right) => {
   const reading = r.phase === 'read' ? r : toRead(r);
   const answered = pick(reading, right ? rightOf(reading) : wrongOf(reading));
-  const next = answered.end ? answered : tick(answered, answered.clock);
+  const next = answered.end ? answered : right ? tick(answered, answered.clock) : go(answered);
   return next.index < next.order.length ? toRead(next) : next;
 };
 
-const twoOptions = { ...question(1, 2, { text: 'x'.repeat(138) }), options: ['x'.repeat(12), 'x'.repeat(500)] };
-for (const [name, q, shown, level, seconds] of [
-  ['a short question floors at 5 s', question(1, 2, { text: '' }), 1, 1, 5],
-  ['48 characters still read 5 s', question(1, 2), 1, 1, 5],
-  ['150 characters take 10 s', question(1, 2, { text: 'x'.repeat(150) }), 1, 1, 10],
-  ['an image adds 1.5 s', question(1, 2, { text: 'x'.repeat(150), image: 'a.webp' }), 1, 1, 11.5],
-  ['a long question caps at 40 s', question(1, 2, { text: 'x'.repeat(991) }), 1, 1, 40],
-  ['only the shown option counts towards the length', twoOptions, 1, 1, 10],
-  ['a longer shown option reads longer', twoOptions, 2, 1, 40],
-  ['level 2 reads 97%', question(1, 2, { text: 'x'.repeat(150) }), 1, 2, 9.7],
-  ['level 6 reads 85%', question(1, 2, { text: 'x'.repeat(150) }), 1, 6, 8.5],
-  ['level 10 stays at 85%', question(1, 2, { text: 'x'.repeat(150) }), 1, 10, 8.5],
+for (const [name, length, level, seconds] of [
+  ['5 s to look at the sign', 0, 1, 5],
+  ['45 characters add 3 s', 45, 1, 8],
+  ['level 2 reads 97%', 75, 2, 9.7],
+  ['level 6 reads 85%', 75, 6, 8.5],
+  ['level 10 stays at 85%', 75, 10, 8.5],
 ]) {
-  test(`readSeconds: ${name}`, () => close(readSeconds(q, shown, level), seconds));
+  test(`readSeconds: ${name}`, () => close(readSeconds('x'.repeat(length), level), seconds));
 }
 
 for (const [answered, level] of [[0, 1], [4, 1], [5, 2], [49, 10], [50, 10], [500, MAX_LEVEL]]) {
@@ -71,81 +64,60 @@ for (const [streak, times] of [[0, 1], [2, 1], [3, 2], [5, 2], [6, 3], [20, 3]])
   test(`multiplier(${streak}) is ×${times}`, () => assert.equal(multiplier(streak), times));
 }
 
-test('startRun: every question once, weak questions first, then the least answered, reproducible by seed', () => {
-  const report = { questions: [{ question: QUESTIONS[3] }], seen: new Map([[4, 3], [1, 2], [3, 1]]) };
-  const order = run({ report }).order.map((q) => q.id);
-  assert.deepEqual(order, [4, 2, 3, 1]);
-  const shuffled = run({ report: NO_HISTORY, random: seeded(7) }).order.map((q) => q.id);
-  assert.deepEqual([...shuffled].sort(), [1, 2, 3, 4]);
-  assert.deepEqual(run({ report: NO_HISTORY, random: seeded(7) }).order, run({ report: NO_HISTORY, random: seeded(7) }).order);
-  assert.deepEqual(run({ random: seeded(7) }).drive.plan, run({ random: seeded(7) }).drive.plan, 'the same seed, the same drive');
+const textAt = (r, i) => r.order[i].statements[r.shown[i] - 1].text;
+
+test('startRun: every sign once in a random order, reproducible by seed', () => {
+  const shuffled = (n) => run({ random: seeded(n) });
+  assert.deepEqual(shuffled(7).order.map((sign) => sign.id).sort(), [1, 2, 3, 4]);
+  assert.deepEqual([shuffled(7).order, shuffled(7).drive.plan], [shuffled(7).order, shuffled(7).drive.plan], 'the same random, the same run');
+  assert.ok(new Set([1, 2, 3, 4, 5].map((n) => shuffled(n).order.map((sign) => sign.id).join())).size > 1);
 });
 
-test('startRun: a fixed order (Thử thách hằng ngày) is kept as given and read from its first question', () => {
-  const fixed = [QUESTIONS[2], QUESTIONS[0]];
+test('startRun: a fixed order (Thử thách hằng ngày) is kept as given and read from its first statement', () => {
+  const fixed = [SIGNS[2], SIGNS[0]];
   const r = run({ order: fixed });
   assert.deepEqual(r.order, fixed);
   assert.deepEqual(run({ order: fixed, random: seeded(9) }).order, fixed);
-  assert.equal(r.read, readSeconds(QUESTIONS[2], r.shown[0], 1));
+  assert.equal(r.read, readSeconds(textAt(r, 0), 1));
 });
 
-test(`startRun: at most ${GATES} questions, and a drive with at least as many commands and situations as questions`, () => {
-  const many = Array.from({ length: 40 }, (_, i) => question(i + 1, 2));
-  const r = run({ questions: many, report: NO_HISTORY });
+test(`startRun: at most ${GATES} signs, and a drive with at least as many commands and situations as signs`, () => {
+  const r = run({ signs: many(40) });
   assert.equal(r.order.length, GATES);
   assert.equal(r.drive.plan.length, GATES + 1, 'one spare: the last gate is owed before the drive ends');
-  const daily = run({ order: many.slice(0, 20) });
+  const daily = run({ order: many(20) });
   assert.equal(daily.order.length, 20, 'a fixed order is kept whole');
   assert.equal(daily.drive.plan.length, 21);
 });
 
 const SEEDS = Array.from({ length: 200 }, (_, seed) => seed);
-/** The options shown for `q` over many seeds. */
-const shownOver = (q) => new Set(SEEDS.map((seed) => run({ order: [q], seed }).shown[0]));
 /** The first seed whose run passes `want`. */
 const seedWhere = (want, overrides = {}) => SEEDS.find((seed) => want(run({ ...overrides, seed })));
 
-test('startRun: each gate shows the right option about half the time, else any plain wrong one', () => {
-  const four = { ...question(1, 4, { answer: 4 }), options: ['a', 'b', 'c', 'd'] };
-  const counts = SEEDS.map((seed) => run({ order: [four], seed }).shown[0]);
-  const right = counts.filter((n) => n === 4).length;
+test('startRun: each gate shows a true statement about half the time, however many of each the sign has', () => {
+  const sign = signFixture(1, { rights: 1, wrongs: 3 });
+  const counts = SEEDS.map((seed) => run({ order: [sign], seed }).shown[0]);
+  const right = counts.filter((n) => n === 1).length;
   assert.ok(right > 70 && right < 130, `${right}/200 right`);
-  assert.deepEqual([...shownOver(four)].sort(), [1, 2, 3, 4]);
+  assert.deepEqual([...new Set(counts)].sort(), [1, 2, 3, 4]);
 });
 
-test('startRun: a question whose answer is đáp án gộp is never a gate', () => {
-  const combined = { ...question(5, 3, { answer: 3 }), options: ['a', 'b', 'Cả hai ý trên.'] };
-  const ids = run({ questions: [...QUESTIONS, combined], report: NO_HISTORY }).order.map((q) => q.id);
-  assert.deepEqual([...ids].sort(), [1, 2, 3, 4]);
-});
-
-for (const [name, options, answer, shown] of [
-  ['a wrong đáp án gộp is never shown', ['a', 'Cả ba biển.', 'c'], 1, [1, 3]],
-  ['nor here: the right one and the two plain wrong ones', ['Ý 1 và ý 2.', 'b', 'c', 'd'], 2, [2, 3, 4]],
-  ['with every wrong option đáp án gộp, the right one', ['a', 'Cả hai ý trên.'], 1, [1]],
-  ['with every wrong option part of the answer, the right one', ['Biển 1.', 'Biển 2.', 'Biển 1 và biển 2.'], 3, [3]],
-]) {
-  test(`startRun: ${name}`, () => {
-    assert.deepEqual([...shownOver({ ...question(1, options.length, { answer }), options })].sort(), shown);
-  });
-}
-
-test('startRun: the shown options and the drive come from the seed alone (Đua cùng lượt), each option a real one', () => {
-  const many = Array.from({ length: GATES }, (_, i) => question(i + 1, 4, { answer: 1 + (i % 4) }));
-  const sender = run({ order: many, random: seeded(3) });
-  const friend = run({ order: many, random: seeded(99), seed: sender.seed });
+test('startRun: the statements shown and the drive come from the seed alone (Đua cùng lượt), each statement a real one', () => {
+  const order = many(GATES);
+  const sender = run({ order, random: seeded(3) });
+  const friend = run({ order, random: seeded(99), seed: sender.seed });
   assert.ok(Number.isInteger(sender.seed) && sender.seed >= 0 && sender.seed < 2 ** 32);
   assert.deepEqual([friend.shown, friend.drive.plan], [sender.shown, sender.drive.plan], 'another page random, the same run');
   const shown = sender.shown;
-  assert.ok(shown.every((n, i) => n >= 1 && n <= many[i].options.length));
-  assert.ok(new Set(shown.map((n, i) => n === many[i].answer)).size === 2, 'some right, some wrong');
+  assert.ok(shown.every((n, i) => n >= 1 && n <= order[i].statements.length));
+  assert.ok(new Set(shown.map((n, i) => order[i].statements[n - 1].right)).size === 2, 'some right, some wrong');
 });
 
 test('startRun: driving, no gate yet, the car parked at the right edge, Điểm thi at the road start', () => {
   const r = run();
   assert.deepEqual({ ...r, seed: undefined, order: undefined, shown: undefined, drive: undefined }, {
-    seed: undefined, order: undefined, shown: undefined, drive: undefined, owed: 0, index: 0, phase: 'cruise', clock: 0, read: readSeconds(r.order[0], r.shown[0], 1), lane: null, picked: null, lanes: 2, level: 1,
-    score: 0, streak: 0, bestStreak: 0, answered: 0, right: 0, missed: [], last: null, cleared: null, end: null, untimed: false, criticalFails: true, target: null, bonusAt: null,
+    seed: undefined, order: undefined, shown: undefined, drive: undefined, owed: 0, index: 0, phase: 'cruise', clock: 0, read: readSeconds(textAt(r, 0), 1), lane: null, picked: null, lanes: 2, level: 1,
+    score: 0, streak: 0, bestStreak: 0, answered: 0, right: 0, missed: [], last: null, cleared: null, end: null, untimed: false, target: null, bonusAt: null,
   });
   assert.deepEqual([r.drive.score, r.drive.parked, r.drive.practice, r.drive.gearbox], [100, true, false, 'none']);
   assert.equal(run({ untimed: true }).read, Infinity);
@@ -166,7 +138,7 @@ test('a gate opens a lead after a command or situation ends, never while one is 
 });
 
 test('a gate owed while a situation is on waits until it ends', () => {
-  const r = until(run(), (s) => s.drive.closed.length === 1);
+  const r = until(run({ seed: 2 }), (s) => s.drive.closed.length === 1);
   const busy = { ...r, clock: 0, drive: { ...r.drive, plan: [...r.drive.plan.slice(0, r.drive.next), { id: 'oncoming', at: r.drive.distance }, ...r.drive.plan.slice(r.drive.next)], next: r.drive.next } };
   const waiting = tick(busy, STEP);
   assert.deepEqual([waiting.phase, waiting.owed, waiting.drive.active.length], ['cruise', 1, 1]);
@@ -199,27 +171,27 @@ test('tick moves cruise → read → result → cruise on time, and the clock co
   assert.deepEqual([result.phase, result.answered], ['result', 1]);
   assert.equal(tick(result, RESULT).phase, 'result');
   const next = tick(result, result.clock);
-  assert.deepEqual([next.phase, next.index, next.clock, next.read], ['cruise', 1, 0, readSeconds(next.order[1], next.shown[1], 1)]);
+  assert.deepEqual([next.phase, next.index, next.clock, next.read], ['cruise', 1, 0, readSeconds(textAt(next, 1), 1)]);
 });
 
 test('when the reading time runs out the gate lane is the judgement, with no early bonus', () => {
-  const reading = toRead(run({ seed: seedWhere((r) => r.shown[0] === r.order[0].answer) }));
+  const reading = toRead(run({ seed: seedWhere((r) => r.shown[0] === 1) }));
   const timedOut = tick(steer(reading, -1), reading.read + 5);
-  assert.deepEqual(timedOut.last, { id: reading.order[0].id, shown: reading.order[0].answer, said: 1, truth: 1, right: true, points: 100, critical: false, finish: 0 });
+  assert.deepEqual(timedOut.last, { id: reading.order[0].id, shown: 1, said: 1, truth: 1, right: true, points: 100, finish: 0 });
   const unanswered = tick(reading, reading.read + 5);
-  assert.deepEqual(unanswered.last, { id: reading.order[0].id, shown: reading.order[0].answer, said: null, truth: 1, right: false, points: 0, critical: false, finish: 0 });
-  assert.deepEqual([unanswered.missed, unanswered.drive.score], [[{ id: reading.order[0].id, shown: reading.order[0].answer, said: null }], 95]);
+  assert.deepEqual(unanswered.last, { id: reading.order[0].id, shown: 1, said: null, truth: 1, right: false, points: 0, finish: 0 });
+  assert.deepEqual([unanswered.missed, unanswered.drive.score], [[{ id: reading.order[0].id, shown: 1, said: null }], 95]);
 });
 
 for (const [name, shown, said, right] of [
-  ['Đúng on the right option is right', 3, 1, true], ['Sai on the right option is wrong', 3, 2, false],
-  ['Đúng on a wrong option is wrong', 2, 1, false], ['Sai on a wrong option is right', 2, 2, true],
+  ['Đúng on a true statement is right', 1, 1, true], ['Sai on a true statement is wrong', 1, 2, false],
+  ['Đúng on a false statement is wrong', 2, 1, false], ['Sai on a false statement is right', 2, 2, true],
 ]) {
   test(`judging: ${name}`, () => {
-    const order = [question(7, 3, { answer: 3 })];
+    const order = [signFixture(7)];
     const reading = toRead(run({ order, seed: seedWhere((r) => r.shown[0] === shown, { order }) }));
     const done = pick(reading, said);
-    assert.deepEqual(done.last, { id: 7, shown, said, truth: shown === 3 ? 1 : 2, right, points: right ? 150 : 0, critical: false, finish: 0 });
+    assert.deepEqual(done.last, { id: 7, shown, said, truth: shown, right, points: right ? 150 : 0, finish: 0 });
     assert.deepEqual(done.missed, right ? [] : [{ id: 7, shown, said }]);
   });
 }
@@ -251,16 +223,24 @@ test('choose: the first pick only moves to its gate, even the gate already in; t
   assert.equal(go(steer(reading, 1)).last.said, 2);
 });
 
-test('the verdict stays 1.5 s after a right answer and 3.5 s after a wrong one', () => {
+test('the verdict stays 1.5 s after a right answer; after a wrong one long enough to read why, or until Đi tiếp when untimed', () => {
+  const wrongAfter = (why, untimed = false) => { const reading = toRead(run({ order: [signFixture(1, { why }), signFixture(2)], untimed })); return pick(reading, wrongOf(reading)); };
   const reading = toRead(run());
   assert.equal(pick(reading, rightOf(reading)).clock, RESULT);
-  assert.equal(pick(reading, wrongOf(reading)).clock, WRONG);
+  assert.equal(wrongAfter('ngắn').clock, WRONG);
+  close(wrongAfter('x'.repeat(90)).clock, 8);
+  const waiting = wrongAfter('ngắn', true);
+  assert.deepEqual([waiting.clock, tick(waiting, 1000).phase], [Infinity, 'result']);
+  for (const wrong of [waiting, wrongAfter('ngắn')]) {
+    const on = go(wrong);
+    assert.deepEqual([on.phase, on.index, on.clock], ['cruise', 1, 0]);
+  }
 });
 
 const driving = (r) => r;
 for (const [name, phase, act] of [
   ['choose outside the options', toRead, (r) => choose(r, 9)], ['choose a third gate', toRead, (r) => choose(r, 3)], ['choose 0', toRead, (r) => choose(r, 0)], ['choose a fraction', toRead, (r) => choose(r, 1.5)],
-  ['choose while driving', driving, (r) => choose(r, 1)], ['go while driving', driving, go], ['go while showing a result', (r) => go(toRead(r)), go], ['go once over', stopRun, go], ['drive once over', stopRun, gearUp],
+  ['choose while driving', driving, (r) => choose(r, 1)], ['go while driving', driving, go], ['go while showing a result', (r) => { const reading = toRead(r); return pick(reading, rightOf(reading)); }, go], ['go once over', stopRun, go], ['drive once over', stopRun, gearUp],
 ]) {
   test(`${name} changes nothing`, () => {
     const r = phase(run());
@@ -269,8 +249,7 @@ for (const [name, phase, act] of [
 }
 
 test('answered rises once per question and last is that question; streaks multiply; a miss takes the theory fault off the Điểm thi and costs the streak', () => {
-  const many = Array.from({ length: 12 }, (_, i) => question(i + 1, 3, { answer: 2 }));
-  let r = run({ questions: many, untimed: true });
+  let r = run({ signs: many(12), untimed: true });
   const points = [];
   for (let i = 0; i < 7; i += 1) {
     const id = r.order[r.index].id;
@@ -290,8 +269,7 @@ test('answered rises once per question and last is that question; streaks multip
 });
 
 test('five misses take the Điểm thi under 80: the run ends as failed, the misses kept in the order met', () => {
-  const many = Array.from({ length: 8 }, (_, i) => question(i + 1, 2));
-  let r = run({ questions: many, report: NO_HISTORY, criticalFails: false, untimed: true });
+  let r = run({ signs: many(8), untimed: true });
   const met = [];
   for (let i = 0; i < 5; i += 1) {
     const reading = r.phase === 'read' ? r : toRead(r);
@@ -302,14 +280,6 @@ test('five misses take the Điểm thi under 80: the run ends as failed, the mis
   assert.deepEqual(r.missed, met);
 });
 
-for (const [criticalFails, practice, end] of [[true, false, 'critical'], [false, false, null], [true, true, null]]) {
-  test(`a missed critical question under criticalFails ${criticalFails}${practice ? ' in practice' : ''} ${end ? 'ends the run at once' : 'is a theory fault'}`, () => {
-    const reading = toRead(run({ questions: [question(1, 4, { answer: 4, critical: true }), question(2, 2)], criticalFails, practice }));
-    const r = pick(reading, wrongOf(reading));
-    assert.deepEqual([r.end, r.drive.score, r.last.critical], [end, end ? 100 : 95, criticalFails]);
-  });
-}
-
 test('the drive ends the run: a crash with the oncoming car is a đình chỉ', () => {
   let r = until(run(), (s) => s.drive.active.length > 0);
   r = drive(drive(r, { type: 'lane', delta: -1 }), { type: 'lane', delta: -1 });
@@ -319,8 +289,7 @@ test('the drive ends the run: a crash with the oncoming car is a đình chỉ', 
 });
 
 test('in practice nothing ends the run early: every question is asked, and the run ends when the drive is done, saying how it went', () => {
-  const qs = [question(1, 4, { answer: 4, critical: true }), question(2, 2), question(3, 2), question(4, 2), question(5, 2)];
-  let r = run({ order: qs, practice: true, untimed: true });
+  let r = run({ order: many(5), practice: true, untimed: true });
   for (let i = 0; i < 5; i += 1) r = answerWith(r, false);
   assert.deepEqual([r.end, r.answered, r.drive.score, r.missed.length], [null, 5, 75, 5]);
   r = until(r, (s) => s.end, 20000);
@@ -328,17 +297,17 @@ test('in practice nothing ends the run early: every question is asked, and the r
 });
 
 test('a clean drive with every question right ends as passed when its plan is done, with no gate left over', () => {
-  let r = run({ order: QUESTIONS.slice(0, 2), untimed: true });
+  let r = run({ order: SIGNS.slice(0, 2), untimed: true });
   r = answerWith(answerWith(r, true), true);
   r = until(r, (s) => s.end, 20000);
   assert.deepEqual([r.end, r.answered, r.owed, r.phase], ['passed', 2, 0, 'over']);
 });
 
 test('reaching the target adds a one-off finish bonus to the score, not to the answer points', () => {
-  const many = Array.from({ length: 6 }, (_, i) => question(i + 1, 3, { answer: 2 }));
+  const order = many(6);
   const always = () => 0.99;
   const gates = (r) => r.score - r.drive.closed.filter((e) => e.clean).length * EVENT_POINTS;
-  let r = run({ order: many, random: always, untimed: true, target: 2 });
+  let r = run({ order, random: always, untimed: true, target: 2 });
   r = answerWith(r, true);
   assert.deepEqual([r.last.finish, gates(r)], [0, 100]);
   r = answerWith(r, true);
@@ -349,10 +318,10 @@ test('reaching the target adds a one-off finish bonus to the score, not to the a
   assert.equal(r.drive.score, 100, 'a wrong answer on Đường thưởng takes nothing');
   r = answerWith(r, true);
   assert.equal(r.last.finish, 0, 'once a run');
-  const empty = run({ questions: [], report: NO_HISTORY });
+  const empty = run({ signs: [] });
   const bonus = until({ ...empty, bonusAt: 0, drive: { ...empty.drive, plan: [{ id: 'oncoming', at: 1e5 }] } }, (s) => s.end, 20000);
   assert.deepEqual([bonus.end, bonus.phase, Math.floor(bonus.drive.distance / 10)], ['passed', 'over', BONUS_METRES / 10], 'Đường thưởng ends the run after its metres');
-  assert.equal(answerWith(run({ order: many, random: always, untimed: true }), true).last.finish, 0, 'no target, no bonus');
+  assert.equal(answerWith(run({ order, random: always, untimed: true }), true).last.finish, 0, 'no target, no bonus');
 });
 
 test('stopRun ends the run as quit; nothing moves after the end', () => {
@@ -374,7 +343,7 @@ test('the run never changes the run it was given', () => {
 });
 
 test('a run with no question only drives, and a tick without a real time does nothing', () => {
-  const empty = run({ questions: [], report: NO_HISTORY });
+  const empty = run({ signs: [] });
   const done = until(empty, (s) => s.end, 20000);
   assert.deepEqual([done.end, done.answered, done.read], ['passed', 0, 0]);
   const r = run();

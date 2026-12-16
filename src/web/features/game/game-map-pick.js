@@ -24,7 +24,7 @@ function card(moduleId, map, record, current) {
   const entry = record[map.id];
   const body = `<canvas class="game-map-art" data-map="${map.id}" width="${PREVIEW_W}" height="${PREVIEW_H}" aria-hidden="true"></canvas>
       <span class="game-map-name">${esc(map.name)}</span>
-      <span class="game-map-topic">${esc(map.topic)} · ${map.count} câu</span>
+      <span class="game-map-topic">${esc(map.topic)} · ${map.count} biển</span>
       <span class="game-map-state">${stateLine(map, entry, open, record)}</span>`;
   const cls = `game-map${entry?.cleared ? ' is-cleared' : ''}`;
   return open
@@ -36,7 +36,7 @@ function card(moduleId, map, record, current) {
 export function mapPickHtml(module, record, current = null) {
   return `<section class="game-maps" aria-labelledby="game-maps-title">
     <h2 id="game-maps-title">Chọn bản đồ</h2>
-    <p class="muted">Mỗi bản đồ là một chương; Phố cổ gồm câu của mọi chương.</p>
+    <p class="muted">Mỗi bản đồ là một nhóm biển báo; Phố cổ gồm mọi nhóm, Cao tốc đêm là các biển dễ nhầm.</p>
     <ul class="game-map-list">${mapsOf(module).map((map) => card(module.id, map, record, current)).join('')}</ul>
   </section>`;
 }
@@ -48,6 +48,10 @@ export function mapMissingHtml(module, record) {
     <p>Bản đồ này không có ở ${esc(module.short.replace(/^Hạng/, 'hạng'))} hoặc chưa mở. Chọn một bản đồ dưới đây.</p>
     ${mapPickHtml(module, record)}`;
 }
+
+/** The games without Bộ câu biển báo (`signs.json` could not be read): say so, the rest of the module still works. */
+export const signsMissingHtml = (module) => `<p class="back-row"><a href="#/m/${esc(module.id)}/play">${ICON.back}Về trò chơi</a></p>
+    <div class="empty">✕ Chưa tải được bộ câu biển báo nên trò chơi chưa chạy được. Kiểm tra mạng rồi tải lại trang; phần ôn và thi vẫn dùng bình thường.</div>`;
 
 /** Animate every preview canvas inside `root` (one frame only under reduced motion); stops by itself once `root` leaves the page. */
 export function startMapPreviews(root, { dark, reduced }) {

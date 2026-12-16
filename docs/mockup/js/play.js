@@ -15,10 +15,10 @@ function playHubView(m) {
   const fresh = GARA.newlyUnlocked(stats, g.unlocks.seen, type).length;
   const bike = type === 'motorbike';
   return `<h1>Trò chơi</h1>
-    <p class="muted">Ôn lý thuyết mà không thấy như đang ôn. Mỗi lần chọn Đúng ở Chạy Bằng Lái và Thử thách hằng ngày được lưu như một lần luyện ở Câu hay sai, nên chơi cũng là học.</p>
+    <p class="muted">Ôn biển báo mà không thấy như đang ôn. Câu Đúng/Sai do trang tự soạn từ biển báo trong bộ 600 câu, đối chiếu quy chuẩn biển báo; không phải câu của đề thi.</p>
     <div class="play-grid">
-      ${playCard({ id: 'game', href: `#/m/${m.id}/game`, icon: ICON[type], title: 'Chạy Bằng Lái', text: bike ? 'Lái qua đèn, người đi bộ, xe ngược chiều; giữa đường là câu Đúng/Sai.' : 'Lái bài thi đường trường: làm theo lệnh của sát hạch viên, xử lý tình huống, trả lời câu Đúng/Sai.', state: g.best ? `Kỷ lục <b>${num(g.best)}</b> điểm` : 'Chưa chạy lượt nào', art: SPRITES.spriteHtml('side', lookOf(m), 'play-art') })}
-      ${playCard({ id: 'daily', href: `#/m/${m.id}/daily`, icon: ICON.calendar, title: 'Thử thách hằng ngày', text: '20 câu, ai cũng như ai, mỗi ngày tính điểm một lần.', state: daily })}
+      ${playCard({ id: 'game', href: `#/m/${m.id}/game`, icon: ICON[type], title: 'Chạy Bằng Lái', text: bike ? 'Lái qua đèn, người đi bộ, xe ngược chiều; giữa đường là câu biển báo Đúng/Sai.' : 'Lái bài thi đường trường: làm theo lệnh của sát hạch viên, xử lý tình huống, trả lời câu biển báo Đúng/Sai.', state: g.best ? `Kỷ lục <b>${num(g.best)}</b> điểm` : 'Chưa chạy lượt nào', art: SPRITES.spriteHtml('side', lookOf(m), 'play-art') })}
+      ${playCard({ id: 'daily', href: `#/m/${m.id}/daily`, icon: ICON.calendar, title: 'Thử thách hằng ngày', text: '20 câu biển báo, ai cũng như ai, mỗi ngày tính điểm một lần.', state: daily })}
       ${playCard({ id: 'garage', href: `#/m/${m.id}/garage`, icon: ICON.spark, title: 'Gara', text: bike ? 'Xe, mũ và vệt đường cho dê, mở dần khi bạn chơi.' : 'Mẫu xe và vệt đường cho dê, mở dần khi bạn chơi.', goLabel: 'Vào gara', state: `Đã mở <b>${GARA.unlocked(stats, type).length}/${GARA.catalogue(type).length}</b> món${fresh ? ` · <span class="tag new">${fresh} món mới</span>` : ''}` })}
     </div>`;
 }

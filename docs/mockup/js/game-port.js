@@ -1,6 +1,6 @@
 /** Ported from src/web/features/game/business/road-test.js (keep in step; generated, do not edit by hand): GAME_ROAD, THEORY_TEXT, THEORY_CAUSE, causeOf. */
 const ROAD = (() => {
-const THEORY_TEXT = 'Trả lời sai câu lý thuyết (luật trò chơi)';
+const THEORY_TEXT = 'Trả lời sai câu biển báo (luật trò chơi)';
 const CAUSES = {
   'start.signal': 'Xuất phát không xi nhan trái', 'start.handbrake': 'Xuất phát chưa nhả phanh tay', 'overtake.signal': 'Vượt xe không xi nhan trái', 'turnLeft.signal': 'Rẽ trái không xi nhan',
   'turnRight.signal': 'Rẽ phải không xi nhan', 'gearUp.change': 'Không tăng số kịp', 'gearDown.change': 'Không giảm số kịp', 'pedestrian.yield': 'Không dừng cho người đi bộ',

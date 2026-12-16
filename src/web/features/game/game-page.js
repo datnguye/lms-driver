@@ -1,7 +1,7 @@
 import { raceQuery } from '../friends/business/challenge.js';
 import { vehicleOf } from '../../core/business/classes.js';
-import { BONUS_METRES, EVENT_POINTS, SAID_TRUE, choose, drive as act, go, levelOf, multiplier, startRun, steer, stopRun, tick } from './business/game.js';
-import { JOURNEY, isOpen, mapQuestions, mapsOf, recordMapRun } from './business/game-maps.js';
+import { BONUS_METRES, EVENT_POINTS, choose, drive as act, go, levelOf, multiplier, startRun, steer, stopRun, tick } from './business/game.js';
+import { JOURNEY, isOpen, mapSigns, mapsOf, recordMapRun } from './business/game-maps.js';
 import { gameStats, itemOf, nextLocked, ruleText, selection, unlocked } from '../garage/business/game-unlocks.js';
 import { mulberry32 } from '../../core/business/random.js';
 import { GAME_ROAD, THEORY_TEXT, roadOf, theoryPoints } from './business/road-test.js';
@@ -14,8 +14,8 @@ import { createGameMusic } from './game-music.js';
 import { PX_PER_M, drawCarLights, drawDrive, drawPassing, drawStreaks } from './game-road-art.js';
 import { SIZE, bodyOf, drawGrid, riderGrid } from './game-sprites.js';
 import { newTraffic, stepTraffic } from './game-traffic.js';
-import { ICON, askFriendButton, challengeButton, esc, fmtNumber } from '../../core/presentation/format.js';
-import { askGoogleLink, explainHtml, optionsHtml, questionHtml } from '../../core/presentation/views.js';
+import { ICON, challengeButton, esc, fmtNumber } from '../../core/presentation/format.js';
+import { signOf } from '../../core/business/signs.js';
 
 /** Chạy Bằng Lái `#/m/<id>/game` and `#/m/<id>/game/<map>`: the start screen, the run (the drive on the canvas, the command bubble, the dashboard and controls, the question board, keys, swipes, pause, sound) and the end screen with Vì sao trừ điểm? and Vì sao sai?; Thử thách hằng ngày runs it with its own setup. */
 
@@ -26,6 +26,7 @@ const SHAKE_MS = 350;
 const SHAKE_PX = 3;
 const ALARM_MS = 450;
 const URGENT_M = 10;
+const DOUBLE_MS = 400;
 const BUZZ = { fault: [40, 40, 40, 40, 40], wrong: 90, right: 20, clean: 25 };
 const PREVIEW_KMH = 30;
 const PREVIEW_CAR = 0.42;
@@ -39,11 +40,10 @@ const REASONS = {
   passed: (run) => `Điểm thi ${run.drive.score}/${run.drive.road.start}: đạt (từ ${run.drive.road.passMark}).`,
   failed: (run) => `Điểm thi ${run.drive.score}/${run.drive.road.start}: trượt, dưới ${run.drive.road.passMark}.`,
   stopped: (run) => `${stopFault(run).cause}: ${stopFault(run).text}.`,
-  critical: (run) => `Sai câu điểm liệt (câu ${run.last.id}): ở bài thi thật là trượt.`,
   quit: () => 'Bạn đã dừng chạy.',
 };
 const reasonOf = (run) => REASONS[run.end](run);
-const HEADINGS = { passed: 'Đạt', failed: 'Trượt', stopped: 'Đình chỉ', critical: 'Hết lượt', quit: 'Đã dừng' };
+const HEADINGS = { passed: 'Đạt', failed: 'Trượt', stopped: 'Đình chỉ', quit: 'Đã dừng' };
 const cleared = (run) => (state.setup.target ? run.right >= state.setup.target : run.end !== 'quit' && run.answered === run.order.length);
 const headingOf = (run) => (cleared(run) ? state.setup.doneHeading : HEADINGS[run.end]);
 const SPARKS = { 1: 10, 2: 20, 3: 30 };
@@ -87,7 +87,7 @@ function recordMap(ctx, m, map, run) {
 }
 
 /**
- * What a run on `map` (from `findMap`) plays: `key` (a new key starts over), `title`, `topic`, `questions`, `order` (fixed, or null to draw by need),
+ * What a run on `map` (from `findMap`) plays: `key` (a new key starts over), `title`, `topic`, `signs`, `order` (fixed, or null to draw at random),
  * `random` (road items; Math.random when absent), `map` (the scenery), `place` (named in the end reason), `target` (right answers that clear the map, or none), `best` and `goal` for the start screen, `picker` (Chọn bản đồ), `start` (another start screen),
  * `record(ctx, m, run) → { best (null: no Kỷ lục line), isNew, previous (the Kỷ lục before the run), notes, share, next (Bản đồ tiếp `{ href, name }` or null), challenge (Thách bạn `{ kind, query }` or null) }`,
  * `seed` and `rule` (Đua cùng lượt: the challenger's seed and rule set; absent, a new seed and the rule set being practised), `back` `{ href, label, here }` (here: a button back to the start screen), `again`,
@@ -98,7 +98,7 @@ export function runnerSetup(ctx, m, map) {
   const game = ctx.progress.game(m);
   const journey = map.id === JOURNEY;
   return {
-    key: `${m.id}:${map.id}`, title: journey ? 'Chạy Bằng Lái' : map.name, topic: journey ? '' : `${map.topic} · ${map.count} câu`, questions: mapQuestions(m, map), order: null,
+    key: `${m.id}:${map.id}`, title: journey ? 'Chạy Bằng Lái' : map.name, topic: journey ? '' : `${map.topic} · ${map.count} biển`, signs: mapSigns(m, map), order: null,
     map: map.id, place: journey ? '' : map.name, target: map.target, best: journey ? game.best : game.maps[map.id]?.best ?? 0,
     goal: game.maps[map.id]?.cleared ? '✓ Đã về đích' : `Về đích khi đúng ${map.target} câu trong một lượt`, picker: mapPickHtml(m, game.maps, map.id), start: null,
     record: (c, module, run) => recordMap(c, module, map, run), back: { href: `#/m/${m.id}/play`, label: 'Về trò chơi', here: false }, again: 'Chạy lại',
@@ -147,7 +147,7 @@ function newRun(ctx, m) {
   const untimed = setup.readSwitch && ctx.progress.game(m).untimed;
   const rule = ruleOf(ctx, m);
   return startRun({
-    questions: setup.questions, order: setup.order ?? undefined, report: ctx.progress.weak(m), criticalFails: Boolean(rule.criticalFails), untimed, random: setup.random ?? Math.random, seed: setup.seed,
+    signs: setup.signs, order: setup.order ?? undefined, untimed, random: setup.random ?? Math.random, seed: setup.seed,
     road: roadOf(rule), gearbox: vehicleFor(ctx, m).gearbox, practice: setup.practice, target: setup.target ?? null,
   });
 }
@@ -187,17 +187,16 @@ function vehicleHtml(ctx, m) {
     ${vehicle.gears ? gearboxRadio(vehicle.gearbox) : ''}`;
 }
 
-/** Luật chơi, folded: the Điểm thi, how a run ends, the theory gates, the keys. */
+/** Luật chơi, folded: the Điểm thi, how a run ends, the sign gates, the keys. */
 function rulesHtml(ctx, m) {
   const rule = ruleOf(ctx, m);
   const road = roadOf(rule);
   const practice = state.setup.practice;
-  const critical = rule.criticalFails && !practice ? ' Sai câu điểm liệt là hết lượt ngay.' : '';
   const table = road === GAME_ROAD ? 'mỗi lỗi trừ điểm theo luật trò chơi' : 'mỗi lỗi trừ đúng số điểm của bảng lỗi';
   const end = practice ? `lượt vẫn chạy tới hết đường, dưới ${road.passMark} là trượt` : `dưới ${road.passMark} hay bị đình chỉ là hết lượt, như thi thật`;
   const locked = practice ? '' : ' Về đích thì Điểm thi chốt, đường thưởng không trừ gì.';
   return `<details class="game-rules"><summary>Luật chơi</summary>
-    <p><b>Điểm thi</b> bắt đầu ${road.start}, đạt từ ${road.passMark}; ${table}; ${end}. Giữa các bài là câu Đúng/Sai, xe đứng chờ: sai trừ ${theoryPoints(road)} Điểm thi (luật trò chơi).${critical}${locked}</p>
+    <p><b>Điểm thi</b> bắt đầu ${road.start}, đạt từ ${road.passMark}; ${table}; ${end}. Giữa các bài là câu biển báo Đúng/Sai (trang tự soạn, không phải câu thi), xe đứng chờ: sai trừ ${theoryPoints(road)} Điểm thi (luật trò chơi).${locked}</p>
     ${keysHelp(vehicleFor(ctx, m).gearbox)}</details>`;
 }
 
@@ -273,37 +272,39 @@ function markOptions(run) {
   $('game-go')?.setAttribute('aria-disabled', String(run.lane === null));
 }
 
+/** Ask for the pictures of every sign of the run at once, so a slow network never eats the reading time at a gate; kept on the state until the run is dropped. */
+const loadPictures = (ctx, run) => run.order.map((sign) => Object.assign(new Image(), { crossOrigin: 'anonymous', src: ctx.signUrl(ctx.catalog.base, sign.image) }));
+
+/** A sign's picture; its alt says what is drawn, never what the sign means (that is the question). */
+const signImg = (ctx, sign) => `<img class="game-sign" crossorigin="anonymous" src="${ctx.signUrl(ctx.catalog.base, sign.image)}" alt="${esc(sign.look)}">`;
+
 function boardHtml(ctx, m, run, verdict) {
-  const q = run.order[run.index];
-  const shown = run.shown[run.index];
-  const url = q.image && ctx.imageUrl(ctx.catalog.base, m.bank ?? m.id, q.image);
-  const critical = run.criticalFails && q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : '';
-  const gates = GATES.map(([sign, word], i) => {
+  const sign = run.order[run.index];
+  const statement = sign.statements[run.shown[run.index] - 1];
+  const gates = GATES.map(([glyph, word], i) => {
     const n = i + 1;
     const mark = verdict && (n === verdict.truth ? ' right' : n === verdict.said ? ' wrong' : '');
     const note = verdict && (n === verdict.truth ? '<span class="game-gate-note">cổng đúng</span>' : n === verdict.said ? '<span class="game-gate-note">bạn chọn</span>' : '');
-    return `<button class="game-option${optionMarks(run, i)}${mark || ''}" data-option="${n}" ${verdict ? 'aria-disabled="true"' : ''}><span class="key" aria-hidden="true">${sign}</span><span class="game-option-text">${word}</span>${verdict ? note : PICK_HINT}<span class="game-here">${ICON[vehicleFor(ctx, m).type]}<span class="sr-only">(cổng đang chọn)</span></span></button>`;
+    return `<button class="game-option${optionMarks(run, i)}${mark || ''}" data-option="${n}" ${verdict ? 'aria-disabled="true"' : ''}><span class="key" aria-hidden="true">${glyph}</span><span class="game-option-text">${word}</span>${verdict ? note : PICK_HINT}<span class="game-here">${ICON[vehicleFor(ctx, m).type]}<span class="sr-only">(cổng đang chọn)</span></span></button>`;
   }).join('');
-  const head = verdict ? `<p class="game-verdict ${verdict.right ? 'ok' : 'bad'}">${esc(verdict.text)}</p>` : `<button id="game-go" aria-disabled="${run.lane === null}">${ICON.up}<span class="lbl">Đi ngay</span></button>`;
-  const fix = verdict?.fix ? `<p class="game-shown game-fix"><span class="game-shown-lbl">✓ Đáp án đúng</span> <span class="game-fix-text">${esc(q.options[q.answer - 1])}</span></p>` : '';
-  return `<div class="game-board-head"><h2 id="game-qn" tabindex="-1">Câu ${run.index + 1}</h2>${critical}<span class="grow"></span>${head}</div>
-    <div class="game-board-text">
-      <p class="game-q-text">${esc(q.text)}</p>
-      ${url ? `<img class="game-q-img" crossorigin="anonymous" src="${url}" alt="Hình minh họa cho câu ${q.id}">` : ''}
-    </div>
-    <div class="game-answer"><p class="game-shown"><span class="game-shown-lbl">Đáp án</span> <span class="game-shown-text">${esc(q.options[shown - 1])}</span></p>${fix}</div>
-    <div class="game-options" role="group" aria-label="Đáp án này đúng hay sai?">${gates}</div>
+  const head = verdict ? `<p class="game-verdict ${verdict.right ? 'ok' : 'bad'}">${esc(verdict.text)}</p>${verdict.right || run.end ? '' : `<button id="game-on">${ICON.up}Đi tiếp</button>`}` : `<button id="game-go" aria-disabled="${run.lane === null}">${ICON.up}<span class="lbl">Đi ngay</span></button>`;
+  const fix = verdict && !verdict.right ? `<p class="game-shown game-fix"><span class="game-shown-lbl">Vì sao</span> <span class="game-fix-text">${esc(sign.why)}</span></p>` : '';
+  return `<div class="game-board-head"><h2 id="game-qn" tabindex="-1">Câu ${run.index + 1}</h2><span class="grow"></span>${head}</div>
+    <div class="game-board-text">${signImg(ctx, sign)}</div>
+    <div class="game-answer"><p class="game-shown"><span class="game-shown-text">${esc(statement.text)}</span></p>${fix}</div>
+    <div class="game-options" role="group" aria-label="Câu này đúng hay sai?">${gates}</div>
     ${run.untimed || verdict ? '' : '<div class="game-read" aria-hidden="true"><i id="game-read"></i></div>'}`;
 }
 
+/** Vì sao sai?: each sign judged wrong, with its name, the statement, what it really means and the source. */
 function missedHtml(ctx, m, run) {
   const items = run.missed.map(({ id, shown, said }) => {
-    const q = m.questions.find((question) => question.id === id);
-    const chosen = said === SAID_TRUE ? shown : null;
-    const critical = run.criticalFails && q.critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : '';
-    const ask = askGoogleLink(ctx, m, { question: q, chosen, doubted: said === 2 ? shown : null }).replace(' id="ask-google"', '');
-    const judged = `<p class="game-judged">Bảng hiện đáp án ${shown}, ${said ? `bạn chọn <b>${GATES[said - 1].join(' ')}</b>` : 'bạn chưa chọn'}.</p>`;
-    return `<li class="panel game-miss"><div class="row q-tags"><span class="tag">Câu ${q.id}</span>${critical}${askFriendButton(q.id)}</div>${questionHtml(ctx, m, q, '')}${judged}${optionsHtml(q, chosen, 'review')}${explainHtml(q)}<div class="row">${ask}</div></li>`;
+    const sign = signOf(m, id);
+    const { text, right } = sign.statements[shown - 1];
+    const chose = said ? `bạn chọn <b>${GATES[said - 1].join(' ')}</b>` : 'bạn chưa chọn';
+    return `<li class="panel game-miss">${signImg(ctx, sign)}<div class="game-miss-text"><h3>${esc(sign.name)}</h3>
+      <p>“${esc(text)}”</p><p class="game-judged">Câu này <b>${right ? '✓ Đúng' : '✕ Sai'}</b>, ${chose}.</p>
+      <p>${esc(sign.why)}</p><p class="muted small">Căn cứ: ${esc(sign.source)}</p></div></li>`;
   }).join('');
   return `<section id="game-missed" aria-labelledby="h-missed"><h2 id="h-missed">Vì sao sai?</h2><ol class="game-missed">${items}</ol></section>`;
 }
@@ -326,12 +327,11 @@ const confettiHtml = () => `<div class="game-confetti" aria-hidden="true">${Arra
 
 function overHtml(ctx, m) {
   const { run, result, setup } = state;
-  const weak = run.missed.some((miss) => miss.said === SAID_TRUE) ? `<a class="btn" href="#/m/${m.id}/weak">${ICON.target}Luyện câu hay sai</a>` : '';
   const before = result.previous ? `<span>trước: ${fmtNumber(result.previous)}</span>` : '';
-  const newBest = cleared(run) || !['failed', 'stopped', 'critical'].includes(run.end) ? '✓ Kỷ lục mới' : '✓ Điểm cao nhất';
+  const newBest = cleared(run) || !['failed', 'stopped'].includes(run.end) ? '✓ Kỷ lục mới' : '✓ Điểm cao nhất';
   const record = !result.best ? '' : `<div class="fact"><b class="${result.isNew ? 'game-record' : ''}">${result.isNew ? newBest : fmtNumber(result.best)}</b>${result.isNew ? before : '<span>Kỷ lục</span>'}</div>`;
   const examClass = ['passed', 'quit', 'failed'].includes(run.end) ? (run.drive.score >= run.drive.road.passMark ? 'ok' : 'bad') : '';
-  const tone = cleared(run) || run.end === 'passed' ? 'ok' : ['failed', 'stopped', 'critical'].includes(run.end) ? 'bad' : '';
+  const tone = cleared(run) || run.end === 'passed' ? 'ok' : ['failed', 'stopped'].includes(run.end) ? 'bad' : '';
   const gara = result.gara && !result.opened.length ? `<div class="game-next"><p>${ICON.lock}<span>Món tiếp ở Gara: <b>${esc(result.gara.name)}</b> · ${esc(ruleText(result.gara))}</span></p>${progressHtml(result.gara, result.stats)}</div>` : '';
   const opened = result.opened.length ? `<div class="game-unlocked"><ul class="game-notes">${result.opened.map((name) => `<li>${ICON.spark}<span>Mở khóa: <b>${esc(name)}</b></span></li>`).join('')}</ul><a href="#/m/${m.id}/garage">Gara${ICON.chev}</a></div>` : '';
   const back = setup.back.here ? `<button id="game-home">${ICON.back}${esc(setup.back.label)}</button>` : '';
@@ -352,7 +352,7 @@ function overHtml(ctx, m) {
     </div>
     ${result.notes.length ? `<ul class="game-notes">${result.notes.map((note) => `<li>${esc(note)}</li>`).join('')}</ul>` : ''}
     ${opened}${gara}
-    <div class="row">${next}${result.share ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}<button class="${primary}" id="game-again">${ICON.refresh}${esc(setup.again)}</button>${result.challenge ? challengeButton(result.challenge.kind, result.challenge.query) : ''}${weak}${back}</div>
+    <div class="row">${next}${result.share ? `<button class="primary" id="daily-share">${ICON.share}Chia sẻ ảnh</button>` : ''}<button class="${primary}" id="game-again">${ICON.refresh}${esc(setup.again)}</button>${result.challenge ? challengeButton(result.challenge.kind, result.challenge.query) : ''}${back}</div>
     ${run.drive.faults.length ? faultsHtml(run.drive) : ''}
     ${run.missed.length ? missedHtml(ctx, m, run) : ''}
   </section>`;
@@ -473,18 +473,20 @@ function flash(text, kind, now, ms = FLASH_MS) {
   state.flashUntil = now + ms;
 }
 
-/** Bring the right option into view inside its scrolling box: just enough to show its end, never past its start. */
+/** Bring the Vì sao line into view inside its scrolling box: just enough to show its end, never past its start. */
 function scrollToFix(fix) {
   const [box, area] = [fix.getBoundingClientRect(), fix.parentElement.getBoundingClientRect()];
   fix.parentElement.scrollTop += Math.max(0, Math.min(box.top - area.top, box.bottom - area.bottom));
 }
 
-/** The board of the gate read now (`verdict` once crossed); the focus moves onto it from the page, the board, or a control the covering board just hid (phones). */
+/** The board of the gate read now (`verdict` once crossed, with the picture already drawn so it never blinks); the focus moves onto it from the page, the board, or a control the covering board just hid (phones). */
 function showBoard(verdict) {
   const board = $('game-board');
   const held = document.activeElement;
   const wasHere = !held || held === document.body || held.id === 'game-h' || board.contains(held);
+  const drawn = verdict && board.querySelector('.game-sign');
   board.innerHTML = boardHtml(view.ctx, view.m, state.run, verdict);
+  if (drawn) board.querySelector('.game-sign').replaceWith(drawn);
   board.hidden = false;
   const fix = board.querySelector('.game-fix');
   if (fix) scrollToFix(fix);
@@ -515,23 +517,21 @@ function sparkle(times) {
   state.sparks = Array.from({ length: count }, (_, i) => ({ x: 0, y: 0, dx: Math.cos((i * 2 * Math.PI) / count) * 30, dy: Math.sin((i * 2 * Math.PI) / count) * 30 - 10, life: 2 }));
 }
 
-/** The line of the judgement just given, with ` · Mức n` when it took the run up a level; `fix` when the board should show the right option (a wrong option judged Đúng). */
+/** The line of the judgement just given, with ` · Mức n` when it took the run up a level. */
 function verdictOf(run) {
   const { last } = run;
   const up = run.level > levelOf(run.answered - 1) ? ` · Mức ${run.level}` : '';
-  const isAnswer = last.truth === SAID_TRUE;
-  const miss = `${last.said ? '✕ Chưa đúng' : '✕ Hết giờ'}, ${isAnswer ? 'đây là đáp án đúng' : 'đáp án này sai'}`;
-  return { said: last.said, truth: last.truth, right: last.right, fix: !last.right && !isAnswer, text: `${last.right ? `✓ Chính xác +${last.points}` : miss}${up}` };
+  const miss = `${last.said ? '✕ Chưa đúng' : '✕ Hết giờ'}, đáp án là ${GATES[last.truth - 1][1]}`;
+  return { said: last.said, truth: last.truth, right: last.right, text: `${last.right ? `✓ Chính xác +${last.points}` : miss}${up}` };
 }
 
 function answered(prev, run, now) {
   const { ctx, m } = view;
   const { last } = run;
-  if (last.said === SAID_TRUE) ctx.progress.practise(m, last.id, last.shown);
+  state.answeredAt = now;
   state.setup.answered(ctx, m, run);
-  const { text, fix } = verdictOf(run);
-  const question = run.order[run.index];
-  const right = fix ? `. Đáp án đúng: ${spoken(question.options[question.answer - 1])}` : '';
+  const { text } = verdictOf(run);
+  const why = last.right ? '' : `. Vì sao: ${spoken(run.order[run.index].why)}`;
   const lost = !last.right && !run.end && run.drive.score < prev.drive.score ? `. Trừ ${prev.drive.score - run.drive.score} Điểm thi, còn ${run.drive.score}` : '';
   const levelUp = run.level > prev.level;
   const showLevel = levelUp && last.right && !run.end;
@@ -539,7 +539,7 @@ function answered(prev, run, now) {
   const combo = times > multiplier(prev.streak) ? `Chuỗi ${run.streak}! ×${times}` : '';
   const home = last.finish > 0;
   const locked = home ? `. Về đích! +${last.finish} điểm. Điểm thi chốt ${run.drive.score} trên ${run.drive.road.start}` : '';
-  announce(`${text}${right}${lost}${combo ? `. ${combo}` : ''}${locked}`);
+  announce(`${text}${why}${lost}${combo ? `. ${combo}` : ''}${locked}`);
   music.effect(last.right ? 'right' : 'wrong');
   if (lost) music.effect('bump');
   if (combo) music.effect('combo');
@@ -553,6 +553,12 @@ function answered(prev, run, now) {
   if (last.right) sparkle(home ? 3 : times);
   else if (!reduceMotion()) state.shakeUntil = now + SHAKE_MS;
   showBoard(verdictOf(run));
+}
+
+/** Đi ngay or Đi tiếp; the second half of a double press on Đi ngay never skips the verdict it just brought up. */
+function goOn() {
+  if (state.run.phase === 'result' && performance.now() - state.answeredAt < DOUBLE_MS) return;
+  apply(go(state.run));
 }
 
 /** Save the run (the mode's record, then the right answers for Gara) and name the Gara items it opened. */
@@ -578,7 +584,7 @@ function showOver() {
   view.render();
 }
 
-/** A verbatim text read out mid-sentence: without its own last full stop. */
+/** A text read out mid-sentence: without its own last full stop. */
 const spoken = (text) => text.replace(/\.\s*$/, '');
 
 /** The x of the middle of `lane` of the road as drawn now. */
@@ -635,8 +641,8 @@ function apply(next) {
   if (next.phase === 'read' && prev.phase === 'cruise') {
     state.readElapsed = 0;
     showBoard(null);
-    const q = next.order[next.index];
-    announce(`Câu ${next.index + 1}. Đáp án: ${spoken(q.options[next.shown[next.index] - 1])}. Đúng hay sai?`);
+    const sign = next.order[next.index];
+    announce(`Câu ${next.index + 1}. ${sign.look}. ${sign.statements[next.shown[next.index] - 1].text} Đúng hay sai?`);
   }
   if (next.phase === 'cruise' && prev.phase === 'result') {
     state.gateY = null;
@@ -817,7 +823,7 @@ function startPreview() {
 }
 
 /** Where the open board covers the whole field (phones, low windows); the field grows under it while the car stands still, and the canvas keeps its size. */
-const COVERED = '(max-width: 520px), (max-height: 600px)';
+const COVERED = '(max-width: 520px), (max-height: 700px)';
 
 function fit() {
   const board = $('game-board');
@@ -884,6 +890,7 @@ function begin() {
   stopLoop();
   runs += 1;
   Object.assign(state, { ...fresh(), key: state.key, setup: state.setup, screen: 'play', run: newRun(ctx, m), focus: 'game-h', traffic: newTraffic(mulberry32(runs)) });
+  state.pictures = loadPictures(ctx, state.run);
   state.setup.started(ctx, m);
   if (!history.state?.gameGuard) history.pushState(GUARD, '');
   state.guarded = location.href;
@@ -921,7 +928,7 @@ function onClick(event) {
   else if (t.id === 'game-resume') resume();
   else if (t.id === 'game-stop') { resume(); apply(stopRun(state.run)); }
   else if (t.id === 'game-sound') setMuted(!view.ctx.progress.game(view.m).muted);
-  else if (t.id === 'game-go' && !state.paused) apply(go(run));
+  else if (['game-go', 'game-on'].includes(t.id) && !state.paused) goOn();
   else if (t.id === 'game-to-maps') $('game-maps-title').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth' });
   else if (t.dataset.option && !state.paused) apply(choose(run, Number(t.dataset.option)));
   else if (t.dataset.act === 'brake') { if (!event.detail) doing({ type: 'brake', on: !run.drive.brake }); }
@@ -956,7 +963,7 @@ function onKey(event) {
   if (key === ' ' && !event.target.closest?.('button, a, input')) {
     event.preventDefault();
     if (event.repeat) return;
-    if (state.run.phase === 'read') apply(go(state.run));
+    if (gate) goOn();
     else doing({ type: 'brake', on: true });
     return;
   }

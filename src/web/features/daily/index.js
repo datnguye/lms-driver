@@ -1,5 +1,6 @@
 import { $, linkQuery, openDialog, route } from '../../core/presentation/dom.js';
 import { readDailyRival } from '../friends/business/challenge.js';
+import { signsMissingHtml } from '../game/game-map-pick.js';
 import { gameTrail, runPage } from '../game/index.js';
 import { gamePage } from '../game/game-page.js';
 import { cleanDaily } from './business/game-daily.js';
@@ -21,7 +22,7 @@ export default {
   routes: ['m/daily'],
   ...runPage,
   crumbs: (ctx, m) => gameTrail(m, 'Thử thách hằng ngày'),
-  view: ({ ctx }, m) => gamePage(ctx, m, dailySetup(ctx, m, readDailyRival(linkQuery()))),
+  view: ({ ctx }, m) => (!m.signs.length ? signsMissingHtml(m) : gamePage(ctx, m, dailySetup(ctx, m, readDailyRival(linkQuery())))),
   onClick(app, t) {
     if (t.id !== 'daily-share') return false;
     shareDaily(app, app.module());

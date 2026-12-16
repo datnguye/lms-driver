@@ -1,24 +1,20 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
-import { dailyQuestions } from '../../src/web/features/daily/business/game-daily.js';
-import { selectableRuleSets } from '../../src/web/core/business/exam.js';
+import { dailySigns } from '../../src/web/features/daily/business/game-daily.js';
 import { localDate } from '../../src/web/core/business/progress.js';
-import { course, freeze, obey } from './drive.mjs';
+import { SIGNS, boardTruth, course, freeze, obey } from './drive.mjs';
 import { launchQuiet } from './quiet.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const PORT = String(Number(process.env.E2E_PORT ?? 4399) + 2);
 const URL = `http://127.0.0.1:${PORT}/`;
 const DATA = path.resolve(ROOT, process.env.LMS_DATA ?? '../lms-data');
-const read = (name) => JSON.parse(fs.readFileSync(path.join(DATA, 'b', name), 'utf8'));
 const NOW = new Date(2026, 11, 5, 10).getTime();
 const TODAY = localDate(NOW);
 const YESTERDAY = localDate(NOW - 86400000);
-const B = { ...read('module.json'), id: 'b', questions: read('questions.json') };
-const TODAY_TEXTS = dailyQuestions(B, selectableRuleSets(B.rules, TODAY)[0], TODAY).map((q) => q.text);
+const TODAY_SIGNS = dailySigns({ id: 'b', signs: SIGNS }, TODAY);
 const KEY = 'lms:b:game';
 const ADS = { client: 'ca-pub-0000000000000000', slots: { catalog: '111', module: '222', result: '333', study: '444', sim: '555' } };
 let server;
@@ -79,7 +75,7 @@ test('a new day: the challenge page with no ads and no Hộp hỏi ý even with 
   assert.match(await page.textContent('#h-daily'), /Hôm nay chưa chạy/);
   assert.ok(await page.isVisible('#daily-start'));
   assert.ok(await page.$eval('#daily-start', (button) => Boolean(button.closest('.row').nextElementSibling?.textContent.startsWith('Lượt chạy đầu tiên'))), 'the start button comes before how the day is scored');
-  assert.match(await page.textContent('.daily-card'), /Thử thách luôn chạy đủ 20 câu và lái tới hết đường: lỗi và câu sai \(cả câu điểm liệt\) vẫn trừ Điểm thi nhưng không bao giờ hết lượt sớm\. Đã trả lời câu đầu là ngày được tính, kể cả khi rời trang giữa chừng\./);
+  assert.match(await page.textContent('.daily-card'), /Thử thách luôn chạy đủ 20 câu và lái tới hết đường: lỗi và câu sai vẫn trừ Điểm thi nhưng không bao giờ hết lượt sớm\. Đã trả lời câu đầu là ngày được tính, kể cả khi rời trang giữa chừng\./);
   assert.match(await page.textContent('.daily-card'), /Thi đường trường theo Thông tư 12\/2025\/TT-BCA/);
   assert.equal(await page.locator('dialog#consent[open], ins.adsbygoogle').count(), 0);
   assert.deepEqual(page.errors, []);
@@ -183,17 +179,17 @@ test('played today: the score, a replay that does not count, and the share pictu
   await page.waitForSelector('#dlg .share-img');
   const alt = await page.getAttribute('#dlg .share-img', 'alt');
   assert.match(alt, /đúng 16\/20, chuỗi 2 ngày/);
-  assert.ok(TODAY_TEXTS.every((text) => !alt.includes(text)));
+  assert.ok(TODAY_SIGNS.every((sign) => !alt.includes(sign.name)));
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#share-download')]);
   assert.equal(download.suggestedFilename(), 'thu-thach-hang-ngay.png');
   await page.context().close();
 });
 
-test("the run plays today's questions, the same for everyone", async () => {
+test("the run plays today's signs, the same for everyone", async () => {
   const page = await dailyPage();
   await page.click('#daily-start');
   await obey(page, LEARNER, { done: (now) => now.gate });
-  assert.equal(await page.textContent('.game-q-text'), TODAY_TEXTS[0]);
+  assert.equal((await boardTruth(page)).sign.id, TODAY_SIGNS[0].id);
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });

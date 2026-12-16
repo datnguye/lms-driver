@@ -49,8 +49,8 @@ function reviewView(m) {
 const FEEDBACK = 'https://docs.google.com/forms/d/e/1FAIpQLScarL5h0YpM_RCTbvl2QuxoTAVWlHx5mRApesgKSragTnfjrQ/viewform?usp=pp_url&entry.2013322924={module}&entry.553974513={question}';
 const DONATE = 'donate-qr.png';
 const feedbackUrl = (module = '', question = '') => FEEDBACK.replace('{module}', encodeURIComponent(module)).replace('{question}', encodeURIComponent(question));
-function askGoogleUrl(m, q, chosen, doubted = null) {
-  const prompt = [`Tôi đang ôn thi lý thuyết bằng lái xe ở Việt Nam và làm sai câu này${q.image ? ' (hình kèm theo)' : ''}.`, `Câu hỏi: ${q.text}`, ...q.options.map((text, i) => `${i + 1}. ${text}`), `${chosen ? `Tôi chọn: ${chosen}` : doubted ? `Tôi cho rằng đáp án ${doubted} sai` : 'Tôi bỏ trống'}. Đáp án đúng: ${q.answer}.`, `Giải thích vì sao đáp án đúng là đúng, vì sao các đáp án còn lại sai, dựa vào ${q.image ? 'hình và ' : ''}luật giao thông đường bộ Việt Nam hiện hành (nêu điều khoản), rồi cho một mẹo dễ nhớ.`].join('\n');
+function askGoogleUrl(m, q, chosen) {
+  const prompt = [`Tôi đang ôn thi lý thuyết bằng lái xe ở Việt Nam và làm sai câu này${q.image ? ' (hình kèm theo)' : ''}.`, `Câu hỏi: ${q.text}`, ...q.options.map((text, i) => `${i + 1}. ${text}`), `${chosen ? `Tôi chọn: ${chosen}` : 'Tôi bỏ trống'}. Đáp án đúng: ${q.answer}.`, `Giải thích vì sao đáp án đúng là đúng, vì sao các đáp án còn lại sai, dựa vào ${q.image ? 'hình và ' : ''}luật giao thông đường bộ Việt Nam hiện hành (nêu điều khoản), rồi cho một mẹo dễ nhớ.`].join('\n');
   const image = q.image && `https://raw.githubusercontent.com/datnguye/lms-data/main/${m.bank ?? m.id}/images/${q.image}`;
   return image ? `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(image)}&q=${encodeURIComponent(prompt)}` : `https://www.google.com/search?q=${encodeURIComponent(prompt)}`;
 }
