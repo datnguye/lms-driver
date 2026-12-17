@@ -19,11 +19,23 @@ const ONCOMING = {
 const run = (overrides = {}) => startRun({ signs: SIGNS, untimed: false, random: seeded(1), road: ONCOMING, gearbox: 'none', ...overrides });
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} ≈ ${expected}`);
 const gearUp = (r) => drive(r, { type: 'gear', delta: 1 });
+/** The run with only the oncoming cars of its plan, the game's vượt xe and chuyển làn left out. */
+const oncomingOnly = (r) => ({ ...r, drive: { ...r.drive, plan: r.drive.plan.filter((e) => e.id === 'oncoming') } });
 
-/** Drive on at 50 km/h until the run reaches `phase` (or ends). */
+/** Vượt xe and chuyển làn (game rule on every road) done right, back to the lane the car was in at once: horn, the blinker, one lane over, the other blinker, back. */
+function overtake(r) {
+  const e = r.drive.active.find((x) => ['overtake', 'laneChange'].includes(x.id) && !x.done);
+  if (!e || r.phase !== 'cruise') return r;
+  const [out, back] = e.id === 'overtake' || e.dir < 0 ? ['left', 'right'] : ['right', 'left'];
+  const delta = out === 'left' ? -1 : 1;
+  const steps = [{ type: 'horn' }, { type: 'blinker', side: out }, { type: 'lane', delta }, { type: 'blinker', side: back }, { type: 'lane', delta: -delta }, { type: 'blinker', side: back }];
+  return steps.reduce(drive, r);
+}
+
+/** Drive on at 50 km/h until the run reaches `phase` (or ends), doing every vượt xe and chuyển làn. */
 function until(r, done, limit = 2000) {
   let s = r.drive.parked ? [1, 2, 3, 4, 5].reduce(gearUp, r) : r;
-  for (let i = 0; i < limit && !s.end && !done(s); i += 1) s = tick(s, STEP);
+  for (let i = 0; i < limit && !s.end && !done(s); i += 1) s = tick(overtake(s), STEP);
   return s;
 }
 /** Drive the run to the read phase of its current question. */
@@ -127,7 +139,7 @@ test('startRun: driving, no gate yet, the car parked at the right edge, Điểm 
 const tapBrake = (r) => drive(tick(drive(r, { type: 'brake', on: true }), 0.3), { type: 'brake', on: false });
 
 test('a gate opens a lead after a command or situation ends, never while one is on, and the drive stands still while it is open', () => {
-  const r = until(tapBrake(until(run(), (s) => s.drive.active.length > 0)), (s) => s.drive.closed.length === 1);
+  const r = until(tapBrake(until(oncomingOnly(run()), (s) => s.drive.active.length > 0)), (s) => s.drive.closed.length === 1);
   assert.deepEqual([r.phase, r.owed, r.clock, r.cleared], ['cruise', 1, cruiseSeconds(1), [{ id: 'oncoming', name: 'Xe ngược chiều', clean: true }]]);
   assert.equal(r.score, EVENT_POINTS, 'a clean situation earns points');
   const reading = toRead(r);
@@ -281,7 +293,7 @@ test('five misses take the Điểm thi under 80: the run ends as failed, the mis
 });
 
 test('the drive ends the run: a crash with the oncoming car is a đình chỉ', () => {
-  let r = until(run(), (s) => s.drive.active.length > 0);
+  let r = until(oncomingOnly(run()), (s) => s.drive.active.length > 0);
   r = drive(drive(r, { type: 'lane', delta: -1 }), { type: 'lane', delta: -1 });
   r = until(r, (s) => s.end);
   assert.deepEqual([r.end, r.phase], ['stopped', 'over']);

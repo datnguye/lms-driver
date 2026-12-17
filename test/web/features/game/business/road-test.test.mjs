@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  act, BOX, CHECKS, EDGE, GAME_ROAD, GAME_WINDOW, GEAR_KMH, isSituation, lock, MOVE_OFF_GEAR, roadOf, roadProblems, SCENE_LEAD, SETTLE_SECONDS, SIGNAL_GRACE, startDrive, SURPRISE_LEAD, THEORY_CAUSE, THEORY_TEXT,
+  act, BOX, CHECKS, EDGE, GAME_ROAD, GAME_WINDOW, GEAR_KMH, GEAR_SLACK, GEAR_SPEED_TEXT, gameRoad, gearAdvice, isSituation, lock, MOVE_OFF_GEAR, roadOf, roadProblems, SCENE_LEAD, SETTLE_SECONDS, SIGNAL_GRACE, startDrive, SURPRISE_LEAD, THEORY_CAUSE, THEORY_TEXT,
   theoryFault, tick, WAIT_SECONDS, windowOf,
 } from '../../../../../src/web/features/game/business/road-test.js';
 import { dataIds, readData, seeded } from '../../../../helpers.mjs';
@@ -20,6 +20,7 @@ const FULL = {
     ...Object.entries(CHECKS).filter(([where]) => where !== 'any').flatMap(([where, checks]) => checks.map((check) => ({ id: `${where}-${check}`, in: where, check, text: `${where} ${check}`, points: 1, ...(check === 'late' && { seconds: 30 }) }))),
     { id: 'any-laneSignal', in: 'any', check: 'laneSignal', text: 'lane', points: 1 },
     { id: 'any-lowGear', in: 'any', check: 'lowGear', text: 'low', points: 2, gear: 3, kmh: 20, every: 3 },
+    { id: 'any-gearSpeed', in: 'any', check: 'gearSpeed', text: 'gear', points: 1, every: 3 },
   ],
 };
 const REAL = dataIds.flatMap((id) => readData(id, 'module.json').rules.filter((rule) => rule.road).map((rule) => [`${id} ${rule.id}`, rule.road]));
@@ -43,18 +44,19 @@ const brake = (on) => ({ type: 'brake', on });
 const has = (state, id) => state.active.some((e) => e.id === id);
 const ids = (state) => state.faults.map((f) => f.id);
 const own = (road, where, check) => road.faults.some((f) => f.in === where && f.check === check);
+const hasStart = (road) => road.commands.some((c) => c.id === 'start');
 const hasEvent = (road, id) => [...road.commands, ...road.situations].some((e) => e.id === id);
 
 /** A drive on `road` over a fixed `plan` instead of the drawn one, with a far last event (when the plan has no finish) so the drive goes on. */
 function drive(road, plan, gearbox = 'manual') {
-  const last = { id: road.commands.length ? 'finish' : road.situations[0].id, at: 1e6 };
+  const last = { id: hasStart(road) ? 'finish' : road.situations[0].id, at: 1e6 };
   const full = plan.some((e) => e.id === 'finish') ? plan : [...plan, last];
   return tick({ ...startDrive({ road, gearbox, random: seeded(1) }), plan: full, next: 0, active: [] }, 0.01);
 }
 
 /** A clean start (when the road has one) and cruising at 30 km/h in gear 3 in the edge lane, with `events` ahead, 200 m apart from 100 m, and a far last one so the drive goes on. */
 function cruising(road, events, gearbox = 'manual') {
-  const start = road.commands.length ? [{ id: 'start', at: 0 }] : [];
+  const start = hasStart(road) ? [{ id: 'start', at: 0 }] : [];
   let s = drive(road, [...start, ...events.map((e, i) => ({ at: 100 + 200 * i, ...e }))], gearbox);
   s = doing(s, { type: 'belt' }, blinker('left'), { type: 'handbrake' }, gear(1));
   s = doing(run(s, 0.5), gear(1));
@@ -93,6 +95,7 @@ function startScenario(road, check) {
 function anyScenario(road, check) {
   if (check === 'laneSignal') return act(cruising(road, []), lane(-1));
   if (check === 'accident') return broken(road, 'oncoming', 'accident');
+  if (check === 'gearSpeed') return run(doing(until(doing(cruising(road, []), gear(1), gear(1)), (x) => x.speed >= 50), gear(-1), gear(-1), gear(-1), gear(-1)), 4);
   if (check === 'ignored') return broken(road, ['laneChange', 'overtake', 'hazard', 'finish'].find((id) => hasEvent(road, id) && !own(road, id, 'ignored')), 'ignored');
   let s = cruising(road, []);
   for (let t = 0; t < 4; t += STEP) s = tick(act(s, brake(s.speed > 15)), STEP);
@@ -101,7 +104,7 @@ function anyScenario(road, check) {
 
 for (const [name, road] of ROADS) {
   test(`${name}: the road is well-formed`, () => assert.deepEqual(roadProblems(road), []));
-  for (const fault of road.faults) {
+  for (const fault of gameRoad(road).faults) {
     test(`${name}: ${fault.id} (${fault.in}, ${fault.check}) is judged`, () => {
       const s = broken({ ...road, passMark: 1 }, fault.in, fault.check);
       const logged = s.faults.find((f) => f.id === fault.id);
@@ -192,9 +195,10 @@ test('the plan: start first and finish last, a whole first round of every kind w
   assert.ok(gaps[0] > gaps.at(-1) && gaps.every((g) => g >= 80 && g < 130));
   assert.deepEqual(planOf(3, FULL, 20), p);
   assert.notDeepEqual(planOf(4, FULL, 20), p);
-  assert.ok(planOf(3, GAME_ROAD).every((e) => SITUATIONS.includes(e.id)));
+  const game = planOf(3, GAME_ROAD).map((e) => e.id);
+  assert.ok(game.every((id) => [...SITUATIONS, 'overtake', 'laneChange'].includes(id)) && game.includes('overtake') && game.includes('laneChange'), 'no start, no finish; the game adds vượt xe and chuyển làn');
   const lone = { ...GAME_ROAD, situations: [GAME_ROAD.situations[0]] };
-  assert.deepEqual(planOf(1, lone).map((e) => e.id), ['light']);
+  assert.deepEqual(planOf(1, lone).map((e) => e.id).sort(), ['laneChange', 'light', 'overtake']);
 });
 
 test('the plan: about a third of pedestrians, minor roads and oncoming cars are surprises, never a light or a command; a surprise shows up 45 m before its line', () => {
@@ -413,3 +417,49 @@ for (const [name, road, fragment] of [
 ]) {
   test(`roadProblems: ${name}`, () => assert.ok(roadProblems(road).some((p) => p.includes(fragment)), roadProblems(road).join('\n')));
 }
+
+const TT12_B = REAL.find(([name]) => name === 'b tt12-2025')[1];
+const TT108_B = REAL.find(([name]) => name === 'b tt108-2026')[1];
+const E_SCALE = REAL.find(([, road]) => road.start === 20)[1];
+const added = (road) => gameRoad(road).faults.filter((f) => !road.faults.includes(f)).map((f) => [f.in, f.check, f.text, f.points, f.every]);
+
+test('gameRoad: vượt xe and chuyển làn join a road without them, before its finish, judged as a traffic breach (game rule); a road that has them keeps its own', () => {
+  const ids = (road) => gameRoad(road).commands.map((c) => c.id);
+  assert.deepEqual(ids(TT12_B), ['start', 'gearUp', 'gearDown', 'overtake', 'laneChange', 'finish']);
+  assert.deepEqual(ids(GAME_ROAD), ['overtake', 'laneChange']);
+  assert.deepEqual(ids(TT108_B), TT108_B.commands.map((c) => c.id));
+  assert.ok(gameRoad(TT12_B).commands.filter((c) => !TT12_B.commands.includes(c)).every((c) => c.name.endsWith('(luật trò chơi)')));
+  const breach = 'Vi phạm quy tắc giao thông (luật trò chơi)';
+  assert.deepEqual(added(TT12_B), [['overtake', 'warn', breach, 10, undefined], ['overtake', 'signal', breach, 10, undefined], ['overtake', 'ignored', breach, 10, undefined],
+    ['laneChange', 'ignored', breach, 10, undefined], ['laneChange', 'twoLanes', breach, 10, undefined], ['any', 'gearSpeed', GEAR_SPEED_TEXT, 2, 3]]);
+  assert.deepEqual(added(TT108_B).map(([where, check]) => `${where} ${check}`), ['any gearSpeed'], 'its own commands keep its own faults');
+  assert.ok(added(E_SCALE).every(([, , , points, every]) => points === (every ? 1 : 2)), 'a scale of 20: 2 a breach, 1 a gear that does not fit');
+  assert.deepEqual(added(FULL), []);
+  assert.deepEqual(gameRoad(gameRoad(TT12_B)), gameRoad(TT12_B));
+  assert.deepEqual(roadProblems(gameRoad(TT12_B)), []);
+});
+
+for (const [name, drive, advice] of [
+  ['gear 3 at 30', { gear: 3, speed: 30 }, null],
+  ['gear 3 at its slack', { gear: 3, speed: 30 - GEAR_SLACK }, null],
+  ['gear 3 at 19', { gear: 3, speed: 19 }, 'down'],
+  ['gear 1 at 45', { gear: 1, speed: 45 }, 'up'],
+  ['neutral at 40', { gear: 0, speed: 40 }, null],
+  ['standing in gear 5', { gear: 5, speed: 0, parked: true }, null],
+  ['automatic D at 5', { gearbox: 'automatic', gear: 5, speed: 5 }, null],
+]) {
+  test(`gearAdvice: ${name} is ${advice}`, () => assert.equal(gearAdvice({ gearbox: 'manual', parked: false, ...drive }), advice));
+}
+
+test('a gear that does not fit the speed: once every 3 seconds on a manual car, never on top of the low-gear fault, never on an automatic', () => {
+  const gearIds = (s) => ids(s).filter((id) => ['any-lowGear', 'any-gearSpeed'].includes(id));
+  const slow = (road, gearbox) => {
+    let s = cruising(road, [], gearbox);
+    for (let t = 0; t < 4; t += STEP) s = tick(act(s, brake(s.speed > 12)), STEP);
+    return s;
+  };
+  assert.deepEqual(gearIds(slow(FULL)), ['any-lowGear']);
+  assert.deepEqual(gearIds(slow({ ...FULL, faults: without(FULL.faults, 'any-lowGear') })), ['any-gearSpeed']);
+  assert.deepEqual(gearIds(slow(FULL, 'automatic')), []);
+  assert.equal(anyScenario(FULL, 'gearSpeed').faults.filter((f) => f.id === 'any-gearSpeed').length, 1);
+});

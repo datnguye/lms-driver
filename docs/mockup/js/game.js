@@ -89,6 +89,7 @@ function gameScenario(name, mid = (GAME_ROUTES[name] ?? '#/m/b').split('/')[2]) 
     'game-minor': () => run({ tip: true, drive: fakeDrive(m, { distance: 806, speed: 10, gear: 1, brake: true, active: [eventOf(road, 'minorRoad', 780)] }) }),
     'game-oncoming': () => run({ drive: fakeDrive(m, { distance: 742, speed: 22, gear: 2, brake: true, active: [eventOf(road, 'oncoming', 700)] }) }),
     'game-overtake': () => run({ tip: true, drive: fakeDrive(m, { distance: 912, speed: 34, gear: 3, blinker: 'left', active: [eventOf(road, 'overtake', 900, { lane: 2 })] }) }),
+    'game-gear-off': () => run({ flash: { text: `−2 ${ROAD.causeOf('any', 'gearSpeed')}`, kind: 'fault' }, examLoss: true, drive: fakeDrive(m, { distance: 640, speed: 22, gear: 5, gearSpeed: 2, score: road.start - 2, faults: [{ id: 'game-gear-speed', text: 'Tay số không phù hợp với tốc độ (luật trò chơi)', cause: ROAD.causeOf('any', 'gearSpeed'), points: 2, at: 636 }] }) }),
     'game-hazard': () => run({ tip: true, drive: fakeDrive(m, { distance: 1196, speed: 0, gear: 0, parked: true, handbrake: true, hazard: true, active: [eventOf(road, 'hazard', 1150)] }) }),
     'game-hazard-placed': () => run({ triangles: [1180], drive: fakeDrive(m, { distance: 1196, speed: 0, gear: 0, parked: true, handbrake: true, hazard: true, active: [eventOf(road, 'hazard', 1150, { triangle: true })] }) }),
     'game-finish-ahead': () => run({ index: 11, score: 3820, answered: 11, right: 9, drive: fakeDrive(m, { distance: 2300, speed: 30, gear: 3, score: 90, plan: [{ id: 'finish', at: 2340 }], faults: [faultOf(road, road.faults.find((f) => f.in === 'start').id, 3)] }) }),
@@ -131,7 +132,7 @@ function gameScenario(name, mid = (GAME_ROUTES[name] ?? '#/m/b').split('/')[2]) 
 const GAME_ROUTES = { 'game-no-signs': '#/m/b/game',
   'play-hub': '#/m/a1/play', 'play-hub-b': '#/m/b/play', 'game-start': '#/m/b/game', 'game-start-a1': '#/m/a1/game', 'game-map-pick': '#/m/b/game/cao-toc',
   'game-drive-start': '#/m/b/game', 'game-drive-gear': '#/m/b/game', 'game-light': '#/m/b/game', 'game-pedestrian': '#/m/b/game', 'game-minor': '#/m/b/game', 'game-oncoming': '#/m/b/game', 'game-oncoming-a1': '#/m/a1/game', 'game-idle-a1': '#/m/a1/game',
-  'game-overtake': '#/m/b/game', 'game-hazard': '#/m/b/game', 'game-hazard-placed': '#/m/b/game', 'game-end-cmd': '#/m/b/game', 'game-fault': '#/m/b/game',
+  'game-overtake': '#/m/b/game', 'game-gear-off': '#/m/b/game', 'game-hazard': '#/m/b/game', 'game-hazard-placed': '#/m/b/game', 'game-end-cmd': '#/m/b/game', 'game-fault': '#/m/b/game',
   'game-board': '#/m/b/game', 'game-board-none': '#/m/b/game', 'game-board-timeout': '#/m/b/game', 'game-finish-ahead': '#/m/b/game', 'game-bonus': '#/m/b/game', 'game-board-long': '#/m/b/game', 'game-board-fix': '#/m/b/game', 'game-combo': '#/m/b/game', 'game-finish': '#/m/b/game', 'game-paused': '#/m/b/game', 'game-leave': '#/m/b/game',
   'game-over': '#/m/b/game', 'game-over-pass': '#/m/b/game', 'game-over-done': '#/m/b/game/lang-que', 'game-over-stopped': '#/m/b/game', 'game-over-quit': '#/m/b/game',
   'daily-new': '#/m/b/daily', 'daily-done': '#/m/b/daily', 'daily-board': '#/m/b/daily', 'daily-over': '#/m/b/daily', 'daily-over-empty': '#/m/b/daily',
@@ -166,7 +167,7 @@ const gearboxRadio = (value) => {
 function driveWhat(m) {
   const road = roadOf(selectedRule(m));
   const what = road === ROAD.GAME_ROAD
-    ? '<p class="game-what">Hạng này không thi đường trường: bạn lái <b>đường của trò chơi</b>, gặp đèn tín hiệu, người đi bộ, xe ngược chiều; lỗi ghi <i>(luật trò chơi)</i>.</p>'
+    ? '<p class="game-what">Hạng này không thi đường trường: bạn lái <b>đường của trò chơi</b>, gặp đèn tín hiệu, người đi bộ, xe ngược chiều, được lệnh vượt xe, chuyển làn; lỗi ghi <i>(luật trò chơi)</i>.</p>'
     : `<p class="game-what">Thi đường trường theo <b>${esc(road.source)}</b>: sát hạch viên ra lệnh, tình huống giao thông hiện trên đường; làm đúng và kịp, trong số mét của lệnh.</p>`;
   return `${what}<p class="game-scale"><b>Điểm thi</b> thang ${road.start}, đạt từ ${road.passMark}.</p>`;
 }
@@ -188,6 +189,7 @@ function rulesHtml(m, practice = false) {
   const locked = practice ? '' : ' Về đích thì Điểm thi chốt, đường thưởng không trừ gì.';
   return `<details class="game-rules"><summary>Luật chơi</summary>
     <p><b>Điểm thi</b> bắt đầu ${road.start}, đạt từ ${road.passMark}; ${table}; ${end}. Giữa các bài là câu biển báo Đúng/Sai (trang tự soạn, không phải câu thi), xe đứng chờ: sai trừ ${Math.max(1, Math.round(road.start * 0.05))} Điểm thi (luật trò chơi).${locked}</p>
+    <p>Mọi lượt đều có lệnh vượt xe và chuyển làn (bộ luật không có thì trò chơi thêm, luật trò chơi).${gearboxOf(m) === 'manual' ? ' Số sàn: mỗi số hợp một khoảng tốc độ (số 1: 0–20 km/h, số 2: 10–30 km/h, số 3: 20–40 km/h, số 4: 30–50 km/h, số 5: 40–60 km/h); lệch quá 3 giây là trừ Điểm thi, đồng hồ hiện ↑ hay ↓ để đổi số (luật trò chơi).' : ''}</p>
     ${KEYS_HELP}</details>`;
 }
 

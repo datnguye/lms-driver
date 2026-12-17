@@ -151,6 +151,7 @@ const SCENARIOS = [
   ['game-idle-a1', 'Chạy Bằng Lái: xe đang đứng, hạng A1 (xe máy)'],
   ['game-oncoming-a1', 'Chạy Bằng Lái: xe đi ngược chiều, hạng A1 (xe máy)'],
   ['game-overtake', 'Chạy Bằng Lái: vượt xe, Còi, Pha, Sang làn (Luật mới)'],
+  ['game-gear-off', 'Chạy Bằng Lái: số 5 mà 22 km/h, đồng hồ báo ↓ và trừ điểm'],
   ['game-hazard', 'Chạy Bằng Lái: dừng khi nguy hiểm, Đèn khẩn cấp, Đặt biển cảnh báo (Luật mới)'],
   ['game-hazard-placed', 'Chạy Bằng Lái: đã đặt biển cảnh báo sau xe (Luật mới)'],
   ['game-end-cmd', 'Chạy Bằng Lái: lệnh Kết thúc'],

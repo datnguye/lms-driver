@@ -316,6 +316,8 @@ a.game-map:hover { border-color: var(--line-strong); }
 .game-dash .game-blink { color: rgb(255 255 255 / .4); }
 .game-dash .game-blink.on { color: #ffb52e; text-shadow: 0 0 8px #ffb52e; }
 .game-gear.pop b { animation: game-score .35s ease-out; }
+.game-dash .game-gear.off b { background: #b3261e; color: #fff; }
+.game-gear-hint { display: inline-block; min-width: 1ch; margin-left: 2px; color: #ffb52e; font-weight: 700; }
 .game-controls { padding-bottom: 4px; }
 .game-controls button { border-radius: 14px; border: 2px solid var(--line-strong); background: linear-gradient(var(--panel), var(--panel-2)); box-shadow: 0 4px 0 var(--line-strong); transition: transform .06s, box-shadow .06s; }
 .game-controls button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line-strong); }

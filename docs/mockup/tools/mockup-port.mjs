@@ -25,6 +25,8 @@ const theory = roadTest.match(/^export const THEORY_TEXT = .*$/m)[0].replace('ex
 const causes = roadTest.slice(roadTest.indexOf('const CAUSES'), roadTest.indexOf('\n', roadTest.indexOf('const causeOf'))).replaceAll('export ', '').trim();
 const road = `/** Ported from src/web/features/game/business/road-test.js (keep in step; generated, do not edit by hand): GAME_ROAD, THEORY_TEXT, THEORY_CAUSE, causeOf. */\nconst ROAD = (() => {\n${theory}\n${causes}\n${breach.replace('export ', '').trim()}\nreturn { GAME_ROAD, THEORY_TEXT, THEORY_CAUSE, causeOf };\n})();`;
 const situations = [roadTest.match(/^const SITUATIONS = .*$/m)[0], roadTest.slice(roadTest.indexOf('export const isSituation'), roadTest.indexOf('\n}\n', roadTest.indexOf('export function windowOf')) + 2).replaceAll('export ', '').trim()].join('\n');
+const gearAdvice = [...['GEAR_KMH', 'GEAR_SLACK'].map((n) => roadTest.match(new RegExp(`^export const ${n} = .*$`, 'm'))[0]),
+  roadTest.slice(roadTest.indexOf('export function gearAdvice'), roadTest.indexOf('\n}\n', roadTest.indexOf('export function gearAdvice')) + 2)].join('\n').replaceAll('export ', '');
 const blocks = [
   road,
   port('GARA', 'features/garage/business/game-unlocks.js', "const isTable = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);\nconst readMaps = (maps) => (isTable(maps) ? maps : {});\n"),
@@ -33,7 +35,7 @@ const blocks = [
   port('RUN_ART', 'features/game/game-art.js'),
   port('ROAD_ART', 'features/game/game-road-art.js'),
   port('TRAFFIC', 'features/game/game-traffic.js'),
-  port('DRIVE', 'features/game/game-drive.js', `${['GAME_WINDOW', 'SCENE_LEAD', 'SURPRISE_LEAD', 'SETTLE_SECONDS', 'MOVE_OFF_GEAR'].map((n) => `const ${n} = ${num(n)};`).join('\n')}\nconst EDGE = 2;\n${situations}\n`, ['isSituation']),
+  port('DRIVE', 'features/game/game-drive.js', `${['GAME_WINDOW', 'SCENE_LEAD', 'SURPRISE_LEAD', 'SETTLE_SECONDS', 'MOVE_OFF_GEAR'].map((n) => `const ${n} = ${num(n)};`).join('\n')}\nconst EDGE = 2;\n${situations}\n${gearAdvice}`, ['isSituation']),
 ];
 
 fs.writeFileSync(path.join(MOCKUP, 'js/game-port.js'), `${blocks.join('\n')}\n`);

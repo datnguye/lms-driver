@@ -26,6 +26,11 @@ export const SURPRISE_LEAD = 45;
 const SURPRISE_SHARE = 1 / 3;
 const SURPRISES = ['pedestrian', 'minorRoad', 'oncoming'];
 export const MOVE_OFF_GEAR = 2;
+/** Km/h a manual gear holds either side of its own speed in `GEAR_KMH` before the gear does not fit the speed (game rule). */
+export const GEAR_SLACK = 10;
+const GAME_FAULT_SHARE = 0.1;
+const GEAR_FAULT_SHARE = 0.02;
+const GEAR_EVERY = 3;
 const GAP = { first: 50, most: 110, least: 80, step: 4, jitter: 20, finish: 60 };
 const THEORY_SHARE = 0.05;
 export const THEORY_TEXT = 'Trả lời sai câu biển báo (luật trò chơi)';
@@ -37,7 +42,7 @@ const CAUSES = {
   belt: 'Chưa thắt dây an toàn', signal: 'Dừng xe không xi nhan phải', handbrake: 'Dừng xe không kéo phanh tay', gears: 'Không lên số kịp', late: 'Xuất phát quá chậm',
   signalOff: 'Quên tắt xi nhan trái', warn: 'Vượt xe không còi hay nháy pha', twoLanes: 'Chuyển hai làn một lúc', slow: 'Không giảm tốc', lane: 'Không vào làn rẽ',
   neutral: 'Dừng xe không về số N hay P', triangle: 'Không đặt biển cảnh báo', edge: 'Dừng xe không sát lề phải', gearDown: 'Không giảm số trước khi dừng', pastLine: 'Dừng quá vạch dừng',
-  red: 'Vượt đèn đỏ', accident: 'Ở làn trái khi gặp xe ngược chiều', laneSignal: 'Đổi làn không xi nhan', lowGear: 'Số cao mà chạy chậm', ignored: 'Không làm theo lệnh',
+  red: 'Vượt đèn đỏ', accident: 'Ở làn trái khi gặp xe ngược chiều', laneSignal: 'Đổi làn không xi nhan', lowGear: 'Số cao mà chạy chậm', gearSpeed: 'Số không hợp tốc độ', ignored: 'Không làm theo lệnh',
 };
 export const THEORY_CAUSE = 'Trả lời sai câu Đúng/Sai';
 const causeOf = (where, check) => CAUSES[`${where}.${check}`] ?? CAUSES[check];
@@ -52,10 +57,10 @@ const TURNS = ['turnLeft', 'turnRight'];
 export const CHECKS = {
   start: ['belt', 'signal', 'handbrake', 'gears', 'late', 'signalOff'], gearUp: ['change'], gearDown: ['change'], overtake: ['warn', 'signal', 'ignored'], laneChange: ['twoLanes', 'ignored'],
   turnLeft: TURN, turnRight: TURN, hazard: ['signal', 'neutral', 'handbrake', 'triangle', 'ignored'], finish: ['signal', 'gearDown', 'edge', 'neutral', 'handbrake', 'ignored'],
-  light: ['red', 'pastLine'], pedestrian: ['yield'], minorRoad: ['slow', 'yield'], oncoming: ['slow', 'accident'], any: ['laneSignal', 'lowGear', 'ignored', 'accident'],
+  light: ['red', 'pastLine'], pedestrian: ['yield'], minorRoad: ['slow', 'yield'], oncoming: ['slow', 'accident'], any: ['laneSignal', 'lowGear', 'gearSpeed', 'ignored', 'accident'],
 };
 const COMMAND_PARAMS = { start: ['gear'], gearUp: ['gears', 'kmh'], gearDown: ['gears', 'kmh'] };
-const FAULT_PARAMS = { late: ['seconds'], lowGear: ['gear', 'kmh', 'every'] };
+const FAULT_PARAMS = { late: ['seconds'], lowGear: ['gear', 'kmh', 'every'], gearSpeed: ['every'] };
 const NEEDS = { gearUp: 'gearDown', gearDown: 'gearUp', overtake: 'laneChange' };
 
 const BREACH = 'Vi phạm quy tắc giao thông (luật trò chơi)';
@@ -77,6 +82,37 @@ export const GAME_ROAD = {
 
 /** The road the drive follows under a rule set: its own `road`, else the game's. */
 export const roadOf = (rule) => rule.road ?? GAME_ROAD;
+
+/** Vượt xe and chuyển làn on a road that has none (game rule), and the faults that judge them. */
+const GAME_MOVES = [
+  { id: 'overtake', name: 'Vượt xe (luật trò chơi)', do: 'Bấm còi hoặc nháy đèn pha, bật xi nhan trái rồi sang làn trái để vượt', window: null },
+  { id: 'laneChange', name: 'Chuyển làn (luật trò chơi)', do: 'Bật xi nhan về phía được lệnh rồi chuyển sang làn bên cạnh, mỗi lần một làn', window: null },
+];
+const GAME_MOVE_CHECKS = { overtake: ['warn', 'signal', 'ignored'], laneChange: ['ignored', 'twoLanes'] };
+export const GEAR_SPEED_TEXT = 'Tay số không phù hợp với tốc độ (luật trò chơi)';
+
+/**
+ * The road as the game drives it (game rule): `road` with vượt xe and chuyển làn when it has none (before its finish), each judged by the game's own faults (10% of the scale, at least 1, `BREACH`)
+ * and never by the rule set's `any` faults, which are for its own commands; and `gearSpeed` when it has none (2% of the scale, at least 1, every 3 seconds).
+ */
+export function gameRoad(road) {
+  const ids = road.commands.map((c) => c.id);
+  const moves = GAME_MOVES.filter((m) => !ids.includes(m.id));
+  const finish = ids.includes('finish') ? road.commands.length - 1 : road.commands.length;
+  const commands = [...road.commands.slice(0, finish), ...moves, ...road.commands.slice(finish)];
+  const share = (part) => Math.max(1, Math.round(road.start * part));
+  const added = moves.flatMap(({ id }) => GAME_MOVE_CHECKS[id].map((check) => ({ id: `game-${id}-${check}`, in: id, check, text: BREACH, points: share(GAME_FAULT_SHARE) })));
+  const gearSpeed = road.faults.some((f) => f.check === 'gearSpeed') ? [] : [{ id: 'game-gear-speed', in: 'any', check: 'gearSpeed', text: GEAR_SPEED_TEXT, points: share(GEAR_FAULT_SHARE), every: GEAR_EVERY }];
+  return { ...road, commands, faults: [...road.faults, ...added, ...gearSpeed] };
+}
+
+/** Whether a manual car's gear does not fit its speed (game rule): moving in gear 1–5 more than `GEAR_SLACK` km/h off that gear's speed; `up` or `down` is the way to change. */
+export function gearAdvice({ gearbox, gear, speed, parked }) {
+  if (gearbox !== 'manual' || parked || !gear) return null;
+  const off = speed - GEAR_KMH[gear];
+  if (Math.abs(off) <= GEAR_SLACK) return null;
+  return off > 0 ? 'up' : 'down';
+}
 
 export const isSituation = (id) => SITUATIONS.includes(id);
 
@@ -155,7 +191,7 @@ function drawPlan(road, random, length) {
     at += Math.max(GAP.least, GAP.most - GAP.step * i) + Math.floor(random() * GAP.jitter);
     return entry;
   });
-  return road.commands.length ? [{ id: 'start', at: 0 }, ...plan, { id: 'finish', at: at + GAP.finish }] : plan;
+  return road.commands.some((c) => c.id === 'start') ? [{ id: 'start', at: 0 }, ...plan, { id: 'finish', at: at + GAP.finish }] : plan;
 }
 
 /**
@@ -164,10 +200,11 @@ function drawPlan(road, random, length) {
  * `practice` (Thử thách hằng ngày): every fault is still taken off, but nothing ends the drive before the plan is done; `end` then says how it went.
  * `closed`: the commands and situations already over, in order, `{ id, name, clean }` (`clean`: no fault while it was on).
  */
-export function startDrive({ road, gearbox, random, practice = false, length = 0 }) {
+export function startDrive({ road: given, gearbox, random, practice = false, length = 0 }) {
+  const road = gameRoad(given);
   const state = {
     road, gearbox, practice, lane: EDGE, speed: 0, gear: 0, parked: true, blinker: null, brake: false, handbrake: true, belt: false, hazard: false, distance: 0, time: 0,
-    score: road.start, faults: [], end: null, plan: drawPlan(road, random, length), next: 0, active: [], closed: [], lowGear: 0, lastLane: null,
+    score: road.start, faults: [], end: null, plan: drawPlan(road, random, length), next: 0, active: [], closed: [], lowGear: 0, gearSpeed: 0, lastLane: null,
   };
   return openDue(state);
 }
@@ -347,13 +384,20 @@ function runEvents(state) {
   return { ...next, active };
 }
 
-/** Lỗi of using a high gear too slowly, every `every` seconds it lasts (manual only). */
-function lowGearFaults(state, seconds) {
-  const rule = faultOf(state.road, 'any', 'lowGear');
-  if (!rule || !geared(state) || state.parked || !(state.gear >= rule.gear && state.speed < rule.kmh)) return { ...state, lowGear: 0 };
-  let next = { ...state, lowGear: state.lowGear + seconds };
-  while (next.lowGear >= rule.every && !next.end) next = { ...fault(next, 'any', 'lowGear'), lowGear: next.lowGear - rule.every };
+/** The `any` fault for `check` once every `every` seconds that `on` lasts, its seconds kept in the state under the check's name. */
+function everyFaults(state, check, on, seconds) {
+  const rule = faultOf(state.road, 'any', check);
+  if (!rule || !on) return { ...state, [check]: 0 };
+  let next = { ...state, [check]: state[check] + seconds };
+  while (next[check] >= rule.every && !next.end) next = { ...fault(next, 'any', check), [check]: next[check] - rule.every };
   return next;
+}
+
+/** Lỗi of a manual gear that does not fit the speed: `lowGear` (the rule set's high gear too slowly), else `gearSpeed` (`gearAdvice`, game rule). */
+function gearFaults(state, seconds) {
+  const low = faultOf(state.road, 'any', 'lowGear');
+  const lugging = Boolean(low) && geared(state) && !state.parked && state.gear >= low.gear && state.speed < low.kmh;
+  return everyFaults(everyFaults(state, 'lowGear', lugging, seconds), 'gearSpeed', !lugging && gearAdvice(state) !== null, seconds);
 }
 
 /** The plan is done (on a road test, the finish judged): đạt with the Điểm thi still at the pass mark, or, in practice, how it went. */
@@ -370,7 +414,7 @@ export function tick(state, seconds) {
   const moved = { ...state, speed, distance, time: state.time + seconds, parked: speed === 0, dt: seconds };
   const leaving = state.distance === 0 && distance > 0 && state.active.some((e) => e.id === 'start');
   const started = leaving ? departure(patch(moved, moved.active.find((e) => e.id === 'start'), { departed: true }), state) : moved;
-  const { dt, ...ran } = runEvents(pastLine(lowGearFaults(started, seconds)));
+  const { dt, ...ran } = runEvents(pastLine(gearFaults(started, seconds)));
   return finished(ran.end ? ran : openDue(ran));
 }
 

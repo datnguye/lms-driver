@@ -256,7 +256,8 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Tình huống bất ngờ | `surprise`, `SURPRISE_LEAD` | Người đi bộ, đường nhánh hay xe ngược chiều hiện muộn (45 m trước vạch), không thấy trước. |
 | Luật chơi | `.game-rules`, `rulesHtml()` | Khối gập ở màn hình bắt đầu: Điểm thi, khi nào hết lượt, câu Đúng/Sai, phím. |
 | Nhật ký lỗi | `Drive.faults` (`id`, `text`, `cause`, `points`, `at`) | Các lỗi đã trừ trong lượt lái, theo thứ tự, kèm mét trên đường; nguồn của **Vì sao trừ điểm?**. |
-| Luật trò chơi | `GAME_ROAD`, `THEORY_TEXT`, hằng của `road-test.js` | Điều trò chơi tự đặt khi văn bản không có (khoảng mét, tốc độ, đường của hạng A1, A, B1, trừ điểm khi trả lời sai); tới người học luôn kèm *(luật trò chơi)*. |
+| Luật trò chơi | `GAME_ROAD`, `gameRoad()`, `THEORY_TEXT`, hằng của `road-test.js` | Điều trò chơi tự đặt khi văn bản không có (khoảng mét, tốc độ, đường của hạng A1, A, B1, lệnh vượt xe và chuyển làn khi bộ luật không có, trừ điểm khi trả lời sai); tới người học luôn kèm *(luật trò chơi)*. |
+| Số hợp tốc độ | `gearAdvice()`, `GEAR_SLACK`, `check: 'gearSpeed'` | Số sàn mà tốc độ cách tốc độ của số không quá 10 km/h; lệch thì bảng đồng hồ hiện ↑ hay ↓ và mỗi 3 giây trừ Điểm thi (luật trò chơi). |
 | Loại xe | `vehicleOf()` (`motorbike`, `car`, `truck`, `bus`, `trailer`) | Xe của hạng trong trò chơi, theo nhóm ở `classes.json`: xe máy, ô tô con, xe tải, xe khách, xe kéo rơ moóc; mọi loại trừ xe máy có số. |
 | Mẫu xe | `MODELS`, `catalogue(vehicle)` | Món **Xe** ở Gara của loại xe không phải xe máy (ô tô con: Sedan, Hatchback, SUV…). |
 | Lượt lái | `Run.drive`, `startDrive()` (`practice`, `length`), `Drive.closed` | Phần lái của một lượt chạy: xe, kế hoạch lệnh và tình huống, Điểm thi, nhật ký lỗi; luyện tập (Thử thách hằng ngày) không hết sớm. |

@@ -1,23 +1,24 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { GAME_ROAD, gameRoad } from '../../src/web/features/game/business/road-test.js';
 
 /** A careful learner for the Chạy Bằng Lái e2e journeys: on the page's fake clock it reads the command bubble and the dashboard, does what each command or situation asks, and judges each Đúng/Sai gate. */
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const DATA = path.resolve(ROOT, process.env.LMS_DATA ?? '../lms-data');
-const GAME_EVENTS = [{ id: 'light', name: 'Đèn tín hiệu' }, { id: 'pedestrian', name: 'Người đi bộ qua đường' }, { id: 'oncoming', name: 'Xe đi ngược chiều' }];
 const WAITS = ['light', 'pedestrian', 'minorRoad'];
 const read = (...parts) => JSON.parse(fs.readFileSync(path.join(DATA, ...parts), 'utf8'));
 
 /** Bộ câu biển báo, the same for every module. */
 export const SIGNS = read('signs.json');
 
-/** What the learner needs of module `id` under rule set `rule` (its id): the names of its commands and situations, the gear the start asks for. */
+/** What the learner needs of module `id` under rule set `rule` (its id): the names of the commands and situations of the road the game drives (`gameRoad`), the gear the start asks for. */
 export function course(id, rule) {
   const module = read(id, 'module.json');
   const road = module.rules.find((r) => r.id === rule)?.road;
-  const events = road ? [...road.commands, ...road.situations] : GAME_EVENTS;
+  const driven = gameRoad(road ?? GAME_ROAD);
+  const events = [...driven.commands, ...driven.situations];
   return { road, idOf: (name) => events.find((e) => e.name === name)?.id ?? null, startGear: road?.commands[0].gear ?? 1 };
 }
 
@@ -81,6 +82,15 @@ export async function obey(page, { idOf, startGear }, { right = () => true, skip
   };
   const tap = async () => { await page.keyboard.down(' '); await run(100); await page.keyboard.up(' '); };
   const moveOff = async () => { await press('ArrowDown', 5); await press('ArrowUp', 2); };
+  const keepRight = async () => { if (!lane) { await signal('right'); await press('ArrowRight'); lane = 1; await unsignal(); } };
+  const swerve = async (side) => {
+    const [out, back] = side === 'left' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+    await signal(side);
+    await press(out);
+    await signal(side === 'left' ? 'right' : 'left');
+    await press(back);
+    await unsignal();
+  };
   await run(50);
   for (let i = 0; i < limit; i += 1) {
     const now = await glance(page);
@@ -120,13 +130,10 @@ export async function obey(page, { idOf, startGear }, { right = () => true, skip
     } else if (WAITS.includes(id) && !now.kmh) {
       while ((await glance(page)).cmd?.name === now.cmd.name) await run(250);
       await moveOff();
-    } else if (id === 'oncoming' && first) { await tap(); if (!lane) { await signal('right'); await toLane(1); await unsignal(); } }
-    else if (id === 'overtake' && first) { await press('h'); await signal('left'); await toLane(lane - 1); await unsignal(); }
+    } else if (id === 'oncoming' && first) { await tap(); await keepRight(); await run(1700); }
+    else if (id === 'overtake' && first) { await press('h'); await swerve('left'); }
     else if (id === 'laneChange' && first) {
-      const side = now.cmd.dir.includes('trái') ? 'left' : 'right';
-      await signal(side);
-      await toLane(lane + (side === 'left' ? -1 : 1));
-      await unsignal();
+      await swerve(now.cmd.dir.includes('trái') ? 'left' : 'right');
     } else if ((id === 'turnLeft' || id === 'turnRight') && first) {
       await tap();
       await signal(id === 'turnLeft' ? 'left' : 'right');

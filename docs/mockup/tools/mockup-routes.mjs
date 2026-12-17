@@ -126,6 +126,7 @@ export const VIEWS = [
   ['game-idle-a1', 'game-idle-a1', '', []],
   ['game-oncoming-a1', 'game-oncoming-a1', '', []],
   ['game-overtake', 'game-overtake', '', []],
+  ['game-gear-off', 'game-gear-off', '', []],
   ['game-hazard', 'game-hazard', '', []],
   ['game-hazard-placed', 'game-hazard-placed', '', []],
   ['game-finish-ahead', 'game-finish-ahead', '', []],

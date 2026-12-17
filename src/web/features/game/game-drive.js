@@ -1,4 +1,4 @@
-import { EDGE, isSituation, MOVE_OFF_GEAR, SETTLE_SECONDS, windowOf } from './business/road-test.js';
+import { EDGE, gearAdvice, isSituation, MOVE_OFF_GEAR, SETTLE_SECONDS, windowOf } from './business/road-test.js';
 import { ICON, esc } from '../../core/presentation/format.js';
 
 /**
@@ -32,6 +32,15 @@ export function gearText({ gearbox, gear }) {
   if (gearbox === 'automatic') return gear ? 'D' : 'P';
   return '';
 }
+
+/** Seconds a gear must not fit the speed before the dashboard says so: a gear change the car is still catching up with is not shown. */
+const GEAR_WARN_SECONDS = 1.5;
+
+/** The arrow beside the gear when a manual gear has not fit the speed for `GEAR_WARN_SECONDS` (`gearAdvice`, game rule): ↑ to change up, ↓ to change down, else empty. */
+export const gearArrow = (drive) => (drive.gearSpeed >= GEAR_WARN_SECONDS ? { up: '↑', down: '↓' }[gearAdvice(drive)] : '') ?? '';
+
+/** What the live region reads when the gear stops fitting the speed. */
+export const gearOffWords = (drive) => `Số ${drive.gear} không hợp ${Math.ceil(drive.speed)} km/h: ${gearAdvice(drive) === 'up' ? 'lên' : 'xuống'} số.`;
 
 /** The names of the two gear buttons: Số − and Số + (on a xe máy: Chậm, Nhanh). */
 export const gearWords = (gearbox) => (gearbox === 'none' ? ['Chậm', 'Nhanh'] : ['Số −', 'Số +']);
@@ -173,7 +182,7 @@ export function controlsHtml(drive) {
   return `<div class="game-dash" id="game-dash">
       <span class="game-blink" id="game-blink-left" aria-hidden="true">${GLYPH.blinkLeft}</span>
       <span class="game-dash-cell"><b id="game-kmh">0</b> km/h</span>
-      ${gearbox === 'none' ? '' : `<span class="game-dash-cell game-gear" id="game-gear-cell"><span class="lbl-sm">Số</span> <b id="game-gear">${gearText(drive)}</b></span>`}
+      ${gearbox === 'none' ? '' : `<span class="game-dash-cell game-gear${gearArrow(drive) ? ' off' : ''}" id="game-gear-cell"><span class="lbl-sm">Số</span> <b id="game-gear">${gearText(drive)}</b><span class="game-gear-hint" id="game-gear-hint" aria-hidden="true">${gearArrow(drive)}</span></span>`}
       <span class="game-dash-cell"><b id="game-metres">0</b> m</span>
       <span class="game-blink" id="game-blink-right" aria-hidden="true">${GLYPH.blinkRight}</span>
     </div>

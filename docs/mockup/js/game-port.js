@@ -8,7 +8,7 @@ const CAUSES = {
   belt: 'Chưa thắt dây an toàn', signal: 'Dừng xe không xi nhan phải', handbrake: 'Dừng xe không kéo phanh tay', gears: 'Không lên số kịp', late: 'Xuất phát quá chậm',
   signalOff: 'Quên tắt xi nhan trái', warn: 'Vượt xe không còi hay nháy pha', twoLanes: 'Chuyển hai làn một lúc', slow: 'Không giảm tốc', lane: 'Không vào làn rẽ',
   neutral: 'Dừng xe không về số N hay P', triangle: 'Không đặt biển cảnh báo', edge: 'Dừng xe không sát lề phải', gearDown: 'Không giảm số trước khi dừng', pastLine: 'Dừng quá vạch dừng',
-  red: 'Vượt đèn đỏ', accident: 'Ở làn trái khi gặp xe ngược chiều', laneSignal: 'Đổi làn không xi nhan', lowGear: 'Số cao mà chạy chậm', ignored: 'Không làm theo lệnh',
+  red: 'Vượt đèn đỏ', accident: 'Ở làn trái khi gặp xe ngược chiều', laneSignal: 'Đổi làn không xi nhan', lowGear: 'Số cao mà chạy chậm', gearSpeed: 'Số không hợp tốc độ', ignored: 'Không làm theo lệnh',
 };
 const THEORY_CAUSE = 'Trả lời sai câu Đúng/Sai';
 const causeOf = (where, check) => CAUSES[`${where}.${check}`] ?? CAUSES[check];
@@ -1864,7 +1864,7 @@ function stepTraffic(traffic, drive, events, dt) {
 }
 return { newTraffic, blockedLanes, freeLane, stepTraffic };
 })();
-/** Ported from src/web/features/game/game-drive.js (keep in step; generated, do not edit by hand): gearText, gearWords, tipOf, metresLeft, bubbleKey, bubbleHtml, FINISH_PREVIEW, previewOf, previewHtml, idleWords, idleHtml, leadOf, startWords, faultWords, faultFlash, contextOf, contextHtml, controlsHtml, sceneryOf, pastAfter, speak, hush, isSituation. */
+/** Ported from src/web/features/game/game-drive.js (keep in step; generated, do not edit by hand): gearText, gearArrow, gearOffWords, gearWords, tipOf, metresLeft, bubbleKey, bubbleHtml, FINISH_PREVIEW, previewOf, previewHtml, idleWords, idleHtml, leadOf, startWords, faultWords, faultFlash, contextOf, contextHtml, controlsHtml, sceneryOf, pastAfter, speak, hush, isSituation. */
 const DRIVE = (() => {
 const GAME_WINDOW = 80;
 const SCENE_LEAD = 60;
@@ -1880,7 +1880,14 @@ function windowOf(road, entry) {
   if (entry.surprise) return SURPRISE_LEAD;
   return [...road.commands, ...road.situations].find((e) => e.id === entry.id)?.window ?? (isSituation(entry.id) ? SCENE_LEAD : GAME_WINDOW);
 }
-/**
+const GEAR_KMH = [0, 10, 20, 30, 40, 50];
+const GEAR_SLACK = 10;
+function gearAdvice({ gearbox, gear, speed, parked }) {
+  if (gearbox !== 'manual' || parked || !gear) return null;
+  const off = speed - GEAR_KMH[gear];
+  if (Math.abs(off) <= GEAR_SLACK) return null;
+  return off > 0 ? 'up' : 'down';
+}/**
  * The drive of Chạy Bằng Lái on the page: the dashboard (speed, gear, blinkers, distance), the control bar and the context buttons, the bubble of the sát hạch viên's command or the situation ahead
  * with its first-time tip, the words read out, the voice, and the scenery list the canvas draws. Pure text and HTML builders but `speak`.
  */
@@ -1911,6 +1918,15 @@ function gearText({ gearbox, gear }) {
   if (gearbox === 'automatic') return gear ? 'D' : 'P';
   return '';
 }
+
+/** Seconds a gear must not fit the speed before the dashboard says so: a gear change the car is still catching up with is not shown. */
+const GEAR_WARN_SECONDS = 1.5;
+
+/** The arrow beside the gear when a manual gear has not fit the speed for `GEAR_WARN_SECONDS` (`gearAdvice`, game rule): ↑ to change up, ↓ to change down, else empty. */
+const gearArrow = (drive) => (drive.gearSpeed >= GEAR_WARN_SECONDS ? { up: '↑', down: '↓' }[gearAdvice(drive)] : '') ?? '';
+
+/** What the live region reads when the gear stops fitting the speed. */
+const gearOffWords = (drive) => `Số ${drive.gear} không hợp ${Math.ceil(drive.speed)} km/h: ${gearAdvice(drive) === 'up' ? 'lên' : 'xuống'} số.`;
 
 /** The names of the two gear buttons: Số − and Số + (on a xe máy: Chậm, Nhanh). */
 const gearWords = (gearbox) => (gearbox === 'none' ? ['Chậm', 'Nhanh'] : ['Số −', 'Số +']);
@@ -2052,7 +2068,7 @@ function controlsHtml(drive) {
   return `<div class="game-dash" id="game-dash">
       <span class="game-blink" id="game-blink-left" aria-hidden="true">${GLYPH.blinkLeft}</span>
       <span class="game-dash-cell"><b id="game-kmh">0</b> km/h</span>
-      ${gearbox === 'none' ? '' : `<span class="game-dash-cell game-gear" id="game-gear-cell"><span class="lbl-sm">Số</span> <b id="game-gear">${gearText(drive)}</b></span>`}
+      ${gearbox === 'none' ? '' : `<span class="game-dash-cell game-gear${gearArrow(drive) ? ' off' : ''}" id="game-gear-cell"><span class="lbl-sm">Số</span> <b id="game-gear">${gearText(drive)}</b><span class="game-gear-hint" id="game-gear-hint" aria-hidden="true">${gearArrow(drive)}</span></span>`}
       <span class="game-dash-cell"><b id="game-metres">0</b> m</span>
       <span class="game-blink" id="game-blink-right" aria-hidden="true">${GLYPH.blinkRight}</span>
     </div>
@@ -2107,5 +2123,5 @@ function speak(text, done) {
 
 /** Stop reading aloud (pause, the end). */
 const hush = () => globalThis.speechSynthesis?.cancel();
-return { gearText, gearWords, tipOf, metresLeft, bubbleKey, bubbleHtml, FINISH_PREVIEW, previewOf, previewHtml, idleWords, idleHtml, leadOf, startWords, faultWords, faultFlash, contextOf, contextHtml, controlsHtml, sceneryOf, pastAfter, speak, hush, isSituation };
+return { gearText, gearArrow, gearOffWords, gearWords, tipOf, metresLeft, bubbleKey, bubbleHtml, FINISH_PREVIEW, previewOf, previewHtml, idleWords, idleHtml, leadOf, startWords, faultWords, faultFlash, contextOf, contextHtml, controlsHtml, sceneryOf, pastAfter, speak, hush, isSituation };
 })();

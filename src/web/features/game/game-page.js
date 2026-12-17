@@ -4,9 +4,9 @@ import { BONUS_METRES, EVENT_POINTS, choose, drive as act, go, levelOf, multipli
 import { JOURNEY, isOpen, mapSigns, mapsOf, recordMapRun } from './business/game-maps.js';
 import { gameStats, itemOf, nextLocked, ruleText, selection, unlocked } from '../garage/business/game-unlocks.js';
 import { mulberry32 } from '../../core/business/random.js';
-import { GAME_ROAD, THEORY_TEXT, roadOf, theoryPoints } from './business/road-test.js';
+import { GAME_ROAD, GEAR_KMH, GEAR_SLACK, THEORY_TEXT, gameRoad, roadOf, theoryPoints } from './business/road-test.js';
 import { CAR_Y, LANE, PREVIEW_TARGET, drawScene, fitCanvas, present, readPalette } from './game-art.js';
-import { bubbleHtml, bubbleKey, metresLeft, previewHtml, previewOf, contextHtml, contextOf, controlsHtml, faultFlash, faultWords, gearText, hush, idleHtml, idleWords, leadOf, pastAfter, sceneryOf, speak, startWords, tipOf } from './game-drive.js';
+import { bubbleHtml, bubbleKey, metresLeft, previewHtml, previewOf, contextHtml, contextOf, controlsHtml, faultFlash, faultWords, gearArrow, gearOffWords, gearText, hush, idleHtml, idleWords, leadOf, pastAfter, sceneryOf, speak, startWords, tipOf } from './game-drive.js';
 import { progressHtml } from '../garage/game-garage.js';
 import { mapPickHtml } from './game-map-pick.js';
 import { drawRoad, drawRoadside } from './game-maps-art.js';
@@ -34,6 +34,8 @@ const PREVIEW_MS = 5000;
 const SWIPE = 30;
 const FLAG = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h13l-2 4 2 4H5"/></svg>';
 const SCORE_MS = 600;
+const GAME_MOVES_RULE = 'Mọi lượt đều có lệnh vượt xe và chuyển làn (bộ luật không có thì trò chơi thêm, luật trò chơi).';
+const gearRule = (road) => `Số sàn: mỗi số hợp một khoảng tốc độ (${GEAR_KMH.slice(1).map((kmh, i) => `số ${i + 1}: ${kmh - GEAR_SLACK}–${kmh + GEAR_SLACK} km/h`).join(', ')}); lệch quá ${gameRoad(road).faults.find((f) => f.check === 'gearSpeed').every} giây là trừ Điểm thi, đồng hồ hiện ↑ hay ↓ để đổi số (luật trò chơi).`;
 const VEHICLES = { motorbike: 'Xe máy', car: 'Ô tô con', truck: 'Xe tải', bus: 'Xe khách', trailer: 'Xe kéo rơ moóc' };
 const stopFault = (run) => run.drive.faults.find((f) => f.points === 'stop');
 const REASONS = {
@@ -175,7 +177,7 @@ const gearboxRadio = (gearbox) => {
 function driveWhat(ctx, m) {
   const road = roadOf(ruleOf(ctx, m));
   const what = road === GAME_ROAD
-    ? '<p class="game-what">Hạng này không thi đường trường: bạn lái <b>đường của trò chơi</b>, gặp đèn tín hiệu, người đi bộ, xe ngược chiều; lỗi ghi <i>(luật trò chơi)</i>.</p>'
+    ? '<p class="game-what">Hạng này không thi đường trường: bạn lái <b>đường của trò chơi</b>, gặp đèn tín hiệu, người đi bộ, xe ngược chiều, được lệnh vượt xe, chuyển làn; lỗi ghi <i>(luật trò chơi)</i>.</p>'
     : `<p class="game-what">Thi đường trường theo <b>${esc(road.source)}</b>: sát hạch viên ra lệnh, tình huống giao thông hiện trên đường; làm đúng và kịp, trong số mét của lệnh.</p>`;
   return `${what}<p class="game-scale"><b>Điểm thi</b> thang ${road.start}, đạt từ ${road.passMark}.</p>`;
 }
@@ -197,6 +199,7 @@ function rulesHtml(ctx, m) {
   const locked = practice ? '' : ' Về đích thì Điểm thi chốt, đường thưởng không trừ gì.';
   return `<details class="game-rules"><summary>Luật chơi</summary>
     <p><b>Điểm thi</b> bắt đầu ${road.start}, đạt từ ${road.passMark}; ${table}; ${end}. Giữa các bài là câu biển báo Đúng/Sai (trang tự soạn, không phải câu thi), xe đứng chờ: sai trừ ${theoryPoints(road)} Điểm thi (luật trò chơi).${locked}</p>
+    <p>${GAME_MOVES_RULE}${vehicleFor(ctx, m).gearbox === 'manual' ? ` ${gearRule(road)}` : ''}</p>
     ${keysHelp(vehicleFor(ctx, m).gearbox)}</details>`;
 }
 
@@ -392,7 +395,8 @@ function hud() {
 function dash() {
   const { drive } = state.run;
   const kmh = Math.ceil(drive.speed);
-  const text = [kmh, gearText(drive), Math.round(drive.distance), drive.blinker, drive.hazard, drive.brake].join('|');
+  const arrow = gearArrow(drive);
+  const text = [kmh, gearText(drive), arrow, Math.round(drive.distance), drive.blinker, drive.hazard, drive.brake].join('|');
   if (text !== state.dash) {
     state.dash = text;
     $('game-kmh').textContent = kmh;
@@ -400,6 +404,12 @@ function dash() {
     if (gear && gear.textContent !== gearText(drive)) {
       gear.textContent = gearText(drive);
       pop($('game-gear-cell'));
+    }
+    const hint = $('game-gear-hint');
+    if (hint && hint.textContent !== arrow) {
+      if (arrow) announce(gearOffWords(drive));
+      hint.textContent = arrow;
+      $('game-gear-cell').classList.toggle('off', Boolean(arrow));
     }
     $('game-metres').textContent = fmtNumber(Math.round(drive.distance));
     for (const side of ['left', 'right']) {
