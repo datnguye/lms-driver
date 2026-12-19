@@ -1,0 +1,28 @@
+.mono { font-family: ui-monospace, Menlo, monospace; font-size: .9em; }
+.card-link { color: inherit; text-decoration: none; }
+.card-link::after { content: ""; position: absolute; inset: 0; border-radius: 12px; }
+.card-link:focus-visible { outline: none; }
+.card-tracks { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; font-size: .92rem; }
+.card-tracks li { display: flex; gap: 8px; align-items: center; }
+.card-tracks .icon { color: var(--accent); }
+.class-search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel); padding: 0 12px; margin: 12px 0; max-width: 480px; }
+.class-search:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.class-search input { flex: 1; min-width: 0; min-height: 44px; border: 0; outline: 0; background: none; color: inherit; font: inherit; }
+.class-search kbd { font: inherit; font-size: .8rem; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+@media (hover: none) {
+  .class-search kbd { display: none; }
+}
+.class-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.class-card { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) 44px; gap: 12px; align-items: start; padding: 14px; }
+.class-card[hidden] { display: none; }
+.class-card:not(.off):hover { border-color: var(--accent); }
+.class-card:has(.card-link:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.class-card.off { border-style: dashed; background: none; }
+.class-card h3 { margin: 0; font-size: 1.05rem; }
+.class-card p { margin: 2px 0 0; font-size: .9rem; }
+.class-badge { display: grid; place-items: center; height: 56px; border-radius: 12px; font-weight: 800; background: var(--accent-fill); color: #fff; }
+.class-badge .icon { width: 34px; height: 34px; }
+.class-card.off .class-badge { background: var(--panel-2); color: var(--muted); }
+.class-card .pin { position: relative; z-index: 1; min-width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0; background: none; }
+.class-card .pin[aria-pressed="true"] { background: var(--accent-fill); color: #fff; }
+.class-card .pin[aria-pressed="true"] .icon { fill: currentColor; }

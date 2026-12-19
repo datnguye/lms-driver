@@ -1,0 +1,58 @@
+.verdict-box { text-align: center; padding: 28px 20px; border-radius: 12px; border: 2px solid; }
+.verdict-box.pass { border-color: var(--ok); }
+.verdict-box.fail { border-color: var(--bad); }
+.verdict-box .big { font-size: 2.2rem; font-weight: 800; letter-spacing: .02em; }
+.verdict-box.pass .big { color: var(--ok); }
+.verdict-box.fail .big { color: var(--bad); }
+.verdict-box .score { font-size: 1.3rem; font-weight: 700; }
+.donate-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--line-strong); }
+.donate-qr { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 320px; margin: 14px auto 0; }
+.donate-qr img { width: 240px; max-width: 100%; height: auto; border-radius: 10px; background: #fff; }
+.donate-qr p { margin: 0; }
+#donate-open { background: #ffdd00; border-color: #8a6d00; color: #1a1a1a; font-weight: 800; }
+#donate-open:hover { background: #f2c800; }
+#report-question { display: inline-flex; align-items: center; min-height: 24px; font-size: .82rem; }
+.mascot { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px auto 18px; max-width: 520px; text-align: left; }
+.mascot.happy .mascot-goat { animation: cheer .6s ease-in-out infinite alternate; }
+.mascot.happy .confetti { animation: sparkle .9s ease-in-out infinite alternate; }
+.mascot.sad .mascot-goat { animation: droop 1.8s ease-in-out infinite alternate; }
+.mascot.sad .tear { animation: tear 1.6s ease-in infinite; }
+.mascot .bubble { position: relative; margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line-strong); font-weight: 600; }
+.mascot .bubble::before { content: ""; position: absolute; left: -7px; top: 50%; width: 12px; height: 12px; background: var(--panel-2); border-left: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); transform: translateY(-50%) rotate(45deg); }
+@media (max-width: 520px) {
+  .mascot .bubble { font-size: .92rem; }
+}
+.wrong-link { display: inline-flex; align-items: flex-start; justify-content: center; min-width: 44px; min-height: 44px; }
+@media (max-width: 520px), (max-height: 500px) {
+  #rv-prev, #rv-next { justify-content: center; min-width: 44px; }
+}
+.verdict-actions { justify-content: center; }
+@media (max-width: 520px) {
+  #app:has(main.exam-page #rv-next) { height: auto; display: block; }
+  main.exam-page:has(#rv-next) { display: block; }
+  main.exam-page:has(#rv-next) .exam > section, main.exam-page:has(#rv-next) .q-body { overflow: visible; }
+}
+@media (max-width: 520px) {
+  main.exam-page:has(#rv-next) .q-actions { position: sticky; bottom: 0; z-index: 2; background: var(--panel); }
+}
+@media (max-width: 480px) {
+  .verdict-actions { flex-direction: column; align-items: stretch; }
+  .verdict-actions > :is(a, button) { justify-content: center; }
+  .wrong-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .wrong-table tr { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .wrong-table td { border: 0; padding: 0; text-align: left; }
+  .wrong-table td:nth-child(-n+2) { grid-column: 1 / -1; }
+  .wrong-table .wrong-link { min-height: 24px; }
+  .wrong-table .wrong-link::before { content: "Câu\a0"; }
+  .wrong-table td[data-label]::before { content: attr(data-label) " "; color: var(--muted); }
+  .wrong-table td[data-label]:last-child::before { content: "· " attr(data-label) " "; }
+}
+.duel-compare { margin-top: 16px; }
+.duel-line { margin: 0 0 12px; }
+@media (max-width: 480px) {
+  .duel-compare .row > * { flex: 1 1 100%; justify-content: center; }
+}
+@keyframes cheer { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-6px) rotate(6deg); } }
+@keyframes sparkle { from { opacity: .3; } to { opacity: 1; } }
+@keyframes droop { from { transform: rotate(-3deg); } to { transform: rotate(3deg) translateY(2px); } }
+@keyframes tear { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }

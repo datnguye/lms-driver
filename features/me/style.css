@@ -1,0 +1,9 @@
+label:has(+ #restore-file:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+#restore-result { display: block; margin-top: 12px; white-space: normal; }
+.me-sec > h2 { margin: 24px 0 10px; }
+.me-sec + .me-sec { margin-top: 28px; }
+.me-note { margin-top: 16px; }
+.me-classes { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 12px; }
+.restore-msg { margin: 12px 0 0; font-weight: 700; }
+.restore-msg.ok { color: var(--ok); }
+.restore-msg.bad { color: var(--bad); }
