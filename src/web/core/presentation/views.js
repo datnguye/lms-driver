@@ -150,7 +150,7 @@ export function consentDialog({ ads, analytics }, saved, manage) {
 
 export function siteFooter(ctx, kind) {
   const feedback = feedbackLink(ctx, 'feedback', 'Góp ý');
-  return `${CREDIT} · <a href="#/privacy">Quyền riêng tư</a>${showConsent(kind, ctx.catalog, null) ? ' · <button class="linkish" data-consent-settings="foot">Cài đặt quyền riêng tư</button>' : ''}${feedback && ` · ${feedback}`}`;
+  return `${CREDIT} · <a href="bien-bao/">Biển báo</a> · <a href="huong-dan/">Hướng dẫn</a> · <a href="#/privacy">Quyền riêng tư</a>${showConsent(kind, ctx.catalog, null) ? ' · <button class="linkish" data-consent-settings="foot">Cài đặt quyền riêng tư</button>' : ''}${feedback && ` · ${feedback}`}`;
 }
 
 export function feedbackLink(ctx, id, label, moduleId, questionId) {

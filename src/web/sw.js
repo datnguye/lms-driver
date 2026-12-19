@@ -16,8 +16,11 @@ async function keep(request, response) {
   return response;
 }
 
+/** The kept copy; a page that was never kept leads to the kept home page, by redirect because the home page's paths are relative. */
 async function kept(request) {
-  return (await caches.match(request, { ignoreSearch: true })) ?? (request.mode === 'navigate' ? caches.match('./') : undefined);
+  const copy = await caches.match(request, { ignoreSearch: true });
+  if (copy || request.mode !== 'navigate') return copy;
+  return (await caches.match('./')) && Response.redirect('./');
 }
 
 async function networkFirst(request) {

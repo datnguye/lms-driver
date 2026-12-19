@@ -38,7 +38,7 @@ function worker({ version = 'v2', files = ['assets/style.css'], stores = {}, put
   };
   const self = { location: new URL(SITE), addEventListener: (type, handler) => { handlers[type] = handler; }, skipWaiting: async () => { net.took = true; }, clients: { claim: async () => { net.claimed = true; } } };
   const behind = [];
-  vm.runInNewContext(fill ? fillServiceWorker(SOURCE, { version, files, data: `${DATA}/user/data/main/` }) : SOURCE, { self, caches, fetch, URL, TypeError });
+  vm.runInNewContext(fill ? fillServiceWorker(SOURCE, { version, files, data: `${DATA}/user/data/main/` }) : SOURCE, { self, caches, fetch, URL, TypeError, Response: { redirect: (to) => ({ redirect: new URL(to, `${SITE}/`).href }) } });
   const run = (type, event) => new Promise((resolve) => handlers[type]({ ...event, waitUntil: resolve }));
   const ask = (url, method = 'GET', mode = 'cors') => new Promise((resolve) => {
     let answered = false;
@@ -147,7 +147,7 @@ test('offline, a page never opened falls back to the kept home page; other reque
   const sw = worker();
   await sw.run('install', {});
   sw.net.online = false;
-  assert.equal((await sw.ask(`${SITE}/cau-hoi/12/`, 'GET', 'navigate')).body, './');
+  assert.equal((await sw.ask(`${SITE}/cau-hoi/12/`, 'GET', 'navigate')).redirect, `${SITE}/`, 'sent to the home page itself, whose relative paths would break under another address');
   await assert.rejects(sw.ask(`${SITE}/cau-hoi/12/data.json`), TypeError);
 });
 

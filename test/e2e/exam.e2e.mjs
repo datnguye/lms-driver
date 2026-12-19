@@ -125,6 +125,7 @@ const formValues = async (page, selector) => {
 test('Góp ý opens the empty form, Báo lỗi câu hỏi fills in the class and question; a pass invites a coffee, a fail does not', async () => {
   const page = await freshPage({ config: { feedback: FORM, donate: DONATE } });
   assert.deepEqual(await formValues(page, '#tail-foot #feedback'), ['', '']);
+  assert.deepEqual(await page.$$eval('#tail-foot a:not([href^="http"], [href^="#"])', (links) => links.map((a) => [a.textContent, a.getAttribute('href')])), [['Biển báo', 'bien-bao/'], ['Hướng dẫn', 'huong-dan/']], 'the pages for Google are reachable from the app');
   const exam = await passExam(page);
   assert.equal(await page.isVisible('.donate-qr img'), false);
   await page.focus('#donate-open');

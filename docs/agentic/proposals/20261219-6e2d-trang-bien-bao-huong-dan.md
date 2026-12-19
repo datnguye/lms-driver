@@ -21,7 +21,8 @@ AdSense từ chối trang vì nội dung ít giá trị (12/12/2026). Người t
 1. **Trang biển báo**: `/bien-bao/`, từng nhóm, từng biển.
 2. **Cùng bài thi**: các hạng thi sa hình giống nhau chung trang; đường dẫn cũ là **trang chuyển**.
 3. Ba **bài hướng dẫn**: 60 câu điểm liệt, lỗi sa hình hạng B, biển báo dễ nhầm.
-4. Nộp lại AdSense sau khi Google đã lập chỉ mục các trang này (việc của chủ trang).
+4. Chân trang của trang học có link **Biển báo** và **Hướng dẫn** (mockup có cùng hai link).
+5. Nộp lại AdSense sau khi Google đã lập chỉ mục các trang này (việc của chủ trang).
 
 ## Thay đổi đặc tả
 

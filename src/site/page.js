@@ -43,7 +43,7 @@ ${appLinks(up)}
 <main id="main" class="google-page">
 ${body(up)}
 </main>
-<footer class="site-foot google-foot">${CREDIT} · <a href="${up}gioi-thieu/">Giới thiệu</a> · <a href="${up}huong-dan/">Hướng dẫn</a> · <a href="${up}bien-bao/">Biển báo</a> · <a href="${up}#/privacy">Quyền riêng tư</a></footer>
+<footer class="site-foot google-foot">${CREDIT} · <a href="${up}gioi-thieu/">Giới thiệu</a> · <a href="${up}bien-bao/">Biển báo</a> · <a href="${up}huong-dan/">Hướng dẫn</a> · <a href="${up}#/privacy">Quyền riêng tư</a></footer>
 </body>
 </html>
 `;

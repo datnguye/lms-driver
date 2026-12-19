@@ -473,7 +473,7 @@ function header() {
 }
 
 function siteFooter() {
-  return `<footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="#/privacy">Quyền riêng tư</a>${(S.ads || S.analytics) && !/\/rehearse(\/\d+)?$|\/(play|game|daily|garage|race)(\/[\w-]+)?$/.test(S.route) ? ' · <button class="linkish" data-consent-settings="foot">Cài đặt quyền riêng tư</button>' : ''} · <a id="feedback" href="${esc(feedbackUrl())}" target="_blank" rel="noopener noreferrer">Góp ý<span class="sr-only"> (mở tab mới)</span></a></footer>`;
+  return `<footer class="site-foot">Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0) · <a href="https://thibanglai.datnguye.me/bien-bao/">Biển báo</a> · <a href="https://thibanglai.datnguye.me/huong-dan/">Hướng dẫn</a> · <a href="#/privacy">Quyền riêng tư</a>${(S.ads || S.analytics) && !/\/rehearse(\/\d+)?$|\/(play|game|daily|garage|race)(\/[\w-]+)?$/.test(S.route) ? ' · <button class="linkish" data-consent-settings="foot">Cài đặt quyền riêng tư</button>' : ''} · <a id="feedback" href="${esc(feedbackUrl())}" target="_blank" rel="noopener noreferrer">Góp ý<span class="sr-only"> (mở tab mới)</span></a></footer>`;
 }
 function adSlot() {
   if (!S.ads || !S.consent || S.consent.ads === 'none' || /\/rehearse(\/\d+)?$/.test(S.route)) return '';
