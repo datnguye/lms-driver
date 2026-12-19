@@ -29,7 +29,12 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Hạt giống | `Run.seed`, `startRun({ seed })` | Số quyết định câu biển báo và kế hoạch lái của một lượt chạy; cùng hạt giống và cùng câu là cùng lượt. |
 | Cài lên màn hình chính | `manifest.webmanifest`, `sw.js` | Trang cài như app và dùng được khi mất mạng sau lần mở đầu. |
 | Từ lúc học tới ngày thi | `journey.timeline`, `timelineHtml()` | Dòng thời gian ở đầu **Lộ trình lấy bằng**: các mốc từ khai giảng tới ngày thi, mỗi mốc kèm thời hạn luật cho. |
-| Trang cho Google | `src/site/`, `sitePages()` | HTML tĩnh dựng lúc build cho từng câu, chương, hạng và hướng dẫn của hạng (lộ trình, ngày thi, sa hình và từng bài) và trang **Giới thiệu** (`aboutPage()`, `/gioi-thieu/`), để Google tìm thấy; dẫn vào trang học. |
+| Trang cho Google | `src/site/`, `sitePages()` | HTML tĩnh dựng lúc build cho từng câu, chương, hạng và hướng dẫn của hạng (lộ trình, ngày thi, sa hình và từng bài), từng biển báo, bài hướng dẫn và trang **Giới thiệu** (`aboutPage()`, `/gioi-thieu/`), để Google tìm thấy; dẫn vào trang học. |
+| Trang biển báo | `signPages()`, `/bien-bao/`, `/bien-bao/<nhóm>/`, `/bien-bao/<id>/` | Trang cho Google của Bộ câu biển báo: danh sách nhóm, từng nhóm, từng biển. |
+| Nhóm biển | `sign-groups.json`, `Sign.group` | Một trong sáu nhóm của Bộ câu biển báo, có tên và giới thiệu. |
+| Bài hướng dẫn | `guides.json`, `guidePages()`, `/huong-dan/<id>/` | Bài do trang tự viết, có căn cứ và ngày kiểm chứng, dẫn tới câu hỏi, biển báo và bài sa hình theo số. |
+| Cùng bài thi | `simGroups()`, `simPath()` | Các hạng thi sa hình cùng loại sân, cùng bộ luật và quy định xe số tự động, cùng nhãn Beta, cùng số bài và cùng bài 1; chung trang sa hình cho Google. |
+| Trang chuyển | `movedPage()`, `moved` | Trang để lại ở đường dẫn đã gộp, chuyển ngay tới trang chung. |
 | Hướng dẫn lấy bằng | `guides()`, `/hang/<id>/{lo-trinh,ngay-thi,sa-hinh}/` | Khối link trên trang hạng cho Google tới các trang lộ trình, ngày thi, sa hình mà module có. |
 | Sân xe mô tô | `course.kind: "motorbike"`, `courseKind()` | Sân sa hình hạng A1, A: hình số 8, vạch đường thẳng, đường có vạch cản, đường gồ ghề, vẽ theo kích thước QCVN 15:2026, có đường đi mẫu cho xe máy thi; không khẩu lệnh. |
 | Sân hình | `course.kind: "figure"`, `courseKind()`, `marksSvg()` | Sân sa hình hạng B1, BE, C1E, CE, D1E, D2E, DE: một hay hai hình (hình chữ chi; hình 05 cọc chuẩn; ghép xe dọc) vẽ từ nét như sân xe mô tô, có đường đi mẫu cho xe ba bánh thi hay đoàn xe thi; không khẩu lệnh, không chọn hộp số. |

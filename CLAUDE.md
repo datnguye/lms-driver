@@ -46,9 +46,9 @@ src/web/                index.html, config.json, sw.js, assets/ (style.css: shar
   core/data/            repository storage load-error: fetch and Web Storage, no rules (100% unit coverage)
   features/index.js     the registry: one import + one entry per feature
   features/<feature>/   index.js (routes, handlers, css), views, business/ (pure, 100% unit coverage), style.css
-src/site/               pages.js: the pages for Google (one per question, chapter, licence class), written by `npm run site` with sitemap.xml
+src/site/               the pages for Google: pages.js (questions, chapters, licence classes), sim-pages.js (sa hình, shared by classes with the same test), sign-pages.js (road signs, articles), page.js (the shell); written by `npm run site` with sitemap.xml
 src/worker/             the news server (Cloudflare Worker): reads the papers' RSS for Tin tức; deployed by .github/workflows/news-worker.yml
-../lms-data/            separate repo github.com/datnguye/lms-data (index.json; signs.json, signs/ the games' road signs; <id>/ module.json, questions.json, images/), cloned beside this one
+../lms-data/            separate repo github.com/datnguye/lms-data (index.json; signs.json, signs/ the road signs; sign-groups.json, guides.json for the pages for Google; <id>/ module.json, questions.json, images/), cloned beside this one
 test/                   mirrors src/ (test/web/, test/worker/), .claude/hooks/ (test/hooks/) and .github/scripts/ (test/scripts/); e2e/ (Playwright); helpers.mjs
 .github/workflows/      pages.yml: verify on every PR; on main, publish _site/ to the gh-pages branch. news-worker.yml deploys src/worker/; question-bank.yml (with .github/scripts/question-bank.mjs) opens an issue when the papers report a new question bank
 docs/agentic/           the contract

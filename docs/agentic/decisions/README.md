@@ -35,3 +35,4 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0029](0029-google-analytics-co-hoi-y.md) | Đếm lượt truy cập bằng Google Analytics, chỉ sau khi người học đồng ý (thu hẹp 0002, 0026; thay một phần 0011) | Chấp nhận |
 | [0030](0030-san-hinh-xe-theo-hang.md) | Sân hình: B1 và các hạng E vẽ từ nét, xe theo hạng, rơ moóc kéo theo; người chấm theo bộ luật (mở rộng 0019, 0020) | Chấp nhận |
 | [0031](0031-cau-bien-bao-tu-soan.md) | Trò chơi hỏi câu biển báo tự soạn, không dùng lại câu của bộ 600 (thay 0025 về đáp án gộp, một phần 0021, 0022, 0023, 0024) | Chấp nhận |
+| [0032](0032-gop-trang-sa-hinh-trung.md) | Gộp trang sa hình của các hạng cùng bài thi, thêm trang biển báo và bài hướng dẫn (mở rộng 0017) | Chấp nhận |

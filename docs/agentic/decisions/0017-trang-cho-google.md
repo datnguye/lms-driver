@@ -1,6 +1,6 @@
 # 0017. Trang tĩnh cho Google lúc build (thu hẹp 0002, 0007, 0009)
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Chấp nhận (mở rộng bởi [0032](0032-gop-trang-sa-hinh-trung.md): gộp trang sa hình trùng bằng trang chuyển)
 - Ngày: 2026-12-05
 
 ## Bối cảnh
