@@ -1,6 +1,6 @@
 # 20261213-7a8e. Sân miền Đông chạy đúng chiều: xuất phát xong rẽ trái
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Đã giao
 - Tác giả: Dat Nguyen
 - Mục đặc tả bị đụng: "Module" (`note` của sân miền Đông), "Sơ đồ sân" (chữ *Dốc* của dốc chạy dọc)
 

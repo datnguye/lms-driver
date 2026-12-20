@@ -4,6 +4,7 @@
  * connections from abroad, where GitHub runs, so the feeds the news server reads stand in for it.
  */
 import { spawnSync } from 'node:child_process';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { parseFeed } from '../../src/worker/feed.js';
 import SETTINGS from '../../src/worker/sources.js';
@@ -15,6 +16,7 @@ const DAYS = 14;
 const TITLE_LIMIT = 256;
 const TITLE_PREFIX = 'Có thể có bộ câu hỏi mới: ';
 const DAY = 24 * 3600 * 1000;
+const RETRY_WAITS = [5000, 20000];
 
 /** The items, from the last fourteen days (so a few failed runs are caught up), whose title or summary is about a question bank or exam structure for the licence. */
 export function bankNews(items, now) {
@@ -62,17 +64,22 @@ function issueTitle(articles) {
   return `${TITLE_PREFIX}${title.length > room ? `${title.slice(0, room - 1).trimEnd()}…` : title}${others}`;
 }
 
+async function readFeed({ fetch, wait, url }, [pause, ...later] = RETRY_WAITS) {
+  const response = await fetch(url);
+  if (response.ok) return parseFeed(await response.text());
+  const busy = response.status === 429 || response.status >= 500;
+  if (!busy || pause === undefined) throw new Error(`HTTP ${response.status}`);
+  await wait(pause);
+  return readFeed({ fetch, wait, url }, later);
+}
+
 /**
  * Read every configured feed and open one issue listing the new matching articles not yet in any issue; returns how many articles it listed.
- * A feed that fails does not stop the others: their issues are opened first, then the run fails naming the broken feeds.
+ * A feed that answers 429 or 5xx is asked twice more, after a wait. A feed that still fails does not stop the others: their issues are opened first, then the run fails naming the broken feeds.
  */
-export async function watch({ fetch, run, log, now, sources = SETTINGS.sources }) {
+export async function watch({ fetch, run, log, now, wait, sources = SETTINGS.sources }) {
   const urls = sources.flatMap((source) => source.urls.map((url) => ({ url, name: source.name })));
-  const read = await Promise.allSettled(urls.map(async ({ url, name }) => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-    return parseFeed(await response.text()).map((item) => ({ item, source: name }));
-  }));
+  const read = await Promise.allSettled(urls.map(async ({ url, name }) => (await readFeed({ fetch, wait, url })).map((item) => ({ item, source: name }))));
   const failed = read.flatMap((result, i) => (result.status === 'rejected' ? [`${urls[i].url} (${result.reason.message})`] : []));
   const opened = await openIssues({ run, log, now, found: read.flatMap((result) => (result.status === 'fulfilled' ? result.value : [])) });
   if (failed.length) throw new Error(`feeds failed: ${failed.join(', ')}`);
@@ -97,6 +104,6 @@ async function openIssues({ run, log, now, found: all }) {
 
 /* node:coverage disable */
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await watch({ fetch: (url) => fetch(url, { headers: { 'User-Agent': 'thibanglai-question-bank' } }), run: spawnSync, log: console.log, now: Date.now() });
+  await watch({ fetch: (url) => fetch(url, { headers: { 'User-Agent': 'thibanglai-question-bank' } }), run: spawnSync, log: console.log, now: Date.now(), wait: sleep });
 }
 /* node:coverage enable */

@@ -1,6 +1,6 @@
 # 20261212-b1fb. Nhiều sân sa hình cho một module
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Đã giao
 - Tác giả: Dat Nguyen
 - Mục đặc tả bị đụng: "Kiến trúc", "Sa hình của module", "Trang cho Google", "Trang module", "Sa hình", "Thẻ bài", "Diễn tập"
 

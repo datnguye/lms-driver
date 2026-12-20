@@ -15,12 +15,13 @@ const FEED = rss(
 );
 const SOURCES = [{ name: 'Báo A', urls: ['https://a.example/rss'] }, { name: 'Báo B', urls: ['https://b.example/rss'] }];
 const serve = (body, status = 200) => async () => ({ ok: status === 200, status, text: async () => body });
+const noWait = async () => {};
 const issues = (bodies) => fakeRun([[['gh', 'issue', 'list'], completed(0, JSON.stringify(bodies.map((body) => ({ body }))))]]);
 const created = (run) => run.calls.filter((c) => c[1] === 'issue' && c[2] === 'create');
 
 test('one issue per run lists the recent articles about a question bank or exam structure for the licence', async () => {
   const run = issues([]);
-  assert.equal(await watch({ fetch: serve(FEED), run, log: collector(), now: NOW, sources: SOURCES }), 2, 'the same link in two feeds once');
+  assert.equal(await watch({ fetch: serve(FEED), run, log: collector(), now: NOW, wait: noWait, sources: SOURCES }), 2, 'the same link in two feeds once');
   assert.deepEqual(created(run).map((c) => c[4]), ['Có thể có bộ câu hỏi mới: Công bố bộ câu hỏi sát hạch lái xe mới và 1 bài khác']);
   assert.match(created(run)[0][8], /2 bài[\s\S]*### Công bố bộ câu hỏi sát hạch lái xe mới\n\nBáo A, 09\/12\/2026: https:\/\/bao\.example\/[\s\S]*### Cấu trúc đề thi bằng lái thay đổi[\s\S]*csgt\.bocongan\.gov\.vn\/van-ban[\s\S]*hạng B, A1/);
 });
@@ -28,28 +29,28 @@ test('one issue per run lists the recent articles about a question bank or exam 
 test('an older issue skips only the exact link, not one it merely starts with', async () => {
   const run = issues(['Link: https://bao.example/C%C3%B4ng-dai']);
   const feed = rss(item('Công bố bộ câu hỏi sát hạch', 'x', 'Thu, 10 Dec 2026 07:00:00 +0700', 'https://bao.example/C%C3%B4ng'));
-  assert.equal(await watch({ fetch: serve(feed), run, log: collector(), now: NOW, sources: SOURCES.slice(0, 1) }), 1);
+  assert.equal(await watch({ fetch: serve(feed), run, log: collector(), now: NOW, wait: noWait, sources: SOURCES.slice(0, 1) }), 1);
 });
 
 test('an article that already has an issue is skipped, and nothing new opens nothing', async () => {
   const run = issues(['Link: https://bao.example/C%C3%B4ng%20b%E1%BB%91%20b%E1%BB%99%20c%C3%A2u%20h%E1%BB%8Fi%20s%C3%A1t%20h%E1%BA%A1ch%20l%C3%A1i%20xe%20m%E1%BB%9Bi']);
   const log = collector();
-  assert.equal(await watch({ fetch: serve(FEED), run, log, now: NOW, sources: SOURCES.slice(0, 1) }), 1);
+  assert.equal(await watch({ fetch: serve(FEED), run, log, now: NOW, wait: noWait, sources: SOURCES.slice(0, 1) }), 1);
   assert.deepEqual(log.lines, ['1 new articles, 1 already have an issue']);
   const quiet = fakeRun();
-  assert.equal(await watch({ fetch: serve(rss()), run: quiet, log: collector(), now: NOW, sources: SOURCES }), 0);
+  assert.equal(await watch({ fetch: serve(rss()), run: quiet, log: collector(), now: NOW, wait: noWait, sources: SOURCES }), 0);
   assert.equal(quiet.calls.length, 0);
 });
 
 test('a long title is cut for GitHub, and an @ in it does not ping anyone', async () => {
   const run = issues([]);
   const long = `Bộ câu hỏi sát hạch @team #12 ${'rất dài '.repeat(40)}`;
-  await watch({ fetch: serve(rss(item(long, 'GPLX', 'Thu, 10 Dec 2026 07:00:00 +0700', 'https://bao.example/dai'))), run, log: collector(), now: NOW, sources: SOURCES.slice(0, 1) });
+  await watch({ fetch: serve(rss(item(long, 'GPLX', 'Thu, 10 Dec 2026 07:00:00 +0700', 'https://bao.example/dai'))), run, log: collector(), now: NOW, wait: noWait, sources: SOURCES.slice(0, 1) });
   const [issue] = created(run);
   assert.ok(issue[4].length <= 256 && issue[4].endsWith('…'));
   const many = issues([]);
   const items = Array.from({ length: 12 }, (_, i) => item(`${long} ${i}`, 'GPLX', 'Thu, 10 Dec 2026 07:00:00 +0700', `https://bao.example/dai-${i}`));
-  await watch({ fetch: serve(rss(...items)), run: many, log: collector(), now: NOW, sources: SOURCES.slice(0, 1) });
+  await watch({ fetch: serve(rss(...items)), run: many, log: collector(), now: NOW, wait: noWait, sources: SOURCES.slice(0, 1) });
   const [title] = created(many).map((c) => c[4]);
   assert.ok(title.length <= 256 && title.endsWith('… và 11 bài khác'), title);
   assert.match(issue[8], /@\u200bteam/);
@@ -59,11 +60,27 @@ test('a long title is cut for GitHub, and an @ in it does not ping anyone', asyn
 test('a broken feed does not stop the others, and the run still fails naming it; a failing gh is an error too', async () => {
   const run = issues([]);
   const mixed = async (url) => (url.startsWith('https://a') ? serve(FEED)() : serve('', 503)());
-  await assert.rejects(watch({ fetch: mixed, run, log: collector(), now: NOW, sources: SOURCES }), /feeds failed: https:\/\/b\.example\/rss \(https:\/\/b\.example\/rss: HTTP 503\)/);
+  await assert.rejects(watch({ fetch: mixed, run, log: collector(), now: NOW, wait: noWait, sources: SOURCES }), /feeds failed: https:\/\/b\.example\/rss \(HTTP 503\)/);
   assert.equal(created(run).length, 1, 'the working feed still opened its issue');
   const broken = fakeRun([[['gh', 'issue', 'list'], completed(1, '', 'boom')]]);
-  await assert.rejects(watch({ fetch: serve(FEED), run: broken, log: collector(), now: NOW, sources: SOURCES }), /gh issue list: boom/);
+  await assert.rejects(watch({ fetch: serve(FEED), run: broken, log: collector(), now: NOW, wait: noWait, sources: SOURCES }), /gh issue list: boom/);
 });
+
+for (const { name, statuses, waits, error } of [
+  { name: 'a busy feed is asked again and read', statuses: [503, 429, 200], waits: [5000, 20000] },
+  { name: 'a feed busy three times fails the run', statuses: [504, 503, 503], waits: [5000, 20000], error: /HTTP 503/ },
+  { name: 'a feed that is gone is not asked again', statuses: [404], waits: [], error: /HTTP 404/ },
+]) {
+  test(name, async () => {
+    const waited = [];
+    const answers = [...statuses];
+    const reading = watch({ fetch: (url) => serve(FEED, answers.shift())(url), run: issues([]), log: collector(), now: NOW, wait: async (ms) => waited.push(ms), sources: SOURCES.slice(0, 1) });
+    if (error) await assert.rejects(reading, error);
+    else assert.equal(await reading, 2);
+    assert.deepEqual(waited, waits);
+    assert.equal(answers.length, 0);
+  });
+}
 
 for (const [headline, kept] of [
   ['Quy định mới về sát hạch lái xe, tăng số lượng câu hỏi lý thuyết', true],

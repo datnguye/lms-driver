@@ -1,6 +1,6 @@
 # 20261214-9c2f. Thẻ bài: xe chạy tới bước mới, khung trượt theo, không nhảy cóc
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Đã giao
 - Tác giả: Dat Nguyen
 - Mục đặc tả bị đụng: "Thẻ bài `#/m/<id>/sim/<no>`" (**Xem từng bước**)
 

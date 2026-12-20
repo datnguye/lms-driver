@@ -1,6 +1,6 @@
 # 20261212-1cf7. Trang hướng dẫn cho Google: lộ trình, ngày thi, sa hình
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Đã giao
 - Tác giả: Dat Nguyen
 - Mục đặc tả bị đụng: "Trang cho Google", "Module" (`chapters[].intro`, `groups[].intro`)
 

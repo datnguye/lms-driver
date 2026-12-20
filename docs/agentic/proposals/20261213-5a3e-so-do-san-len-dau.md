@@ -1,6 +1,6 @@
 # 20261213-5a3e. Sơ đồ sân lên ngay dưới chỗ chọn sân
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Đã giao
 - Tác giả: Dat Nguyen
 - Mục đặc tả bị đụng: "Sa hình `#/m/<id>/sim`", "Module" (`course.json` của sân hình: cột Sơ đồ sân)
 

@@ -1,6 +1,6 @@
 # 20261216-5b1e. Câu biển báo tự soạn cho trò chơi
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Đã giao
 - Tác giả: datnguye
 - Mục đặc tả bị đụng: Module, Trò chơi, Chạy Bằng Lái, Bản đồ, Thử thách hằng ngày, Đua cùng lượt
 
