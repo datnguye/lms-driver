@@ -5,7 +5,6 @@ const tt108 = { id: 'tt108-2026', name: 'Thông tư 108/2026/TT-BCA', effective:
 const KEEP = 'giữ hiệu lực tới 28/02/2027 theo Thông tư 108/2026/TT-BCA Điều 41 khoản 6';
 const FROM = 'áp dụng từ 01/03/2027 theo Điều 41 khoản 2';
 const EXAMINER = 'chấm điểm trực tiếp, sát hạch viên không ngồi trên xe (Điều 4 khoản 2';
-const UNKNOWN = 'có thiết bị chấm điểm tự động hay không: chưa kiểm được (mục B.I 1.1 nói kiểm tra thiết bị chấm điểm tự động, 1.3 nói sát hạch viên theo dõi để chấm điểm; thân thông tư chưa đọc được)';
 const common = (rule) => ({ ...rule, start: 100, passMark: 80, extra: [] });
 const block = (short, rules) => ({ name: `Sa hình hạng ${short}`, beta: true, courses: [{ id: 'mau', file: 'course.json' }], voice: null, rules });
 
@@ -35,8 +34,8 @@ const B1 = block('B1', [
   }),
   common({
     ...tt108,
-    scoring: 'device',
-    source: `Thông tư 108/2026/TT-BCA Phụ lục II mục B; ${FROM}; sát hạch viên điều hành thiết bị chấm điểm tự động (mục B.I 1, 2)`,
+    scoring: 'examiner',
+    source: `Thông tư 108/2026/TT-BCA Phụ lục II mục B; ${FROM}; ${EXAMINER} điểm b); Phụ lục II mục B.I 2 ghi sát hạch viên điều hành thiết bị chấm điểm tự động, trang theo Điều 4, cách hiểu của trang`,
     minutes: 3,
     general: [
       f('line', 'Bánh xe đè vào vạch giới hạn hình sát hạch', 10),
@@ -81,8 +80,8 @@ const e = (short) => block(short, [
   }),
   common({
     ...tt108,
-    scoring: null,
-    source: `Thông tư 108/2026/TT-BCA Phụ lục IV mục B.I; ${FROM}; ${UNKNOWN}`,
+    scoring: 'examiner',
+    source: `Thông tư 108/2026/TT-BCA Phụ lục IV mục B.I; ${FROM}; ${EXAMINER} điểm d)`,
     minutes: 3,
     general: [...E108, f('time', 'Quá thời gian thực hiện bài sát hạch, cứ quá 30 giây', 5, '30s', { seconds: 180 }), ...E108_STOP],
     exercises: [poles],
@@ -114,8 +113,8 @@ const ce = (short) => block(short, [
   }),
   common({
     ...tt108,
-    scoring: null,
-    source: `Thông tư 108/2026/TT-BCA Phụ lục V mục B.I; ${FROM}; lên bó vỉa là đình chỉ theo mục B.I 1.4; bài 1 03 phút, bài 2 04 phút (2.4.3), cả lượt 7 phút, cách hiểu của trang; ${UNKNOWN}`,
+    scoring: 'examiner',
+    source: `Thông tư 108/2026/TT-BCA Phụ lục V mục B.I; ${FROM}; lên bó vỉa là đình chỉ theo mục B.I 1.4; bài 1 03 phút, bài 2 04 phút (2.4.3), cả lượt 7 phút, cách hiểu của trang; ${EXAMINER} điểm đ)`,
     minutes: 7,
     general: [...E108, ...E108_STOP, f('kerb', 'Lái xe lên bó vỉa', null)],
     exercises: [

@@ -17,10 +17,14 @@ Sân xe mô tô ([0019](0019-san-xe-mo-to.md), [0020](0020-xe-may-chay.md)) gầ
 ## Quyết định
 
 - Thêm loại sân thứ ba, **sân hình** (`course.kind: "figure"`), dùng lại gần như nguyên sân xe mô tô: kiểm dữ liệu, vẽ sơ đồ từ `marks`, đường đi mẫu `{ d }`, bước và câu có `rule`, `voice: null`, không chọn hộp số. Code đổi `isMotorbike(m)` thành `courseKind(m)` (`car`, `motorbike`, `figure`); nhánh *vẽ từ nét* là mọi loại khác `car`.
-- **Người chấm** là dữ liệu của bộ luật sa hình: `scoring` là `device`, `examiner` hay `null` (chưa kiểm được; thiếu cũng là `null`), không phải của loại sân. Trang module, Lộ trình, thẻ Diễn tập và lời phán câu diễn tập đọc nó; `null` thì câu chữ trung tính và ghi *chưa kiểm được*. A1, A: `device` cả hai bộ; B1: `examiner` (Thông tư 12), `device` (Thông tư 108); nhóm E: `examiner` (Thông tư 12), `null` (Thông tư 108).
+- **Người chấm** là dữ liệu của bộ luật sa hình: `scoring` là `device`, `examiner` hay `null` (chưa kiểm được; thiếu cũng là `null`), không phải của loại sân. Trang module, Lộ trình, thẻ Diễn tập và lời phán câu diễn tập đọc nó; `null` thì câu chữ trung tính và ghi *chưa kiểm được*. A1, A: `device` cả hai bộ; B1 và nhóm E: `examiner` cả hai bộ (sửa 20/12/2026, xem dưới).
 - `course.vehicle` mô tả xe trên hình: `{ type: "trike", length, width }` (**xe ba bánh thi**) hoặc `{ type: "trailer", length, width, trailer: { length, width, hitch, tow, axle } }` (**đoàn xe thi**); `hitch` đặt **móc kéo** ở đuôi (rơ moóc thường) hay trước đuôi đầu kéo (sơ mi rơ moóc của CE). `illustrative: true` khi kích thước do trang chọn: trang ghi *minh họa, chưa kiểm* dưới sơ đồ và ở chú thích hình.
 - **Rơ moóc kéo theo** không có trong dữ liệu đường đi: trang suy từ đầu xe (`trailerPoses`). Đoạn tiến kéo tiếp từ chỗ đoạn trước để lại; đoạn lùi tính ngược từ tư thế cuối của đoạn, nơi đầu xe và rơ moóc thẳng hàng (đẩy rơ moóc theo chiều thời gian thì sai số nhỏ thành gập xe). Bộ dựng dữ liệu (`docs/mockup/tools/course-b1e/gen.mjs`) đặt đường của đầu xe sao cho rơ moóc vào đúng nơi đỗ; `npm test` kiểm.
 - Nét mới `gate` và `pole`; bài có thể có nhiều đoạn đường đi, `limitSeconds` và `faults` riêng; câu diễn tập được dùng lỗi riêng của bài mình; `every` thêm `30s` (Thông tư 108: *cứ quá 30 giây*).
+
+## Sửa 20/12/2026: đã đọc thân Thông tư 108/2026
+
+Điều 4 khoản 2 điểm b (B1), d (BE, D1E, D2E, DE), đ (C1E, CE): *chấm điểm trực tiếp, không bố trí sát hạch viên ngồi trên xe sát hạch*. Phụ lục VI 5.1.3.2 gọi tên B1, BE, D1E, D2E, DE ở cách chấm trực tiếp (không nhắc C1E, CE; hai hạng này theo điểm đ và Phụ lục V mục B.I 1.3). Phụ lục IV, V chỉ ghi *kiểm tra thiết bị chấm điểm tự động*. Riêng Phụ lục II mục B.I 2 ghi sát hạch viên B1 *điều hành thiết bị chấm điểm tự động* và qua thiết bị mà ghi lỗi, lệch với Điều 4; trang theo Điều 4, vì điều này quy định cách chấm của từng hạng: cách hiểu của trang. Phần Bối cảnh ở trên ghi điều biết được ngày 13/12/2026.
 
 ## Hệ quả
 
@@ -31,4 +35,4 @@ Sân xe mô tô ([0019](0019-san-xe-mo-to.md), [0020](0020-xe-may-chay.md)) gầ
 
 ## Xem lại khi
 
-Đọc được thân Thông tư 108/2026 về cách chấm các hạng E; có bản vẽ hay video chính thức của hình chữ chi, 05 cọc hay ghép dọc nhóm E; có kích thước xe thi thật của B1 và các hạng E.
+Có bản vẽ hay video chính thức của hình chữ chi, 05 cọc hay ghép dọc nhóm E; có kích thước xe thi thật của B1 và các hạng E.

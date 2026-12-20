@@ -2343,14 +2343,14 @@ test('the figure sa hình of B1 and the E classes: who scores follows the rule s
   await page.selectOption('#rule-pick', { label: 'Luật mới (thi từ 01/03/2027)' });
   await visit(page, '#/m/b1/sim/rehearse', '#reh-h');
   await page.click(`[data-pick="${b1.rehearsal.filter((q) => !q.rule || q.rule === 'tt108-2026')[0].options.findIndex((o) => o.fault)}"]`);
-  assert.match(await page.textContent('.reh-verdict'), /^Máy chấm: Đình chỉ/, 'under Thông tư 108 a device scores B1');
+  assert.match(await page.textContent('.reh-verdict'), /^Sát hạch viên chấm: Đình chỉ/, 'under Thông tư 108 an examiner still scores B1');
   await page.goto(`${URL}#/m/be/theory`);
   await page.selectOption('#rule-pick', { label: 'Luật mới (thi từ 01/03/2027)' });
   await visit(page, '#/m/be', '.next-step');
-  assert.match(await page.locator('.guide-card .guide').nth(1).textContent(), /có thiết bị chấm hay không: chưa kiểm được/);
+  assert.match(await page.locator('.guide-card .guide').nth(1).textContent(), /Sát hạch viên chấm trực tiếp, không ngồi trên xe/);
   await visit(page, '#/m/be/sim/rehearse', '#reh-h');
   await page.click(`[data-pick="${be.rehearsal.filter((q) => !q.rule || q.rule === 'tt108-2026')[0].options.findIndex((o) => o.fault)}"]`);
-  assert.match(await page.textContent('.reh-verdict'), /^Thi thật: −10/, 'unverified scoring says neither a device nor a deduction');
+  assert.match(await page.textContent('.reh-verdict'), /^Sát hạch viên chấm: −10/, 'under Thông tư 108 an examiner still scores the E classes');
   assert.deepEqual(page.errors, []);
 });
 
