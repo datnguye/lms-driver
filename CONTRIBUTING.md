@@ -42,4 +42,15 @@ npm test
 npm run mockup-data && open docs/mockup/lms.html
 ```
 
+Muốn soạn hay sửa bài học trực quan thì tải thêm skill `visualize` (khoảng 300 MB cùng thư viện, cần Node 24; không soạn thì khỏi tải, ổ cứng sẽ cảm ơn bạn):
+
+```sh
+git init .claude/skills/visualize && cd .claude/skills/visualize
+git fetch --depth 1 https://github.com/aaryan1524/visualize 7acb74bc8aa800a1290f4f4fcf1f7b352c13e29b
+git checkout FETCH_HEAD
+node scripts/setup.mjs
+```
+
+Thư mục này nằm trong `.gitignore`: skill không vào repo.
+
 Claude Code đề nghị plugin `lazy` khi bạn tin thư mục; nhận nó để lượt duyệt chạy như mọi người.

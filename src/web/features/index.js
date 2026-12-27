@@ -6,6 +6,7 @@ import result from './result/index.js';
 import study from './study/index.js';
 import weak from './weak/index.js';
 import learn from './learn/index.js';
+import visual from './visual/index.js';
 import stats from './stats/index.js';
 import sim from './sim/index.js';
 import news from './news/index.js';
@@ -25,4 +26,4 @@ import garage from './garage/index.js';
  * - Every page: `onClick`, `onChange`, `onSubmit`, `onInput` (true when it took the event), `guardLink` (true when it kept the learner on the page), `busy`, `leave`, `retheme`.
  * - `css`: its style sheet, linked in this order after assets/style.css.
  */
-export const FEATURES = [catalog, hub, theory, exam, result, study, weak, learn, stats, sim, news, me, friends, game, daily, play, garage];
+export const FEATURES = [catalog, hub, theory, exam, result, study, weak, learn, visual, stats, sim, news, me, friends, game, daily, play, garage];

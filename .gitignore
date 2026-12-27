@@ -10,3 +10,4 @@ coverage/
 .claude/scheduled_tasks.lock
 /_site/
 /.claude/worktrees/
+/.claude/skills/visualize/

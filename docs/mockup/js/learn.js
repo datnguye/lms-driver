@@ -34,7 +34,7 @@ function learnCard(m) {
   return `<section class="panel" aria-labelledby="h-learn"><h2 id="h-learn">Học từ đầu</h2>
     <p class="muted">${stagesOf(m).length} chặng ngắn đi hết ${m.questions.length} câu, bấm đáp án là biết đúng sai ngay.</p>
     ${meter(S.learned.size, m.questions.length, `Đã học ${S.learned.size}/${m.questions.length} câu`)}<p class="path-state">Đã học <b>${S.learned.size}/${m.questions.length}</b> câu</p>
-    <div class="row"><a class="btn ${S.history.length ? '' : 'primary'}" href="#/m/${m.id}/learn${next ? `/${next.no}` : ''}">${ICON.cap}${next ? `Học chặng ${next.no}` : 'Xem các chặng'}</a>${next ? `<a href="#/m/${m.id}/learn">Xem các chặng</a>` : ''}</div></section>`;
+    <div class="row"><a class="btn ${S.history.length ? '' : 'primary'}" href="#/m/${m.id}/learn${next ? `/${next.no}` : ''}">${ICON.cap}${next ? `Học chặng ${next.no}` : 'Xem các chặng'}</a>${next ? `<a href="#/m/${m.id}/learn">Xem các chặng</a>` : ''}</div>${visualLink(m)}</section>`;
 }
 function learnView(m) {
   const stages = stagesOf(m);

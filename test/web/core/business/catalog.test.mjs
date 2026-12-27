@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { NO_CLASSES } from '../../../../src/web/core/business/classes.js';
 import { buildCatalog, courseProblems, moduleProblems, ownQuestions, voiceCatalogue } from '../../../../src/web/core/business/catalog.js';
 import { GAME_ROAD } from '../../../../src/web/features/game/business/road-test.js';
-import { DATA, dataIds, fixtureSimModule, fixtureTenModule, readData, realSimModule, signFixture } from '../../../helpers.mjs';
+import { DATA, dataIds, fixtureSimModule, fixtureTenModule, readData, realSimModule, signFixture, visualFixture } from '../../../helpers.mjs';
 
 const RULE = { id: 'r1', effective: '2025-06-01', questions: 2, minutes: 20, passMark: 2, criticalFails: true, draw: [{ from: 'critical', count: 1 }, { chapter: 1, count: 1 }] };
 const MODULE = { order: 1, name: 'M', chapters: [{ id: 1, name: 'C1' }], rules: [RULE] };
@@ -306,6 +306,25 @@ test('a module whose data has the wrong shape is refused with the reason, the ot
   const { modules, refused } = buildCatalog({ signs: [], classes: NO_CLASSES, entries: [{ id: 'broken', module: broken, questions: broken.questions, courses: broken.courses }, { id: 'a', module: MODULE, questions: QUESTIONS }] });
   assert.deepEqual(modules.map((m) => m.id), ['a']);
   assert.match(refused[0].problems[0], /^dữ liệu sai cấu trúc: /);
+});
+
+test('lessons this page cannot draw are a problem in the data checks, and at run time only they go: the module stays', () => {
+  const module = { ...MODULE, visual: [{ id: 'a-figure-of-tomorrow' }] };
+  assert.deepEqual(moduleProblems(module, QUESTIONS, IMAGES), ['visual bài 1: không có hình này']);
+  const { modules, refused } = buildCatalog({ signs: [], classes: NO_CLASSES, entries: [{ id: 'a', module, questions: QUESTIONS }] });
+  assert.deepEqual([modules[0].visual, refused], [[], []]);
+});
+
+test('a lesson may only ask what its own module asks: a question outside its pool drops the lessons', () => {
+  const module = { ...MODULE, bank: 'b', pool: [2, 3], critical: [3], visual: [visualFixture([1])] };
+  assert.match(moduleProblems(module, BANK, IMAGES)[0], /^visual bài 1: câu hỏi/);
+  assert.deepEqual(buildCatalog({ signs: [], classes: NO_CLASSES, entries: [{ id: 'a', module, questions: BANK }] }).modules[0].visual, []);
+});
+
+test('buildCatalog keeps the lessons of a module whose data is right', () => {
+  const module = { ...MODULE, visual: [visualFixture([QUESTIONS[0].id])] };
+  const { modules } = buildCatalog({ signs: [], classes: NO_CLASSES, entries: [{ id: 'a', module, questions: QUESTIONS }] });
+  assert.equal(modules[0].visual, module.visual);
 });
 
 test('buildCatalog rethrows what is not a shape error', () => {

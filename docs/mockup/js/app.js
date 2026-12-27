@@ -11,7 +11,7 @@ function render() {
   else {
     const m = mod(parts[1]);
     if (!m) body = `<div class="empty">Không tìm thấy module. <a href="#/">Về danh mục</a></div>`;
-    else body = { undefined: hubView, theory: moduleView, day: dayView, journey: journeyView, exam: examView, result: resultView, review: reviewView, weak: weakView, stats: statsView, q: (mm) => friendAskView(mm, parts[3]), duel: duelView, learn: (mm) => (parts[3] ? stageView(mm, Number(parts[3])) : learnView(mm)), study: (mm) => studyView(mm, parts[3], parts[4]) }[parts[2]]?.(m) ?? hubView(m);
+    else body = { undefined: hubView, theory: moduleView, day: dayView, journey: journeyView, exam: examView, result: resultView, review: reviewView, weak: weakView, stats: statsView, visual: (mm) => visualRoute(mm, parts[3]), q: (mm) => friendAskView(mm, parts[3]), duel: duelView, learn: (mm) => (parts[3] ? stageView(mm, Number(parts[3])) : learnView(mm)), study: (mm) => studyView(mm, parts[3], parts[4]) }[parts[2]]?.(m) ?? hubView(m);
   }
   document.getElementById('app').innerHTML = `${header()}<main id="main" tabindex="-1" class="${(parts[2] === 'exam' && S.exam && !S.exam.submitted) ? 'exam-page' : parts[2] === 'review' && S.exam?.submitted ? (PHONE.matches ? 'review-page' : 'exam-page') : ''}">${body}${['exam', 'review'].includes(parts[2]) || gameFitted() ? '' : siteFooter()}</main>`;
   paintGame();
@@ -151,6 +151,7 @@ document.addEventListener('click', (ev) => {
     dlg.showModal(); document.getElementById('dlg-cancel').focus(); return;
   }
   if (friendClick(t)) return;
+  if (visualClick(t)) return;
   if (simClick(t)) return;
   if (gameClick(t)) return;
   if (t.id === 'share-result') { openShare(mod(S.route.split('/')[2]) ?? MODULES[0]); return; }
@@ -255,7 +256,7 @@ document.addEventListener('keydown', (ev) => {
   else if (ev.key === 'ArrowLeft') { ev.preventDefault(); move(S.exam.current - 1, '#prev'); }
   else if (ev.key.toLowerCase() === 'f' && ev.target.tagName !== 'INPUT') { document.getElementById('flag').click(); }
 });
-window.addEventListener('hashchange', () => { S.cardPlay = false; clearTimeout(playTimer); if (location.hash !== S.route) { S.consentOpen = false; S.consentManage = false; S.historyShown = 3; S.route = location.hash || '#/'; render(); document.getElementById('main').focus(); } });
+window.addEventListener('hashchange', () => { S.cardPlay = false; clearTimeout(playTimer); if (location.hash !== S.route) { visualLeave(); S.pickNow = null; S.consentOpen = false; S.consentManage = false; S.historyShown = 3; S.route = location.hash || '#/'; render(); document.getElementById('main').focus(); } });
 window.addEventListener('beforeunload', (ev) => { if ((S.exam && !S.exam.submitted && S.scenario === 'custom')) ev.preventDefault(); });
 setInterval(() => {
   const e = S.exam;

@@ -1,6 +1,6 @@
 const RAW = window.LMS_MODULES || [];
 const ownQuestions = (m) => RAW.find((x) => x.id === m.bank).questions.filter((q) => !m.pool || m.pool.includes(q.id)).map((q) => (m.critical ? { ...q, critical: m.critical.includes(q.id) } : q));
-const MODULES = RAW.map((m) => (m.bank ? { ...m, questions: ownQuestions(m) } : m));
+const MODULES = RAW.map((m) => ({ ...m, visual: m.visual ?? [], ...(m.bank ? { questions: ownQuestions(m) } : {}) }));
 const HAPPY_GOAT = `<svg class="mascot-goat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="confetti"><path d="M8 10 11 13M56 8 53 12M6 40 10 39M58 42 54 40M14 54 17 51M50 56 47 52"/></g><path d="M24 14 21 7M40 14 43 7M17 24 9 26M47 24 55 26"/><circle cx="32" cy="27" r="13" fill="var(--panel)"/><path d="M25 25Q27 22 29 25M35 25Q37 22 39 25"/><path d="M25 31Q32 38 39 31Z" fill="currentColor"/><path d="M30.5 40 32 45 33.5 40"/></svg>`;
 const SAD_GOAT = `<svg class="mascot-goat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 14 21 7M40 14 43 7M17 24 9 26M47 24 55 26"/><circle cx="32" cy="27" r="13" fill="var(--panel)"/><circle cx="27" cy="25" r="1.6" fill="currentColor" stroke="none"/><circle cx="37" cy="25" r="1.6" fill="currentColor" stroke="none"/><path d="M24.5 21.5 29 23M39.5 21.5 35 23"/><path d="M27 35Q32 30.5 37 35"/><path class="tear" d="M23.5 29Q21.5 32 23.5 33.5Q25.5 32 23.5 29Z" fill="currentColor" stroke-width="1"/><path d="M30.5 40 32 45 33.5 40"/></svg>`;
 const CHEERS = [
@@ -356,7 +356,7 @@ function scenario(name) {
   Object.assign(routes, GAME_ROUTES);
   simScenario(name);
   gameScenario(name);
-  Object.assign(routes, FRIEND_ROUTES(m));
+  Object.assign(routes, FRIEND_ROUTES(m), VISUAL_ROUTES);
   S.route = routes[name];
   if (!['module-empty', 'catalog', 'ads-consent', 'privacy', 'weak-empty', 'stats-empty', 'stats-learned', 'me-empty', 'me-game-only', 'hub-new', 'learn', 'learn-stage', 'learn-right', 'learn-wrong', 'learn-done', 'learn-plain'].includes(name)) S.history = fakeHistory(m);
   S.weak = fakeWeak(m);
@@ -364,6 +364,7 @@ function scenario(name) {
   S.pins = new Set(name === 'catalog-pins' ? ['b', 'c1'] : []); S.query = { 'catalog-search': 'xe tải', 'catalog-none': 'máy bay' }[name] ?? '';
   S.seenIds = new Set(S.history.length ? m.questions.filter((q) => q.critical || (q.id * 7) % 10 < [9, 6, 8, 10, 4, 5][q.chapter - 1]).map((q) => q.id) : []);
   learnScenario(m, name);
+  visualScenario(m, name);
   statsScenario(m, name);
   S.news = { news: 'ok', 'news-latest': 'latest', 'news-loading': 'loading', 'news-error': 'error', 'news-empty': 'empty', 'catalog-no-news': 'off' }[name] ?? 'ok'; S.newsSource = '';
   if (name.endsWith('-new-rule') || name === 'stats-other-rule') MODULES.forEach((x) => { S.pick[x.id] = x.rules.at(-1).id; });
@@ -444,9 +445,10 @@ function crumbs(parts, m) {
   if (parts[3] === 'q') return `${top}<span aria-current="page">Câu ${esc(parts[4] ?? '')}</span>`;
   if (GAME_NAMES[parts[3]]) { const map = parts[3] === 'game' && parts[4] !== 'pho-co' && mapsOf(m).find((x) => x.id === parts[4] && mapOpen(x)); return `${top}<a href="#/m/${m.id}/play">Trò chơi</a> › <span aria-current="page">${map ? esc(map.name) : GAME_NAMES[parts[3]]}</span>`; }
   const sim = parts[3] === 'sim';
-  const sub = sim ? (parts[4] ? (/^\d+$/.test(parts[4]) ? `Bài ${parts[4]}` : 'Diễn tập') : '') : ({ exam: 'Thi thử', result: 'Kết quả', review: 'Xem lại bài', study: 'Ôn tập', weak: 'Câu hay sai', stats: 'Phân tích', learn: parts[4] ? `Chặng ${parts[4]}` : 'Học từ đầu', duel: 'Thi cùng đề' }[parts[3]] ?? '');
+  const sub = sim ? (parts[4] ? (/^\d+$/.test(parts[4]) ? `Bài ${parts[4]}` : 'Diễn tập') : '') : ({ exam: 'Thi thử', result: 'Kết quả', review: 'Xem lại bài', study: 'Ôn tập', weak: 'Câu hay sai', stats: 'Phân tích', learn: parts[4] ? `Chặng ${parts[4]}` : 'Học từ đầu', visual: parts[4] ? `Bài ${parts[4]}` : 'Học bằng hình', duel: 'Thi cùng đề' }[parts[3]] ?? '');
   const name = sim ? 'Sa hình' : 'Lý thuyết';
   if (parts[3] === 'learn' && parts[4]) return `${top}<a href="#/m/${m.id}/learn">Học từ đầu</a> › <span aria-current="page">${sub}</span>`;
+  if (parts[3] === 'visual' && parts[4]) return `${top}<a href="#/m/${m.id}/visual">Học bằng hình</a> › <span aria-current="page">${esc(sub)}</span>`;
   return top + (sub ? `<a href="#/m/${m.id}/${sim ? 'sim' : 'theory'}">${name}</a> › <span aria-current="page">${sub}</span>` : `<span aria-current="page">${name}</span>`);
 }
 /** Menu: the two sections of the site; the one being read is marked. */

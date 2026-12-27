@@ -4,6 +4,7 @@ import { signProblems } from './signs.js';
 import { isAbsolutePath, samplePath } from '../../features/sim/business/course.js';
 import { buildPath, pathIndex } from '../../features/sim/business/path.js';
 import { stepPool } from './exam.js';
+import { visualProblems } from '../../features/visual/business/visual.js';
 import { roadProblems } from '../../features/game/business/road-test.js';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -453,7 +454,7 @@ function poolProblems({ bank, pool, critical }, questions) {
 export function moduleProblems(module, questions, imageNames, courses = []) {
   const pool = poolProblems(module, questions);
   if (pool.length) return pool;
-  return [...questionProblems(module, questions, imageNames), ...ruleProblems(module.rules, ownQuestions(module, questions)), ...dayProblems(module.day), ...journeyProblems(module), ...simulatorProblems(module, courses)];
+  return [...questionProblems(module, questions, imageNames), ...ruleProblems(module.rules, ownQuestions(module, questions)), ...dayProblems(module.day), ...journeyProblems(module), ...simulatorProblems(module, courses), ...(imageNames ? visualProblems(module.visual, ownQuestions(module, questions)) : [])];
 }
 
 /** A module whose data has the wrong shape somewhere the checks read is refused, not the whole catalog. */
@@ -474,6 +475,9 @@ function matchedChapters({ chapters }, questions) {
   });
 }
 
+/** The Học bằng hình lessons; none when any is malformed or needs a figure this version of the page cannot draw, for the data and the page may be a version apart. */
+const usableVisual = (module, questions) => (module.visual && !visualProblems(module.visual, ownQuestions(module, questions)).length ? module.visual : []);
+
 /** Split a fetched dataset into usable modules (by `order`, each with the Bộ câu biển báo the games ask from: empty when it cannot be used), the licence classes, and what was refused with the reasons. */
 export function buildCatalog(dataset) {
   const modules = [];
@@ -483,7 +487,7 @@ export function buildCatalog(dataset) {
   for (const entry of dataset.entries) {
     const problems = entry.error ? [entry.error] : checked(entry);
     if (problems.length) refused.push({ id: entry.id, problems });
-    else modules.push({ ...entry.module, signs, chapters: matchedChapters(entry.module, entry.questions), id: entry.id, questions: ownQuestions(entry.module, entry.questions), courses: entry.module.simulator ? entry.module.simulator.courses.map((c, i) => ({ ...entry.courses[i], id: c.id })) : [] });
+    else modules.push({ ...entry.module, signs, visual: usableVisual(entry.module, entry.questions), chapters: matchedChapters(entry.module, entry.questions), id: entry.id, questions: ownQuestions(entry.module, entry.questions), courses: entry.module.simulator ? entry.module.simulator.courses.map((c, i) => ({ ...entry.courses[i], id: c.id })) : [] });
   }
   const problems = classProblems(dataset.classes);
   if (problems.length) refused.push({ id: 'classes.json', problems });

@@ -22,13 +22,17 @@ export function learnView(ctx, m) {
     }).join('')}</ol>`;
 }
 
-function answeredHtml(ctx, m, question, chosen, left) {
+/** An answered question: right or wrong, why, and the way on; `unit` is what it belongs to (chặng, bài), `left` how many are still to learn there. */
+export function answeredHtml(ctx, m, question, chosen, left, unit = 'chặng') {
   const right = chosen === question.answer;
   const ask = right || question.explain ? '' : `<p>${askGoogleLink(ctx, m, { question, chosen })}</p>`;
   return `${optionsHtml(question, chosen, 'review')}
-    <div class="reh-verdict ${right ? '' : 'bad'}"><p><b>${right ? '✓ Đúng' : `✕ Sai, đáp án đúng là ${question.answer}`}</b>${right ? '' : ' · câu này quay lại ở cuối chặng'}</p>${explainHtml(question)}${ask}
-      <button class="primary" id="learn-next">${left ? 'Câu tiếp theo' : 'Xong chặng'}${ICON.chev}</button></div>`;
+    <div class="reh-verdict ${right ? '' : 'bad'}"><p><b>${right ? '✓ Đúng' : `✕ Sai, đáp án đúng là ${question.answer}`}</b>${right ? '' : ` · câu này quay lại ở cuối ${unit}`}</p>${explainHtml(question)}${ask}
+      <button class="primary" id="learn-next">${left ? 'Câu tiếp theo' : `Xong ${unit}`}${ICON.chev}</button></div>`;
 }
+
+/** The answers as buttons; Học từ đầu takes the press on any page. */
+export const answerForm = (question) => `<fieldset class="options"><legend class="sr-only">Chọn đáp án câu ${question.id}</legend>${question.options.map((text, i) => `<button class="option drill" data-learn="${question.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(text)}</span></button>`).join('')}</fieldset>`;
 
 /** One stage `#/m/<id>/learn/<no>`: one question at a time until each was answered right. */
 export function stageView(ctx, m, no) {
@@ -46,7 +50,7 @@ export function stageView(ctx, m, no) {
   const question = questionOf(m, now?.id ?? stage.left[0]);
   return `${bar}<section class="panel" style="margin-top:16px" aria-labelledby="qt-${question.id}">
       <div class="row q-tags"><span class="tag">Câu ${question.id}</span>${question.critical && rule.criticalFails ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}${askFriendButton(question.id)}</div>
-      ${questionHtml(ctx, m, question, '')}${now ? answeredHtml(ctx, m, question, now.chosen, stage.left.length) : `<fieldset class="options"><legend class="sr-only">Chọn đáp án câu ${question.id}</legend>${question.options.map((text, i) => `<button class="option drill" data-learn="${question.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(text)}</span></button>`).join('')}</fieldset>`}</section>`;
+      ${questionHtml(ctx, m, question, '')}${now ? answeredHtml(ctx, m, question, now.chosen, stage.left.length) : answerForm(question)}</section>`;
 }
 
 const PRACTICE = { theory: [ICON.book, 'Luyện thi lý thuyết'], sim: [ICON.wheel, 'Học và diễn tập sa hình'] };

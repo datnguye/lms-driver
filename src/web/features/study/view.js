@@ -1,4 +1,5 @@
 import { ICON, askFriendButton, esc } from '../../core/presentation/format.js';
+import { visualLink } from '../visual/view.js';
 import { dialogButtons, explainHtml, optionsHtml, questionHtml } from '../../core/presentation/views.js';
 
 /** The page a study position is kept under: the chapter (or `critical`), and its group when one is open. */
@@ -23,7 +24,7 @@ export function studyView(ctx, m, key, groupId) {
   const current = (here) => (here ? 'aria-current="page" style="border-color:var(--accent)"' : '');
   return `<div class="exam-bar study-head"><div class="row"><h1>Ôn tập · ${esc(critical ? 'Câu điểm liệt' : chapter.short)}</h1><button class="study-pos" id="study-pos" aria-haspopup="dialog">${ICON.search}<span id="study-at" aria-live="off">Câu 1/${questions.length}</span><span class="sr-only">, đến câu khác</span></button><button id="reveal-all">${questions.every((q) => reveal.has(q.id)) ? `${ICON.eyeOff}<span class="lbl">Ẩn mọi đáp án</span>` : `${ICON.eye}<span class="lbl">Hiện mọi đáp án</span>`}</button></div>
     <nav class="chips" aria-label="Chương">${m.chapters.map((c) => `<a class="btn" href="#/m/${m.id}/study/${c.id}" ${current(chapter === c)}>${esc(c.short)}</a>`).join('')}<a class="btn" href="#/m/${m.id}/study/critical" ${current(critical)}>⚠ Điểm liệt</a></nav>${chapter?.groups ? `<nav class="chips" aria-label="Nhóm"><a class="btn" href="#/m/${m.id}/study/${chapter.id}" ${current(!group)}>Mọi nhóm</a>${chapter.groups.map((g) => `<a class="btn" href="#/m/${m.id}/study/${chapter.id}/${esc(g.id)}" ${current(g === group)}>${esc(g.short)}</a>`).join('')}</nav>` : ''}</div>
-    ${critical ? '' : `<p class="muted">${esc(group?.name ?? chapter.name)}</p>`}
+    ${critical ? '' : `<p class="muted">${esc(group?.name ?? chapter.name)}</p>${visualLink(m, chapter.id)}`}
     <ol class="study-list panel">${questions.map((q) => {
       const shown = reveal.has(q.id);
       return `<li id="sq-${q.id}" data-q="${q.id}">${q.id === resume ? `<p class="notice row" id="study-resume" role="note">Đang đọc tiếp từ câu ${resume} <button id="study-top">${ICON.up}Về đầu chương</button></p>` : ''}<div class="row q-tags"><span class="tag">Câu ${q.id}</span>${q.critical && shown && !critical ? '<span class="tag crit">⚠ Điểm liệt</span>' : ''}${askFriendButton(q.id)}</div>

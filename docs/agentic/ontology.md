@@ -34,6 +34,11 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Nhóm biển | `sign-groups.json`, `Sign.group` | Một trong sáu nhóm của Bộ câu biển báo, có tên và giới thiệu. |
 | Bài hướng dẫn | `guides.json`, `guidePages()`, `/huong-dan/<id>/` | Bài do trang tự viết, có căn cứ và ngày kiểm chứng, dẫn tới câu hỏi, biển báo và bài sa hình theo số. |
 | Cùng bài thi | `simGroups()`, `simPath()` | Các hạng thi sa hình cùng loại sân, cùng bộ luật và quy định xe số tự động, cùng nhãn Beta, cùng số bài và cùng bài 1; chung trang sa hình cho Google. |
+| Học bằng hình | `Module.visual`, `#/m/<id>/visual` | Các bài học có hình kéo thử được, xếp theo chương; mỗi câu của các chương đó thuộc đúng một bài. |
+| Bài học hình | `VisualLesson`, `#/m/<id>/visual/<n>` | Một bài của Học bằng hình: hình, Đoán thử, các bước, Nhớ để thi, Câu trong đề. Trên trang ghi *Bài {n}*. |
+| Đoán thử | `VisualLesson.guess` | Câu đoán trước khi xem hình chạy; không tính điểm, không lưu. |
+| Nhớ để thi | `VisualLesson.remember` | Một hai câu tóm ý của bài, đủ để trả lời câu trong đề. |
+| Câu trong đề | `VisualLesson.questions` | Các câu chính thức thuộc bài; trả lời đúng là **Đã học** như ở Học từ đầu. |
 | Trang chuyển | `movedPage()`, `moved` | Trang để lại ở đường dẫn đã gộp, chuyển ngay tới trang chung. |
 | Hướng dẫn lấy bằng | `guides()`, `/hang/<id>/{lo-trinh,ngay-thi,sa-hinh}/` | Khối link trên trang hạng cho Google tới các trang lộ trình, ngày thi, sa hình mà module có. |
 | Sân xe mô tô | `course.kind: "motorbike"`, `courseKind()` | Sân sa hình hạng A1, A: hình số 8, vạch đường thẳng, đường có vạch cản, đường gồ ghề, vẽ theo kích thước QCVN 15:2026, có đường đi mẫu cho xe máy thi; không khẩu lệnh. |

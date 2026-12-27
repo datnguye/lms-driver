@@ -1,6 +1,7 @@
 import { examsToCover, timeTaken } from '../../core/business/exam.js';
 import { isValidAttempt, ruleById } from '../../core/business/progress.js';
 import { MASTERY_STREAK, coverage } from '../weak/business/weak.js';
+import { visualLink } from '../visual/view.js';
 import { ICON, esc, fmtDateTime, meter, mmss } from '../../core/presentation/format.js';
 import { FAIL_TEXT, attemptHref, critCount, dialogButtons, ruleLine, upcomingNotice } from '../../core/presentation/views.js';
 
@@ -33,7 +34,7 @@ function learnCard(ctx, m, stages) {
   return `<section class="panel" aria-labelledby="h-learn"><h2 id="h-learn">Học từ đầu</h2>
     <p class="muted">${stages.length} chặng ngắn đi hết ${total} câu, bấm đáp án là biết đúng sai ngay.</p>
     ${meter(learned, total, `Đã học ${learned}/${total} câu`)}<p class="path-state">Đã học <b>${learned}/${total}</b> câu</p>
-    <div class="row">${next ? `<a class="btn ${ctx.progress.history(m).length ? '' : 'primary'}" href="#/m/${m.id}/learn/${next.no}">${ICON.cap}Học chặng ${next.no}</a>` : ''}<a href="#/m/${m.id}/learn">Xem các chặng</a></div></section>`;
+    <div class="row">${next ? `<a class="btn ${ctx.progress.history(m).length ? '' : 'primary'}" href="#/m/${m.id}/learn/${next.no}">${ICON.cap}Học chặng ${next.no}</a>` : ''}<a href="#/m/${m.id}/learn">Xem các chặng</a></div>${visualLink(m)}</section>`;
 }
 
 /** Lý thuyết `#/m/<id>/theory`: the mock exam, weak questions, history and the chapters, nothing else. */

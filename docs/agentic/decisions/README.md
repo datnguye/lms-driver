@@ -36,3 +36,4 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0030](0030-san-hinh-xe-theo-hang.md) | Sân hình: B1 và các hạng E vẽ từ nét, xe theo hạng, rơ moóc kéo theo; người chấm theo bộ luật (mở rộng 0019, 0020) | Chấp nhận |
 | [0031](0031-cau-bien-bao-tu-soan.md) | Trò chơi hỏi câu biển báo tự soạn, không dùng lại câu của bộ 600 (thay 0025 về đáp án gộp, một phần 0021, 0022, 0023, 0024) | Chấp nhận |
 | [0032](0032-gop-trang-sa-hinh-trung.md) | Gộp trang sa hình của các hạng cùng bài thi, thêm trang biển báo và bài hướng dẫn (mở rộng 0017) | Chấp nhận |
+| [0033](0033-bai-hoc-hinh-ve-svg.md) | Bài học trực quan vẽ bằng SVG trong trang, soạn theo skill Visualize, không nhúng trang 3D của skill | Chấp nhận |

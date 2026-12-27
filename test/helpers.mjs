@@ -96,3 +96,11 @@ export function fixtureTenModule() {
   module.simulator.voice.names = Object.fromEntries(Object.entries(names).filter(([no]) => no !== '8').map(([no, name]) => [TEN(Number(no)), name]));
   return module;
 }
+
+/** A lesson of Học bằng hình on the oil figure, over these question numbers. */
+export const visualFixture = (questions) => ({
+  id: 'oil', title: 'Dầu', goal: 'Mục tiêu', start: { v: 20, opt: 'first' }, slider: { label: 'Mức', min: 0, max: 100, step: 5, unit: 'percent' },
+  options: { label: 'Lần rút', items: [{ id: 'first', label: 'Đầu' }, { id: 'wiped', label: 'Lau' }] },
+  guess: { ask: 'Hỏi?', options: ['Có', 'Không'], answer: 2, why: 'Vì.', at: { opt: 'wiped' } },
+  steps: [{ title: 'Bước', text: 'Làm.', at: { v: 50 } }], remember: 'Nhớ', simple: 'Gọn', source: 'Câu 1', questions,
+});

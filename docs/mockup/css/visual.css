@@ -1,0 +1,76 @@
+/* Ported from src/web/features/visual/style.css (keep in step). */
+/* Học bằng hình */
+:root, [data-theme="dark"] { --c-metal: #a89d93; --c-block: #57504b; --c-dark: #6b6058; --c-room: #1f1b19; --c-pale: #e9dfd2; --c-cool: #5f9fd0; --c-hot: #e8663f; --c-mix: #8d83b8; --c-ash: #8a8580; --c-oil: #c98a22; --c-ink: #f1e8dc; --c-onfill: #e08a7a; }
+[data-theme="light"] { --c-metal: #a39a90; --c-block: #cfc3b2; --c-dark: #4a423c; --c-room: #f3ebde; --c-pale: #fffaf2; --c-cool: #8fc0e4; --c-hot: #e8663f; --c-mix: #b9b0dc; --c-ash: #b5afa8; --c-oil: #d99a2e; --c-ink: #1e1715; --c-onfill: #9b3128; }
+.visual-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.visual-list a { display: grid; gap: 10px; height: 100%; align-content: start; color: inherit; text-decoration: none; padding: 14px; }
+@media (hover: hover) { .visual-list a:hover { border-color: var(--accent); } }
+.visual-name { display: grid; gap: 4px; justify-items: start; }
+.visual-grid { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 16px; align-items: start; }
+.visual-stage { position: sticky; top: 12px; display: grid; gap: 12px; }
+.visual-stage > button { justify-self: start; }
+.game-link + .visual-note { margin-bottom: 12px; }
+.visual-q { margin-top: 16px; } .visual-q h2 { flex: 1; margin: 0; } .visual-q .q-tags { margin-top: 12px; } .visual-done { margin-top: 12px; }
+.visual-read { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.visual-read div { background: var(--panel-2); border-radius: 8px; padding: 6px 10px; }
+.visual-read dt { color: var(--muted); font-size: .8rem; } .visual-read dd { margin: 0; font-weight: 700; font-size: .92rem; }
+.visual-slide { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; font-weight: 600; }
+.visual-slide output { font-variant-numeric: tabular-nums; }
+.visual-slide input { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--accent-fill); }
+.visual-opts { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.visual-opts legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+@media (max-width: 760px) { .visual-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; } .visual-stage { display: contents; } #visual-fig { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; } }
+@media (max-width: 760px) and (min-height: 600px) { #visual-fig { position: sticky; top: 0; z-index: 1; } #visual-fig svg { max-height: 34vh; } }
+.visual-fig { display: block; width: 100%; height: auto; overflow: hidden; border-radius: 8px; stroke-linejoin: round; stroke-linecap: round; }
+.visual-fig text { fill: var(--c-ink); font-size: 14.5px; font-weight: 500; } .visual-fig .b { font-weight: 800; } .visual-fig .sm { font-size: 13.5px; }
+.visual-fig.thumb text, .visual-fig.thumb .c-tile { display: none; }
+.visual-fig .c-onmetal { fill: #1a1512; } .visual-fig .c-ononfill { fill: var(--on-accent); } .visual-fig .c-badtext { fill: var(--bad); }
+.visual-fig .halo { paint-order: stroke; stroke: var(--panel); stroke-width: 4px; }
+.c-metal { fill: var(--c-metal); } .c-block { fill: var(--c-block); } .c-dark { fill: var(--c-dark); } .c-room { fill: var(--c-room); } .c-pale { fill: var(--c-pale); stroke: var(--c-dark); stroke-width: 1; }
+.c-cool { fill: var(--c-cool); } .c-hot { fill: var(--c-hot); } .c-mix { fill: var(--c-mix); } .c-ash { fill: var(--c-ash); } .c-oil { fill: var(--c-oil); } .c-foam { fill: var(--c-pale); stroke: var(--c-oil); }
+.soft { opacity: .55; } .see { opacity: .45; } .c-dot { fill: var(--c-ink); opacity: .6; } .c-ink { fill: var(--c-ink); } .c-onfill { fill: var(--c-onfill); }
+.c-on { fill: var(--accent-fill); } .c-dim { fill: var(--panel-2); stroke: var(--line-strong); }
+.c-case { fill: none; stroke: var(--c-block); stroke-width: 5; } .c-line { fill: none; stroke: var(--c-ink); stroke-width: 2; } .c-line.thin { stroke-width: 1.2; opacity: .6; }
+.c-spray { fill: none; stroke: var(--c-oil); stroke-width: 2.5; } .c-bolt { fill: none; stroke: #ffd23f; stroke-width: 3; }
+.c-rod { fill: none; stroke: var(--c-metal); stroke-width: 9; } .c-rod.slim { stroke-width: 5; }
+.c-shaft { fill: none; stroke: var(--c-metal); stroke-width: 9; } .c-shaft.on { stroke: var(--accent-fill); }
+.c-tile { fill: var(--panel-2); stroke: var(--line-strong); } .c-tile.now { stroke: var(--c-onfill); stroke-width: 3; } .c-tile.bad { stroke: var(--bad); stroke-width: 3; stroke-dasharray: 6 4; }
+.c-pipe { fill: none; stroke: var(--c-metal); stroke-width: 4; } .c-pipe.flow { stroke: var(--c-onfill); stroke-dasharray: 9 7; animation: visual-flow .7s linear 7; } .c-pipe.pulse { animation: visual-flow .18s linear 26; }
+.c-tyre { fill: #26211e; stroke: var(--c-metal); stroke-width: 1.5; } .c-tread { fill: none; stroke: #8b8078; stroke-width: 18; stroke-dasharray: 3 9; stroke-linecap: butt; } .c-tread.thin { stroke: var(--on-accent); stroke-width: 3; }
+.c-slip { fill: var(--accent-fill); stroke: var(--c-pale); stroke-width: 2.5; stroke-dasharray: 5 4; }
+.spin { animation: visual-spin 4.8s linear 1; } .spin.back { animation-direction: reverse; }
+.c-rim { fill: none; stroke: var(--c-metal); stroke-width: 7; } .c-way { fill: none; stroke: var(--c-onfill); stroke-width: 5; }
+.c-roll { transform-origin: 330px 106px; animation: visual-roll 1.2s linear 4; } .c-roll.slow { animation: visual-roll 4.5s linear 1; }
+.c-skid { fill: none; stroke: var(--bad); stroke-width: 3; } .c-glass { fill: var(--c-cool); opacity: .55; } .c-lamp { fill: none; stroke: var(--c-ink); stroke-width: 2.5; }
+.c-shell { fill: var(--panel-2); stroke: var(--c-metal); stroke-width: 4; } .c-windscreen { fill: none; stroke: var(--c-cool); stroke-width: 7; } .c-windscreen.now { stroke: var(--c-onfill); stroke-width: 10; }
+.c-body { fill: none; stroke: var(--c-cool); stroke-width: 34; } .c-limb { fill: none; stroke: var(--c-cool); stroke-width: 15; } .c-limb.arm { stroke-width: 10; stroke: var(--c-pale); } .c-skin { fill: var(--c-pale); stroke: var(--c-dark); }
+.c-belt { fill: none; stroke: var(--accent-fill); stroke-width: 7; } .c-dash { fill: var(--c-dark); }
+.c-lampbox rect { fill: #1b1715; stroke: #74665d; } .c-lampbox path, .c-lampbox circle { fill: none; stroke: #85796f; stroke-width: 2.2; } .visual-fig .glyph { font-size: 10px; font-weight: 800; fill: #85796f; } .visual-fig .glyph.big { font-size: 15px; }
+.visual-fig.thumb .glyph { display: initial; }
+.c-lampbox.c-red { --lamp: #ff6b57; } .c-lampbox.c-amber { --lamp: #ffc13d; } .c-lampbox.c-green { --lamp: #6fdc85; }
+.c-lampbox.lit rect { stroke: var(--lamp); stroke-width: 3; } .c-lampbox.lit path, .c-lampbox.lit circle { stroke: var(--lamp); } .visual-fig .lit .glyph { fill: var(--lamp); }
+.c-lit { fill: #ffd23f; stroke: var(--c-dark); } rect.c-red { fill: #c8372b; }
+@keyframes visual-flow { to { stroke-dashoffset: -16; } } @keyframes visual-spin { to { stroke-dashoffset: var(--run); } } @keyframes visual-roll { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .c-pipe.flow, .spin, .c-roll { animation: none; } #visual-play { display: none; } }
+.visual-fig .on-grass { fill: #10240f; } .visual-fig .on-road { fill: #fff; } .visual-fig .n-text { fill: #f4ecdf; }
+.visual-chapter { margin-top: 20px; } .visual-chapter > summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-height: 44px; cursor: pointer; list-style: none; border-bottom: 1px solid var(--line); padding: 8px 0; }
+.visual-chapter > summary::-webkit-details-marker { display: none; } .visual-chapter > summary h2 { margin: 0; } .visual-chapter > summary .icon { margin-left: auto; align-self: center; } .visual-chapter[open] > summary .icon { transform: rotate(180deg); }
+/* Đường, xe, biển: the same colours in both themes, like the road itself */
+.r-grass { fill: #9cc47c; } .r-road { fill: #5d6167; } .r-island { fill: #9cc47c; stroke: #dfe3e6; stroke-width: 3; } .r-paint { fill: #eef0f1; } .r-sky { fill: #cfe3f2; } .r-water, .r-flood { fill: #4f8fc0; } .r-flood { opacity: .75; } .r-bed { fill: #a08c74; } .r-sleeper { fill: #6d5a45; }
+.r-mid, .r-dash, .r-stop, .r-edge, .r-rail, .r-main, .r-gate, .r-ridge { fill: none; stroke: #f2f3f4; stroke-width: 2; stroke-linecap: butt; } .r-mid { stroke: #ffd23f; stroke-dasharray: 12 9; } .r-mid.full { stroke-dasharray: none; stroke-width: 2.5; } .r-dash { stroke-dasharray: 11 10; } .r-dash.wide { stroke-dasharray: 6 6; stroke-width: 3; } .r-stop { stroke-width: 4; }
+.r-rail { stroke: #2f3237; stroke-width: 4; } .r-rail.thick { stroke-width: 6; } .r-main { stroke: #7fb2e8; stroke-width: 9; } .r-gate { stroke: #d6372a; stroke-width: 6; stroke-dasharray: 9 6; } .r-ridge { stroke: #5d6167; stroke-width: 9; stroke-linejoin: round; }
+.r-bend { fill: none; stroke: #5d6167; stroke-width: 74; stroke-linecap: butt; } .r-bend.wet { stroke: #46586b; } .r-bend.mud { stroke: #7a5f43; }
+.v { stroke: #1d1a18; stroke-width: 1.2; } .v-you { fill: #d8432f; } .v-blue { fill: #3569b8; } .v-red { fill: #c62f2a; } .v-green { fill: #2f8a57; } .v-olive { fill: #a4a53a; } .v-grey { fill: #c9ccd0; } .v-teal { fill: #1f8f8b; } .v-white { fill: #fbfbfa; } .v-army { fill: #5c6b3a; } .v-orange { fill: #e08a2c; } .v-tyre { fill: #26211e; } .v-skin { fill: #f3d3b2; } .v-glass { fill: #1f2d3a; }
+.v-bar, .v-cross, .v-ladder { fill: none; stroke: #1d1a18; stroke-width: 2.5; } .v-cross { stroke: #c62f2a; stroke-width: 4; } .v-ladder { stroke: #f4f4f2; stroke-width: 1.6; } .v-star { fill: #ffd23f; }
+.w { fill: none; stroke-width: 3; stroke: #fff; } .w.off { opacity: .6; stroke-dasharray: 5 5; } .w.on { stroke: #ffe45c; stroke-width: 5; } .w.no { stroke: #ffb4a8; stroke-dasharray: 6 6; stroke-width: 4; } .w-head { fill: #fff; } .w-head.off { opacity: .8; } .w-head.on { fill: #ffe45c; } .w-head.no { fill: #ffb4a8; }
+.visual-fig .halo { fill: #fff; stroke: #1c1b1a; stroke-width: 4.5px; } .visual-fig .halo.c-badtext { fill: #ffc9bf; } .rope { fill: none; stroke: #ffe45c; stroke-width: 3; stroke-dasharray: 6 4; } .blind { fill: #ffd23f; opacity: .35; }
+.s-warn { fill: #ffd93b; stroke: #cf2b22; stroke-width: 3.5; } .s-ban { fill: #fff; stroke: #cf2b22; stroke-width: 3.5; } .s-stop { fill: #2563a8; stroke: #cf2b22; stroke-width: 3.5; } .s-blue { fill: #1f62ad; stroke: #fff; stroke-width: 1.5; } .s-red { fill: #cf2b22; stroke: #fff; stroke-width: 1; } .s-white { fill: #fff; stroke: #1c1b1a; stroke-width: .5; } .s-ink { fill: #1c1b1a; }
+.s-slash, .s-thick, .s-way { fill: none; stroke: #cf2b22; stroke-width: 3; } .s-thick { stroke: #1c1b1a; } .s-way { stroke: #fff; stroke-width: 2.5; } .s-way.fat { stroke-width: 4; } .visual-fig .s-tiny { fill: #fff; font-size: 8.5px; font-weight: 800; } .visual-fig .s-word { fill: #fff; font-weight: 700; font-size: 13.5px; }
+.l-case { fill: #17191b; stroke: #fff; } .l-red { fill: #d6372a; } .l-green { fill: #1f9d5b; } .l-arrow { fill: none; stroke: #fff; stroke-width: 3; }
+.p-arm { fill: none; stroke: #c8a35a; stroke-width: 7; } .p-coat { fill: #c8a35a; } .p-cap { fill: #e9d3a2; }
+.n-dark { fill: #161a22; } .n-road { fill: #30353d; } .n-beam { fill: #ffe9a3; opacity: .45; } .n-fog { fill: #dfe5ea; opacity: .28; } .n-line { fill: none; stroke: #f4ecdf; stroke-width: 1.5; stroke-dasharray: 4 4; }
+.c-bad { fill: #c8372b; } .c-good { fill: #2f8a57; } .c-seat { fill: none; stroke: var(--c-dark); stroke-width: 15; } .c-body.foot { stroke-width: 26; }
+.r-legend { fill: #7fb2e8; stroke: #5d6167; } .s-thick.fat { stroke-width: 5; } .s-thick.thin { stroke-width: 1.8; }
+.visual-fig .c-skin { fill: #e3b083; } .visual-fig .c-limb.arm { stroke: #c98d62; }
+@media (max-width: 520px) { .visual-list { gap: 10px; } .visual-list a { grid-template-columns: 116px 1fr; align-items: center; align-content: center; gap: 12px; padding: 10px; } }
+.r-lay { fill: #7b8087; } .sweep { fill: #ffd23f; opacity: .16; stroke: none; } .v-lamp { fill: #ffb000; stroke: #fff; stroke-width: 1; } .s-white.edge { stroke-width: 1.5; } .s-gold { fill: #ffc629; }

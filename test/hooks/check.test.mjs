@@ -50,6 +50,8 @@ test('repoProblems', () => {
   write(root, 'docs/mockup/page.html', 'crew');
   fs.mkdirSync(path.join(root, 'src'));
   write(root, 'src/a.js', '');
+  fs.mkdirSync(path.join(root, '.claude/skills/third-party'), { recursive: true });
+  write(root, '.claude/skills/third-party/x.mjs', 'broken(');
   assert.equal(repoProblems(root, fakeRun(SYNTAX_FAILS)).length, 2);
 });
 
