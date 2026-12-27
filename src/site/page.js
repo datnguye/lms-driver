@@ -4,27 +4,27 @@ import { CREDIT, ICON, esc, fmtDate } from '../web/core/presentation/format.js';
 export const PREVIEW = 'assets/brand/og.png';
 
 /** The icon, home-screen and manifest links every page shares, relative to the site root `up`. */
-const appLinks = (up) => `<link rel="icon" href="${up}assets/brand/goat-licence.svg" type="image/svg+xml">
+const appLinks = (up) => `<link rel="icon" href="${up}assets/brand/goat-head.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${up}assets/brand/apple-touch-icon.png">
 <link rel="manifest" href="${up}manifest.webmanifest">
-<meta name="theme-color" content="#141110">`;
+<meta name="theme-color" content="#0b4f9e">`;
 
 export const cut = (text, n) => (text.length > n ? `${text.slice(0, n - 1).trimEnd()}…` : text);
 
-/** One page: `path` is the folder (`cau-hoi/12/`), links inside are relative so the site runs from any base; `image` is the picture's path in the site. */
-export function page({ path, site, logo, news, title, description, preview = description, crumbs, body, image }) {
+/** One page: `path` is the folder (`cau-hoi/12/`), links inside are relative so the site runs from any base; `image` is the picture's path in the site; `noindex` keeps it out of search results while links to it still work. */
+export function page({ path, site, logo, news, title, description, preview = description, crumbs, body, image, noindex = false }) {
   const up = '../'.repeat(path.split('/').filter(Boolean).length);
   const url = `https://${site}/${path}`;
   const here = crumbs.at(-1);
   const trail = [...crumbs.slice(0, -1).map(([text, href]) => `<a href="${up}${href}">${esc(text)}</a>`), `<span aria-current="page">${esc(here[0])}</span>`].join(' › ');
   return `<!doctype html>
-<html lang="vi" data-theme="dark">
+<html lang="vi" data-theme="auto">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<link rel="canonical" href="${url}">
+${noindex ? '<meta name="robots" content="noindex">\n' : ''}<link rel="canonical" href="${url}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(preview)}">

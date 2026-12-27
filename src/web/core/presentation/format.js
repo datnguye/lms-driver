@@ -49,13 +49,12 @@ export const ICON = {
 export const askFriendButton = (id) => `<button class="btn-sm ask-friend" data-ask-friend="${id}" aria-label="Chép link câu ${id}">${ICON.link}<span class="ask-lbl">Chép link</span></button>`;
 const CHALLENGE_NAMES = { duel: 'thi cùng đề', race: 'đua cùng lượt', daily: 'so điểm thử thách hôm nay' };
 /** Thách bạn: opens the dialog for a `kind` of challenge (duel, race, daily) whose link query, without the name, is `query`. */
-export const challengeButton = (kind, query, primary = false) => `<button class="${primary ? 'primary ' : ''}challenge" data-challenge="${kind}" data-query="${esc(query)}" aria-label="Thách bạn ${CHALLENGE_NAMES[kind]}">${ICON.flag}Thách bạn</button>`;
+export const challengeButton = (kind, query, primary = false) => `<button class="${primary ? 'primary' : 'quiet'} challenge" data-challenge="${kind}" data-query="${esc(query)}" aria-label="Thách bạn ${CHALLENGE_NAMES[kind]}">${ICON.flag}Thách bạn</button>`;
 /** The credit every page carries in its footer (required by the code licence). */
-export const CREDIT = 'Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0)';
+export const CREDIT = 'Trang độc lập, không thuộc cơ quan nhà nước · Ôn thi bằng lái · © 2026 Dat Nguyen, maintainer of Ôn thi bằng lái · <a href="https://github.com/datnguye">github.com/datnguye</a> · Hình minh họa © datnguye (CC BY-ND 4.0)';
 
 export const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const mmss = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-export const betaTag = (m) => (m.simulator?.beta ? '<span class="tag beta" title="Đang thử nghiệm">Beta</span>' : '');
 export const meter = (value, max, label) => `<span class="meter" role="img" aria-label="${esc(label)}"><i style="width:${Math.round((value / max) * 100)}%"></i></span>`;
 export const fmtNumber = (n) => n.toLocaleString('vi-VN');
 export const fmtDate = (iso) => iso.split('-').reverse().join('/');

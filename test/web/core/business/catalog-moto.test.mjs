@@ -13,7 +13,7 @@ const SIM_RULE = {
 const exercise = (no) => ({ no, at: [no, 1], view: [0, 0, 10, 5], lesson: { goal: 'Đi', steps: [{ text: 'Bước', at: [1, 1], mark: [1, 1] }], look: ['Nhìn'], traps: [['Sai', 'Sửa']] } });
 const question = (no, fault2 = 'line') => ({ no, at: { segment: no - 1, frac: 0.5 }, scene: 'Cảnh', why: 'Vì', options: [{ text: 'Đúng', fault: null }, { text: 'Sai', fault: fault2 }] });
 const COURSE = { kind: 'motorbike', name: 'Sân', note: 'Sơ đồ', size: [20, 10], texts: [{ text: 'XUẤT PHÁT', at: [1, 1], size: 0.6 }], marks: [{ kind: 'line', d: 'M0 0 L1 1' }, { kind: 'bar', d: 'M1 1 L2 2' }, { kind: 'bump', d: 'M2 2 L3 3 Z' }], path: { segments: [{ dir: 1, pieces: [{ d: 'M1 1 A2 2 0 1 0 5 1' }] }, { dir: 1, pieces: [{ d: 'M6 1 H9' }] }] }, exercises: [exercise(1), exercise(2)], rehearsal: [question(1), question(2, 'out')] };
-const module = (sim = {}, rule = {}) => ({ order: 1, name: 'M', chapters: [{ id: 1, name: 'C' }], rules: [RULE], simulator: { name: 'Sân', beta: true, courses: [{ id: 'mau', file: 'course.json' }], voice: null, rules: [{ ...SIM_RULE, ...rule }], ...sim } });
+const module = (sim = {}, rule = {}) => ({ order: 1, name: 'M', chapters: [{ id: 1, name: 'C' }], rules: [RULE], simulator: { name: 'Sân', courses: [{ id: 'mau', file: 'course.json' }], voice: null, rules: [{ ...SIM_RULE, ...rule }], ...sim } });
 const problems = (course = COURSE, sim, rule) => moduleProblems(module(sim, rule), QUESTIONS, null, [course]);
 
 test('a motorbike course with its rule sets has no problems, and is told apart from a car course', () => {

@@ -31,7 +31,7 @@ export function weakView(ctx, m) {
         ${questionHtml(ctx, m, q, '')}${done ? optionsHtml(q, done.chosen, 'review') : `<fieldset class="options"><legend class="sr-only">Luyện lại câu ${q.id}</legend>${q.options.map((text, i) => `<button class="option drill" data-drill="${q.id}" data-n="${i + 1}"><span class="key">${i + 1}.</span><span>${esc(text)}</span></button>`).join('')}</fieldset>`}${done ? `<div class="reh-verdict ${done.chosen === q.answer ? '' : 'bad'}"><p><b>${drillVerdict(q, done)}</b></p>${explainHtml(q)}${next}</div>` : ''}</div>`;
   };
   return `${title}<p class="muted">Từ ${attempts} bài thi đã lưu trên trình duyệt này, các chặng đã học và các lần luyện ở đây. Một câu <b>thuộc</b> khi ${MASTERY_STREAK} lần trả lời gần nhất đều đúng.</p>
-    <section class="panel" aria-labelledby="h-weaklist"><div class="row"><h2 id="h-weaklist" style="margin:0">Câu hay sai (${rows.length})</h2>${rows.length ? `<button id="drill-reset" style="margin-left:auto">${ICON.refresh}Làm lại từ đầu</button>` : ''}</div>
+    <section class="panel" aria-labelledby="h-weaklist"><div class="row"><h2 id="h-weaklist" style="margin:0">Câu hay sai (${rows.length})</h2>${rows.length ? `<button class="quiet" id="drill-reset" style="margin-left:auto">${ICON.refresh}Làm lại từ đầu</button>` : ''}</div>
       ${rows.length ? drillHtml() : '<p>✓ Bạn đã thuộc mọi câu từng sai.</p>'}</section>
     <section class="panel" style="margin-top:16px" aria-labelledby="h-chap"><h2 id="h-chap">Sai theo chương</h2>
       <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num hide-sm">Làm</th><th class="num hide-sm">Sai</th><th>Tỉ lệ sai</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>

@@ -1,12 +1,12 @@
 /** The sa hình pages for Google. Classes whose test has the same exercises share one set of pages: what they have in common is said once, what differs names its classes. */
 import { courseKind } from '../web/core/business/catalog.js';
-import { ICON, betaTag, esc } from '../web/core/presentation/format.js';
+import { ICON, esc } from '../web/core/presentation/format.js';
 import { lesson } from '../web/features/sim/business/rehearsal.js';
 import { faultTable, lookNote } from '../web/features/sim/sim-page.js';
 import { cut, page, ruleSpan } from './page.js';
 
 const lastExercises = ({ module }) => module.simulator.rules.at(-1).exercises;
-const testShape = (c) => JSON.stringify([courseKind(c.module), c.module.simulator.beta, c.module.simulator.rules.map((r) => [r.id, r.name, r.effective, r.automatic]), lastExercises(c).length, lastExercises(c)[0].id]);
+const testShape = (c) => JSON.stringify([courseKind(c.module), c.module.simulator.rules.map((r) => [r.id, r.name, r.effective, r.automatic]), lastExercises(c).length, lastExercises(c)[0].id]);
 
 function groupedBy(items, keyOf) {
   const groups = new Map();
@@ -117,7 +117,7 @@ function simPage({ site, logo, news }, group) {
       title: `Thi sa hình hạng ${names}: ${count} bài, cách đi và lỗi bị trừ điểm | Ôn thi bằng lái`,
       description: cut(`Thi sa hình bằng lái hạng ${names}: ${exercises.map((e) => e.name).join(', ')}.`, 160),
       crumbs: crumbsTo(group, []),
-      body: (up) => `<h1>Thi sa hình hạng ${esc(names)}: ${count} bài ${betaTag(module)}</h1>
+      body: (up) => `<h1>Thi sa hình hạng ${esc(names)}: ${count} bài</h1>
 ${classLinks(up, group, 'các bài này')}
 ${rules.map((r, i) => `<p><b>${esc(ruleSpan(rules, i))}</b> (${esc(r.name)}):${passing(r)}</p>`).join('')}
 <ol class="q-list">${exercises.map(({ no, part, name }) => `<li><a href="${up}${exercisePath(part, no)}"><b>Bài ${esc(no)} · ${esc(name)}</b>${onlyFor(group, part)}</a>${goalLine(part, no)}</li>`).join('')}</ol>
@@ -171,7 +171,7 @@ function exercisePage({ site, logo, news }, group, part, no) {
       title: `Bài ${no} · ${name}: cách đi sa hình hạng ${names} | Ôn thi bằng lái`,
       description: cut(`Bài ${no} ${name} sa hình hạng ${names}: ${sameGoal(part, no) ?? 'các bước, mốc căn, lỗi hay mắc và điểm bị trừ.'}`, 160),
       crumbs: crumbsTo(group, [[`Bài ${no}`]]),
-      body: (up) => `<h1>Bài ${esc(no)} · ${esc(name)} <span class="muted">(sa hình hạng ${esc(names)})</span> ${betaTag(module)}</h1>
+      body: (up) => `<h1>Bài ${esc(no)} · ${esc(name)} <span class="muted">(sa hình hạng ${esc(names)})</span></h1>
 ${classLinks(up, part, 'bài này')}
 ${perRule(module.simulator.rules, (rule, h) => exerciseBlock(part, rule, no, h), 2)}
 <div class="row">${besideLinks(up, group, part, no - 1, (text) => `${ICON.back}${text}`)}${besideLinks(up, group, part, no + 1, (text) => `${text}${ICON.chev}`)}</div>

@@ -11,10 +11,10 @@ test('one page for the bank, each chapter, each question, the class list, each c
   assert.deepEqual(Object.keys(PAGES), ['cau-hoi/', 'cau-hoi/chuong-1/', 'cau-hoi/chuong-2/', 'cau-hoi/1/', 'cau-hoi/2/', 'cau-hoi/3/', 'hang/', 'hang/a1/', 'hang/b1/', 'hang/b/', 'hang/b/lo-trinh/', 'hang/b/ngay-thi/', 'hang/a1/sa-hinh/', 'hang/a1/sa-hinh/bai-1/', 'hang/b/sa-hinh/', 'hang/b/sa-hinh/bai-1/', 'hang/b/sa-hinh/bai-2/', 'bien-bao/', 'bien-bao/cam-xe/', 'bien-bao/nguy-hiem/', 'bien-bao/1/', 'bien-bao/2/', 'bien-bao/3/', 'bien-bao/4/', 'huong-dan/', 'huong-dan/bien/', 'huong-dan/liet/', 'gioi-thieu/']);
 });
 
-test('every page has its meta, canonical, relative assets, the logo home, the menu into the app, crumbs and the footer with privacy, dark theme and no script', () => {
+test('every page has its meta, canonical, relative assets, the logo home, the menu into the app, crumbs and the footer with privacy, the device\'s theme and no script', () => {
   for (const [where, html] of Object.entries(PAGES)) {
     const up = '../'.repeat(where.split('/').filter(Boolean).length);
-    for (const part of ['<html lang="vi" data-theme="dark">', `<link rel="canonical" href="https://example.org/${where}">`, `<meta property="og:url" content="https://example.org/${where}">`, '<meta property="og:title" content="', '<meta property="og:image" content="https://example.org/', `href="${up}manifest.webmanifest"`, `href="${up}assets/brand/apple-touch-icon.png"`, '<meta name="theme-color" content="#141110">', '<meta name="description" content="', `href="${up}assets/style.css"`, `<a class="brand" href="${up}">${LOGO}`, `href="${up}#/"`, `href="${up}#/news"`, 'aria-current="page"', 'CC BY-ND 4.0', `<a href="${up}gioi-thieu/">Giới thiệu</a>`, `<a href="${up}huong-dan/">Hướng dẫn</a>`, `<a href="${up}bien-bao/">Biển báo</a>`, `<a href="${up}#/privacy">Quyền riêng tư</a>`]) assert.ok(html.includes(part), `${where}: ${part}`);
+    for (const part of ['<html lang="vi" data-theme="auto">', `<link rel="canonical" href="https://example.org/${where}">`, `<meta property="og:url" content="https://example.org/${where}">`, '<meta property="og:title" content="', '<meta property="og:image" content="https://example.org/', `href="${up}manifest.webmanifest"`, `href="${up}assets/brand/apple-touch-icon.png"`, '<meta name="theme-color" content="#0b4f9e">', '<meta name="description" content="', `href="${up}assets/style.css"`, `<a class="brand" href="${up}">${LOGO}`, `href="${up}#/"`, `href="${up}#/news"`, 'aria-current="page"', 'CC BY-ND 4.0', 'Trang độc lập, không thuộc cơ quan nhà nước', `<a href="${up}gioi-thieu/">Giới thiệu</a>`, `<a href="${up}huong-dan/">Hướng dẫn</a>`, `<a href="${up}bien-bao/">Biển báo</a>`, `<a href="${up}#/privacy">Quyền riêng tư</a>`]) assert.ok(html.includes(part), `${where}: ${part}`);
     assert.doesNotMatch(html, /<script/, where);
   }
 });
@@ -129,8 +129,13 @@ test('the published service worker gets its version, the app files with the root
   assert.ok(!/const (VERSION|DATA) = '__|\/\* FILES \*\//.test(filled));
 });
 
-test('sitemap lists the home page and every page that did not move; robots points at it', () => {
-  assert.equal(sitemap([{ path: 'cau-hoi/' }, { path: 'hang/c/', moved: true }, { path: 'hang/b/' }], 'example.org'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://example.org/</loc></url>\n<url><loc>https://example.org/cau-hoi/</loc></url>\n<url><loc>https://example.org/hang/b/</loc></url>\n</urlset>\n');
+test('only the question pages stay out of search: noindex, still linked from their chapter', () => {
+  for (const [where, html] of Object.entries(PAGES)) assert.equal(html.includes('<meta name="robots" content="noindex">'), /^cau-hoi\/\d+\/$/.test(where), where);
+  assert.ok(PAGES['cau-hoi/chuong-1/'].includes('cau-hoi/1/'));
+});
+
+test('sitemap lists the home page and every page meant for search; robots points at it', () => {
+  assert.equal(sitemap([{ path: 'cau-hoi/' }, { path: 'hang/c/', moved: true }, { path: 'cau-hoi/1/', noindex: true }, { path: 'hang/b/' }], 'example.org'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>https://example.org/</loc></url>\n<url><loc>https://example.org/cau-hoi/</loc></url>\n<url><loc>https://example.org/hang/b/</loc></url>\n</urlset>\n');
   assert.equal(robots('example.org'), 'User-agent: *\nAllow: /\nSitemap: https://example.org/sitemap.xml\n');
 });
 

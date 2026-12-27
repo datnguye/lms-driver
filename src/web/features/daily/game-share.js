@@ -1,9 +1,9 @@
 import { DAILY_QUESTIONS } from './business/game-daily.js';
 import { ICON, esc, fmtDate, fmtNumber } from '../../core/presentation/format.js';
-import { goatSvg } from '../../core/presentation/views.js';
+import { CARD, goatSvg } from '../../core/presentation/views.js';
 
 const FILE = 'thu-thach-hang-ngay.png';
-const LOGO = 'assets/brand/goat-licence.svg';
+const LOGO = 'assets/brand/goat-head.svg';
 const PIXEL = 12;
 const FLAME = ['....1....', '...11....', '...121...', '..1221...', '..12221..', '.1223221.', '.1233321.', '122333221', '122333221', '.1223221.', '..11111..'];
 const FIRE = { 1: '#e2572b', 2: '#f2a33a', 3: '#ffe08a' };
@@ -34,27 +34,27 @@ function dailyCard(summary, art = {}) {
   const g = canvas.getContext('2d');
   g.imageSmoothingEnabled = false;
   const write = (text, y, font, color, x = 540) => { g.font = font; g.fillStyle = color; g.fillText(text, x, y); };
-  g.fillStyle = '#141110';
+  g.fillStyle = CARD.bg;
   g.fillRect(0, 0, 1080, 1080);
-  g.fillStyle = '#1d1917';
+  g.fillStyle = CARD.panel;
   g.fillRect(60, 60, 960, 960);
-  g.fillStyle = '#a5342b';
+  g.fillStyle = CARD.band;
   g.fillRect(60, 60, 960, 14);
   g.textAlign = 'center';
-  write(summary.title, 150, '700 44px Montserrat, sans-serif', '#b9aa9a');
-  write(summary.date, 200, '600 30px Montserrat, sans-serif', '#b9aa9a');
+  write(summary.title, 150, '700 44px Montserrat, sans-serif', CARD.muted);
+  write(summary.date, 200, '600 30px Montserrat, sans-serif', CARD.muted);
   if (art.goat) g.drawImage(art.goat, 440, 230, 200, 200);
-  write(points(summary.score), 540, '800 96px Montserrat, sans-serif', summary.good ? '#8fc79a' : '#f1e8dc');
-  write(`Đúng ${summary.right}/${DAILY_QUESTIONS}`, 610, '700 44px Montserrat, sans-serif', '#f1e8dc');
-  g.fillStyle = '#28211e';
+  write(points(summary.score), 540, '800 96px Montserrat, sans-serif', summary.good ? CARD.ok : CARD.text);
+  write(`Đúng ${summary.right}/${DAILY_QUESTIONS}`, 610, '700 44px Montserrat, sans-serif', CARD.text);
+  g.fillStyle = CARD.inset;
   g.fillRect(200, 670, 680, 190);
   flame(g, 240, 699, summary.streak > 0);
   g.textAlign = 'left';
-  write(summary.streak > 0 ? `Chuỗi ${summary.streak} ngày` : 'Bắt đầu chuỗi', 755, '800 52px Montserrat, sans-serif', summary.streak > 0 ? '#ffe08a' : '#b9aa9a', 390);
-  write(summary.streak > 1 ? 'liên tiếp, chưa bỏ ngày nào' : 'mai chạy tiếp nhé', 815, '600 30px Montserrat, sans-serif', '#b9aa9a', 390);
+  write(summary.streak > 0 ? `Chuỗi ${summary.streak} ngày` : 'Bắt đầu chuỗi', 755, '800 52px Montserrat, sans-serif', summary.streak > 0 ? '#ffe08a' : CARD.muted, 390);
+  write(summary.streak > 1 ? 'liên tiếp, chưa bỏ ngày nào' : 'mai chạy tiếp nhé', 815, '600 30px Montserrat, sans-serif', CARD.muted, 390);
   if (art.logo) g.drawImage(art.logo, 330, 925, 64, 64);
-  write('Ôn thi bằng lái', 960, '800 40px Montserrat, sans-serif', '#e08a7a', 410);
-  if (summary.site) write(summary.site, 1000, '700 30px Montserrat, sans-serif', '#f1e8dc', 410);
+  write('Ôn thi bằng lái', 960, '800 40px Montserrat, sans-serif', CARD.accent, 410);
+  if (summary.site) write(summary.site, 1000, '700 30px Montserrat, sans-serif', CARD.text, 410);
   return canvas;
 }
 
@@ -83,6 +83,6 @@ export async function dailyPicture(summary) {
   const native = Boolean(file && navigator.canShare?.({ files: [file] }));
   const html = `<h2 id="dlg-title">Chia sẻ thử thách hôm nay</h2><img class="share-img" src="${url}" alt="Ảnh thử thách hằng ngày: ${esc(summary.title)}, ${summary.date}, ${points(summary.score)}, đúng ${summary.right}/${DAILY_QUESTIONS}, chuỗi ${summary.streak} ngày">
     <p class="muted">${native ? 'Chọn Facebook (hoặc ứng dụng khác) trong bảng chia sẻ của máy.' : 'Trình duyệt này không chia sẻ ảnh thẳng được: tải ảnh về rồi đăng như một ảnh bình thường.'} Ảnh không có câu hỏi hay đáp án, bạn bè tự chạy mới biết.</p>
-    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.close}Đóng</button><a class="btn" id="share-download" href="${url}" download="${FILE}">${ICON.download}Tải ảnh</a>${native ? `<button class="primary" id="share-native">${ICON.share}Chia sẻ ảnh</button>` : ''}</div>`;
+    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.close}Đóng</button><a class="btn${native ? '' : ' primary'}" id="share-download" href="${url}" download="${FILE}">${ICON.download}Tải ảnh</a>${native ? `<button class="primary" id="share-native">${ICON.share}Chia sẻ ảnh</button>` : ''}</div>`;
   return { file, html, focusId: native ? 'share-native' : 'share-download' };
 }

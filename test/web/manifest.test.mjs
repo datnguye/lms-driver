@@ -22,5 +22,5 @@ test('every icon is a PNG of its stated size; the home-screen icon and the previ
 
 test('the home page links the manifest, the home-screen icon and the theme colour', () => {
   const home = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
-  for (const part of ['<link rel="manifest" href="manifest.webmanifest">', '<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">', `<meta name="theme-color" content="${manifest.theme_color}">`]) assert.ok(home.includes(part), part);
+  for (const part of ['<html lang="vi" data-theme="auto">', '<link rel="manifest" href="manifest.webmanifest">', '<link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">', `<meta name="theme-color" content="${manifest.theme_color}">`]) assert.ok(home.includes(part), part);
 });

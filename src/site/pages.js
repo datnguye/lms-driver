@@ -34,8 +34,9 @@ function questionPage(ctx, q, i) {
   const explain = q.explain && `<section class="panel guide" aria-labelledby="h-why"><h2 id="h-why">Giải thích</h2><p><b>Vì sao:</b> ${esc(q.explain.why)}</p>${q.explain.tip ? `<p><b>Mẹo nhớ:</b> ${esc(q.explain.tip)}</p>` : ''}${q.explain.source ? `<p class="muted"><b>Căn cứ:</b> ${esc(q.explain.source)}</p>` : ''}</section>`;
   return {
     path: `cau-hoi/${esc(q.id)}/`,
+    noindex: true,
     html: page({
-      path: `cau-hoi/${esc(q.id)}/`, site, logo, news, image: q.image && `hinh/${encodeURIComponent(q.image)}`,
+      path: `cau-hoi/${esc(q.id)}/`, noindex: true, site, logo, news, image: q.image && `hinh/${encodeURIComponent(q.image)}`,
       title: `Câu ${q.id}: ${cut(q.text, 70)} | Đáp án 600 câu sát hạch lái xe`,
       description: cut(`Đáp án câu ${q.id}: ${right}${q.explain ? ` ${q.explain.why}` : ''}`, 160),
       preview: `Bạn chọn đáp án nào? Câu ${q.id} trong bộ 600 câu sát hạch lái xe, có đáp án và giải thích.`,
@@ -56,7 +57,7 @@ ${explain ?? ''}${signs.length ? `
 ${critical.length ? `<p>Câu điểm liệt${esc(criticalUntil(bankRules))} với hạng: ${critical.map((h) => link(up, h)).join(', ')}.</p>` : ''}
 </section>
 <div class="row">${bank[i - 1] ? `<a class="btn" href="${up}cau-hoi/${esc(bank[i - 1].id)}/">${ICON.back}Câu trước</a>` : ''}${bank[i + 1] ? `<a class="btn" href="${up}cau-hoi/${esc(bank[i + 1].id)}/">Câu sau${ICON.chev}</a>` : ''}</div>
-<div class="row"><a class="btn primary" href="${up}#/m/${BANK}/study/${esc(q.chapter)}">${ICON.book}Ôn chương này</a><a class="btn" href="${up}#/m/${BANK}/theory">${ICON.play}Thi thử hạng B</a></div>`,
+<div class="row"><a class="btn" href="${up}#/m/${BANK}/study/${esc(q.chapter)}">${ICON.book}Ôn chương này</a><a class="btn" href="${up}#/m/${BANK}/theory">${ICON.play}Thi thử hạng B</a></div>`,
     }),
   };
 }
@@ -258,11 +259,11 @@ export function sitePages({ modules, classes, signs, signGroups, guides, site, l
   ];
 }
 
-/** sitemap.xml: the home page and every page that did not move. */
+/** sitemap.xml: the home page and every page meant for search: not a moved one, not a question of the bank (official text many sites repeat). */
 export function sitemap(pages, site) {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${['', ...pages.filter((p) => !p.moved).map((p) => p.path)].map((p) => `<url><loc>https://${site}/${p}</loc></url>`).join('\n')}
+${['', ...pages.filter((p) => !p.moved && !p.noindex).map((p) => p.path)].map((p) => `<url><loc>https://${site}/${p}</loc></url>`).join('\n')}
 </urlset>
 `;
 }

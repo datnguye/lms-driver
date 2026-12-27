@@ -17,7 +17,7 @@ function weakView(m) {
   };
   return `<h1>Câu hay sai · ${esc(m.short)}</h1>
     <p class="muted">Từ ${S.history.length} bài thi đã lưu trên trình duyệt này, các chặng đã học và các lần luyện ở đây. Một câu <b>thuộc</b> khi 2 lần trả lời gần nhất đều đúng.</p>
-    <section class="panel" aria-labelledby="h-weaklist"><div class="row"><h2 id="h-weaklist" style="margin:0">Câu hay sai (${rows.length})</h2>${rows.length ? `<button id="drill-reset" style="margin-left:auto">${ICON.refresh}Làm lại từ đầu</button>` : ''}</div>
+    <section class="panel" aria-labelledby="h-weaklist"><div class="row"><h2 id="h-weaklist" style="margin:0">Câu hay sai (${rows.length})</h2>${rows.length ? `<button class="quiet" id="drill-reset" style="margin-left:auto">${ICON.refresh}Làm lại từ đầu</button>` : ''}</div>
       ${rows.length ? `<p class="muted" style="margin:6px 0 12px">Từng câu một: bấm một đáp án để luyện lại; đáp án đúng hiện ngay.</p>${drillHtml()}` : '<p>✓ Bạn đã thuộc mọi câu từng sai.</p>'}</section>
     <section class="panel" style="margin-top:16px" aria-labelledby="h-chap"><h2 id="h-chap">Sai theo chương</h2>
       <div class="table-wrap"><table><thead><tr><th>Chương</th><th class="num hide-sm">Làm</th><th class="num hide-sm">Sai</th><th>Tỉ lệ sai</th><th><span class="sr-only">Ôn tập</span></th></tr></thead><tbody>

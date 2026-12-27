@@ -1,10 +1,10 @@
 import { resultReason, score, timeTaken } from '../../core/business/exam.js';
 import { ruleById } from '../../core/business/progress.js';
 import { ICON, esc, fmtDateTime, mmss } from '../../core/presentation/format.js';
-import { goatLine, goatSvg } from '../../core/presentation/views.js';
+import { CARD, goatLine, goatSvg } from '../../core/presentation/views.js';
 
 const FILE = 'ket-qua-on-thi-bang-lai.png';
-const LOGO = 'assets/brand/goat-licence.svg';
+const LOGO = 'assets/brand/goat-head.svg';
 
 /** What the share picture says about one attempt. */
 export function shareSummary(m, exam, site) {
@@ -36,17 +36,17 @@ export function shareCard(summary, art = {}) {
   canvas.width = 1080;
   canvas.height = 1080;
   const g = canvas.getContext('2d');
-  const tone = summary.passed ? '#8fc79a' : '#ff9a6e';
+  const tone = summary.passed ? CARD.ok : CARD.bad;
   const write = (text, y, font, color, x = 540) => { g.font = font; g.fillStyle = color; g.fillText(text, x, y); };
-  g.fillStyle = '#141110';
+  g.fillStyle = CARD.bg;
   g.fillRect(0, 0, 1080, 1080);
-  g.fillStyle = '#1d1917';
+  g.fillStyle = CARD.panel;
   g.fillRect(60, 60, 960, 960);
-  g.fillStyle = '#a5342b';
+  g.fillStyle = CARD.band;
   g.fillRect(60, 60, 960, 14);
   g.textAlign = 'center';
-  write(summary.title, 150, fitFont(g, summary.title, 700, 44, 860), '#b9aa9a');
-  write(summary.when, 200, '600 28px Montserrat, sans-serif', '#b9aa9a');
+  write(summary.title, 150, fitFont(g, summary.title, 700, 44, 860), CARD.muted);
+  write(summary.when, 200, '600 28px Montserrat, sans-serif', CARD.muted);
   g.strokeStyle = tone;
   g.lineWidth = 14;
   g.beginPath();
@@ -54,14 +54,14 @@ export function shareCard(summary, art = {}) {
   g.stroke();
   write(summary.passed ? '✓' : '✕', 362, '800 110px Montserrat, sans-serif', tone);
   write(summary.passed ? 'ĐẠT' : 'KHÔNG ĐẠT', 490, '800 84px Montserrat, sans-serif', tone);
-  write(summary.score, 555, '800 52px Montserrat, sans-serif', '#f1e8dc');
-  write(summary.rule, 605, fitFont(g, summary.rule, 600, 32, 860), '#b9aa9a');
+  write(summary.score, 555, '800 52px Montserrat, sans-serif', CARD.text);
+  write(summary.rule, 605, fitFont(g, summary.rule, 600, 32, 860), CARD.muted);
   const block = (text, top, width, maxLines, size) => { let px = size; g.font = `600 ${px}px Montserrat, sans-serif`; while (px > 20 && wrapLines(g, text, width).length > maxLines) { px -= 2; g.font = `600 ${px}px Montserrat, sans-serif`; } wrapLines(g, text, width).forEach((line, i) => g.fillText(line, 540, top + i * (px + 10))); };
-  g.fillStyle = '#b9aa9a';
+  g.fillStyle = CARD.muted;
   block(summary.reason, 655, 860, 3, 30);
   if (art.goat) g.drawImage(art.goat, 110, 760, 140, 140);
-  g.fillStyle = '#28211e';
-  g.strokeStyle = '#74665d';
+  g.fillStyle = CARD.inset;
+  g.strokeStyle = CARD.line;
   g.lineWidth = 2;
   g.beginPath();
   g.moveTo(290, 775);
@@ -75,7 +75,7 @@ export function shareCard(summary, art = {}) {
   g.closePath();
   g.fill();
   g.stroke();
-  g.fillStyle = '#f1e8dc';
+  g.fillStyle = CARD.text;
   g.textAlign = 'left';
   let px = 30;
   g.font = `700 ${px}px Montserrat, sans-serif`;
@@ -83,8 +83,8 @@ export function shareCard(summary, art = {}) {
   const lines = wrapLines(g, summary.goat, 650);
   lines.forEach((line, i) => g.fillText(line, 295, 835 - ((lines.length - 1) * (px + 8)) / 2 + i * (px + 8) + px / 3));
   if (art.logo) g.drawImage(art.logo, 330, 925, 64, 64);
-  write('Ôn thi bằng lái', 960, '800 40px Montserrat, sans-serif', '#e08a7a', 410);
-  if (summary.site) write(summary.site, 1000, '700 30px Montserrat, sans-serif', '#f1e8dc', 410);
+  write('Ôn thi bằng lái', 960, '800 40px Montserrat, sans-serif', CARD.accent, 410);
+  if (summary.site) write(summary.site, 1000, '700 30px Montserrat, sans-serif', CARD.text, 410);
   return canvas;
 }
 
@@ -117,6 +117,6 @@ export async function sharePicture(summary) {
   const native = Boolean(file && navigator.canShare?.({ files: [file] }));
   const html = `<h2 id="dlg-title">Chia sẻ ảnh kết quả</h2><img class="share-img" src="${url}" alt="Ảnh kết quả: ${esc(summary.title)}, ${summary.passed ? 'đạt' : 'không đạt'}, ${esc(summary.score)}">
     <p class="muted">${native ? 'Chọn Facebook (hoặc ứng dụng khác) trong bảng chia sẻ của máy.' : 'Trình duyệt này không chia sẻ ảnh thẳng được: tải ảnh về rồi đăng lên Facebook như một ảnh bình thường.'}${summary.site ? ' Ảnh ghi địa chỉ trang, không có câu hỏi hay đáp án.' : ' Ảnh không có câu hỏi hay đáp án.'}</p>
-    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.close}Đóng</button><a class="btn" id="share-download" href="${url}" download="${FILE}">${ICON.download}Tải ảnh</a>${native ? `<button class="primary" id="share-native">${ICON.share}Chia sẻ ảnh</button>` : ''}</div>`;
+    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.close}Đóng</button><a class="btn${native ? '' : ' primary'}" id="share-download" href="${url}" download="${FILE}">${ICON.download}Tải ảnh</a>${native ? `<button class="primary" id="share-native">${ICON.share}Chia sẻ ảnh</button>` : ''}</div>`;
   return { file, html, focusId: native ? 'share-native' : 'share-download' };
 }

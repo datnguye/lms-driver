@@ -8,7 +8,7 @@ function classCard(c) {
     <span class="class-badge" aria-hidden="true">${ICON[c.group]}</span>
     <div><h3>${m ? `<a class="card-link" href="#/m/${m.id}">Hạng ${esc(c.name)}</a>` : `Hạng ${esc(c.name)}`}${m ? '' : ' <span class="tag">Sắp có</span>'}</h3>
       <p class="muted">${esc(c.covers)} · từ ${c.age} tuổi${c.old.length ? `<br>Trước 2025 là hạng ${c.old.join(', ')}` : ''}</p>
-      ${m ? `<ul class="card-tracks"><li>${ICON.book}<span><b>${m.questions.length}</b> câu lý thuyết</span></li><li class="${hasSim(m) || isMoto(m) ? '' : 'muted'}">${ICON.wheel}<span>Sa hình ${hasSim(m) || isMoto(m) ? BETA : 'sắp có'}</span></li></ul>` : ''}</div>
+      ${m ? `<ul class="card-tracks"><li>${ICON.book}<span><b>${m.questions.length}</b> câu lý thuyết</span></li><li class="${hasSim(m) || isMoto(m) ? '' : 'muted'}">${ICON.wheel}<span>${hasSim(m) || isMoto(m) ? `<b>${simRule(m).exercises.length}</b> bài sa hình` : 'Sa hình sắp có'}</span></li></ul>` : ''}</div>
     <button class="icon-btn pin" data-pin="${c.id}" aria-pressed="${on}" aria-label="${on ? 'Bỏ ghim' : 'Ghim'} hạng ${esc(c.name)}" title="${on ? 'Bỏ ghim' : 'Ghim'}">${ICON.pin}</button></li>`;
 }
 function filterClasses() {
@@ -41,6 +41,7 @@ function catalogView() {
   const learning = classes.filter((c) => !S.pins.has(c.id) && c.id === MODULES[0].id && (S.history.length || S.learned.size));
   const section = (id, name, list) => (list.length ? `<section class="class-group" aria-labelledby="g-${id}"><h2 class="section-h" id="g-${id}">${esc(name)}</h2><ul class="class-list">${list.map(classCard).join('')}</ul></section>` : '');
   return `<h1>Danh mục</h1><p class="muted">Chọn hạng bằng bạn cần. Ghim hạng bạn cần để luôn thấy ở đầu trang.</p>
+    <p class="proof">${ICON.check}<span>Bộ <b>${mod('b').questions.length} câu chính thức</b> của Cục CSGT, giữ nguyên văn. Đề theo <b>${esc(selectedRule(mod('b')).name)}</b>. <a href="https://thibanglai.datnguye.me/gioi-thieu/">Nguồn và người làm</a></span></p>
     <div class="class-search"><label class="sr-only" for="class-q">Tìm hạng bằng</label>${ICON.search}<input id="class-q" type="search" placeholder="Tìm: B, xe tải, 16 chỗ…" value="${esc(S.query)}" autocomplete="off" aria-describedby="class-keys" aria-keyshortcuts="Control+K Meta+K"><kbd aria-hidden="true">${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}</kbd><span class="sr-only" id="class-keys">Mũi tên lên xuống để đi giữa các hạng, Enter để mở hạng vừa tìm, Escape để xóa.</span></div>
     ${section('pinned', 'Đã ghim', pinned)}${section('learning', 'Đang học', learning)}${groups.map((g) => section(g.id, g.name, classes.filter((c) => c.group === g.id && !S.pins.has(c.id) && !learning.includes(c)))).join('')}
     <div class="empty" id="class-none" hidden>Không có hạng nào khớp. <button id="class-clear">${ICON.close}Xóa tìm kiếm</button></div>

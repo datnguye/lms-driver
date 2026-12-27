@@ -20,7 +20,7 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0014](0014-luat-moi-tam-tinh.md) | Luyện luật mới với cấu trúc đề tạm tính (thu hẹp 0006) | Chấp nhận |
 | [0015](0015-may-chu-tin.md) | Máy chủ tin nhỏ cho trang Tin tức (thu hẹp 0002) | Chấp nhận |
 | [0016](0016-bo-cau-goc.md) | Hạng dùng chung bộ câu gốc (thu hẹp 0003) | Chấp nhận |
-| [0017](0017-trang-cho-google.md) | Trang tĩnh cho Google lúc build (thu hẹp 0002, 0007, 0009) | Chấp nhận |
+| [0017](0017-trang-cho-google.md) | Trang tĩnh cho Google lúc build (thu hẹp 0002, 0007, 0009) | Chấp nhận, thu hẹp bởi 0035 |
 | [0018](0018-dung-khong-mang.md) | Cài lên màn hình chính và dùng không cần mạng (thu hẹp 0002, 0009) | Chấp nhận, thay một phần bởi 0027 |
 | [0019](0019-san-xe-mo-to.md) | Sân xe mô tô: sơ đồ tĩnh có mốc từng bước, không khẩu lệnh (thu hẹp 0012) | Chấp nhận, thay một phần bởi 0020 |
 | [0020](0020-xe-may-chay.md) | Xe máy chạy trên sân xe mô tô theo đường đi mẫu (thay một phần 0019) | Chấp nhận (thu hẹp của 0021 bỏ ở 0023) |
@@ -37,3 +37,5 @@ Vì sao LMS được xây như vậy. Pull request trái với một quyết đ�
 | [0031](0031-cau-bien-bao-tu-soan.md) | Trò chơi hỏi câu biển báo tự soạn, không dùng lại câu của bộ 600 (thay 0025 về đáp án gộp, một phần 0021, 0022, 0023, 0024) | Chấp nhận |
 | [0032](0032-gop-trang-sa-hinh-trung.md) | Gộp trang sa hình của các hạng cùng bài thi, thêm trang biển báo và bài hướng dẫn (mở rộng 0017) | Chấp nhận |
 | [0033](0033-bai-hoc-hinh-ve-svg.md) | Bài học trực quan vẽ bằng SVG trong trang, soạn theo skill Visualize, không nhúng trang 3D của skill | Chấp nhận |
+| [0034](0034-xanh-bien-chi-dan.md) | Màu nhấn xanh biển chỉ dẫn, logo đầu dê, bớt kiểu nút, bỏ nhãn Beta | Chấp nhận |
+| [0035](0035-trang-cau-khong-len-google.md) | Trang từng câu hỏi không lên Google (thu hẹp 0017) | Chấp nhận |

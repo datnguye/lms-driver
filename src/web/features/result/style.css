@@ -9,7 +9,7 @@
 .donate-qr { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 320px; margin: 14px auto 0; }
 .donate-qr img { width: 240px; max-width: 100%; height: auto; border-radius: 10px; background: #fff; }
 .donate-qr p { margin: 0; }
-#donate-open { background: #ffdd00; border-color: #8a6d00; color: #1a1a1a; font-weight: 800; }
+#donate-open { padding-inline: 14px; background: #ffdd00; border-color: #8a6d00; color: #1a1a1a; font-weight: 800; }
 #donate-open:hover { background: #f2c800; }
 #report-question { display: inline-flex; align-items: center; min-height: 24px; font-size: .82rem; }
 .mascot { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px auto 18px; max-width: 520px; text-align: left; }

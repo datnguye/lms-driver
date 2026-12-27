@@ -10,13 +10,13 @@ export const HISTORY_MORE = 10;
 
 function historyHtml(ctx, m, report) {
   const history = ctx.progress.history(m);
-  if (!history.length) return `<div class="empty">Chưa có bài thi nào. Làm đề đầu tiên để xem kết quả ở đây.</div>${report.seen.size ? `<div class="row" style="margin-top:12px"><button id="clear-history">${ICON.trash}Xóa tiến độ học</button></div>` : ''}`;
+  if (!history.length) return `<div class="empty">Chưa có bài thi nào. Làm đề đầu tiên để xem kết quả ở đây.</div>${report.seen.size ? `<div class="row" style="margin-top:12px"><button class="quiet" id="clear-history">${ICON.trash}Xóa tiến độ học</button></div>` : ''}`;
   return `<div class="table-wrap"><table><thead><tr><th>Thời gian</th><th class="hide-sm">Bộ luật</th><th class="num">Đúng</th><th class="num hide-sm">Làm trong</th><th>Kết quả</th></tr></thead><tbody>${history.slice(0, ctx.ui.historyShown).map((h) => {
     const at = esc(fmtDateTime(h.at));
     const rule = ruleById(m, h.rule);
     return `<tr><td class="nowrap">${isValidAttempt(m, h.exam) ? `<a href="${attemptHref(m, h.exam)}" aria-label="Xem chi tiết bài thi ${at}">${at}</a>` : at}</td><td class="hide-sm">${esc(rule?.name ?? h.rule)}</td><td class="num">${esc(h.correct)}/${esc(h.total)}</td><td class="num hide-sm">${rule ? mmss(timeTaken(rule, h.startedAt, h.at)) : '—'}</td><td>${h.passed ? '<span class="tag ok">✓ Đạt</span>' : `<span class="tag bad">✕ Không đạt</span> <span class="muted">${esc(FAIL_TEXT[h.failReason]?.(h) ?? '')}${h.exam?.timedOut ? ' · hết giờ' : ''}</span>`}</td></tr>`;
   }).join('')}</tbody></table></div>
-      <div class="row" style="margin-top:12px">${history.length > ctx.ui.historyShown ? `<button id="history-more">${ICON.down}Xem thêm ${Math.min(HISTORY_MORE, history.length - ctx.ui.historyShown)} lần</button>` : ''}<button id="clear-history">${ICON.trash}Xóa lịch sử</button></div>`;
+      <div class="row" style="margin-top:12px">${history.length > ctx.ui.historyShown ? `<button class="quiet" id="history-more">${ICON.down}Xem thêm ${Math.min(HISTORY_MORE, history.length - ctx.ui.historyShown)} lần</button>` : ''}<button class="quiet" id="clear-history">${ICON.trash}Xóa lịch sử</button></div>`;
 }
 
 /** How many questions of chapter `c` an exam of `rule` takes; a step shared by several chapters says so. */

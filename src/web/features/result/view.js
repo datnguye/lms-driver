@@ -14,6 +14,8 @@ export function resultView(ctx, m, key) {
   const wrong = result.rows.filter((row) => !row.right);
   const reason = resultReason(rule, exam, result);
   const compare = duelCompare(exam, rule, result);
+  const review = `<a class="btn${result.passed ? ' primary' : ''}" href="${attemptHref(m, exam)}/review" data-review="0" data-only-wrong="${wrong.length > 0}">${ICON.eye}Xem lại bài</a>`;
+  const retry = ctx.progress.selectedRule(m).draw ? `<button id="start-exam">${ICON.play}Thi đề mới</button>` : '';
   return `<div class="stack">
     <section class="verdict-box ${result.passed ? 'pass' : 'fail'}" aria-labelledby="h-verdict">
       <h1 id="h-verdict" class="big" tabindex="-1">${result.passed ? '✓ ĐẠT' : '✕ KHÔNG ĐẠT'}</h1>
@@ -21,7 +23,7 @@ export function resultView(ctx, m, key) {
       <p class="muted">Làm trong <b>${mmss(timeTaken(rule, exam.startedAt, exam.at))}</b></p>
       <p>${esc(reason)}</p>
       <div class="mascot ${result.passed ? 'happy' : 'sad'}">${result.passed ? HAPPY_GOAT : SAD_GOAT}<p class="bubble">${esc(goatLine(result, exam.startedAt))}</p></div>
-      <div class="row verdict-actions">${result.passed ? '' : weakLink(m, 'btn primary')}<a class="btn${result.passed ? ' primary' : ''}" href="${attemptHref(m, exam)}/review" data-review="0" data-only-wrong="${wrong.length > 0}">${ICON.eye}Xem lại bài</a>${ctx.progress.selectedRule(m).draw ? `<button id="start-exam">${ICON.play}Thi đề mới</button>` : ''}<a class="btn" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a><button id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button>${compare ? '' : challengeButton('duel', duelQuery({ rule: rule.id, ids: exam.ids, score: result.correct, seconds: timeTaken(rule, exam.startedAt, exam.at) }, ''))}</div>
+      <div class="row verdict-actions">${result.passed ? '' : weakLink(m, 'btn primary')}${result.passed ? review + retry : retry + review}<a class="btn" href="#/m/${m.id}/theory">${ICON.back}Về lý thuyết</a><button class="quiet" id="share-result">${ICON.camera}Chia sẻ ảnh kết quả</button>${compare ? '' : challengeButton('duel', duelQuery({ rule: rule.id, ids: exam.ids, score: result.correct, seconds: timeTaken(rule, exam.startedAt, exam.at) }, ''))}</div>
       ${result.passed && ctx.catalog.donate ? donateAsk(ctx.catalog.donate, ctx.ui.touch) : ''}
     </section>${compare}
     <section class="panel" aria-labelledby="h-wrong"><h2 id="h-wrong">Câu sai (${wrong.length})</h2>

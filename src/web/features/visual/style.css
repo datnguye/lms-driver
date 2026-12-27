@@ -1,6 +1,6 @@
 /* Học bằng hình */
-:root, [data-theme="dark"] { --c-metal: #a89d93; --c-block: #57504b; --c-dark: #6b6058; --c-room: #1f1b19; --c-pale: #e9dfd2; --c-cool: #5f9fd0; --c-hot: #e8663f; --c-mix: #8d83b8; --c-ash: #8a8580; --c-oil: #c98a22; --c-ink: #f1e8dc; --c-onfill: #e08a7a; }
-[data-theme="light"] { --c-metal: #a39a90; --c-block: #cfc3b2; --c-dark: #4a423c; --c-room: #f3ebde; --c-pale: #fffaf2; --c-cool: #8fc0e4; --c-hot: #e8663f; --c-mix: #b9b0dc; --c-ash: #b5afa8; --c-oil: #d99a2e; --c-ink: #1e1715; --c-onfill: #9b3128; }
+:root, [data-theme="dark"] { --c-metal: #a89d93; --c-block: #57504b; --c-dark: #6b6058; --c-room: #131c27; --c-pale: #e9dfd2; --c-cool: #5f9fd0; --c-hot: #e8663f; --c-mix: #8d83b8; --c-ash: #8a8580; --c-oil: #c98a22; --c-ink: #e8eef5; --c-onfill: #e08a7a; --c-mark: #a5342b; }
+[data-theme="light"] { --c-metal: #a39a90; --c-block: #cfc3b2; --c-dark: #4a423c; --c-room: #eef3f8; --c-pale: #ffffff; --c-cool: #8fc0e4; --c-hot: #e8663f; --c-mix: #b9b0dc; --c-ash: #b5afa8; --c-oil: #d99a2e; --c-ink: #14202e; --c-onfill: #9b3128; --c-mark: #9b3128; }
 .visual-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
 .visual-list a { display: grid; gap: 10px; height: 100%; align-content: start; color: inherit; text-decoration: none; padding: 14px; }
 @media (hover: hover) { .visual-list a:hover { border-color: var(--accent); } }
@@ -28,22 +28,22 @@
 .c-metal { fill: var(--c-metal); } .c-block { fill: var(--c-block); } .c-dark { fill: var(--c-dark); } .c-room { fill: var(--c-room); } .c-pale { fill: var(--c-pale); stroke: var(--c-dark); stroke-width: 1; }
 .c-cool { fill: var(--c-cool); } .c-hot { fill: var(--c-hot); } .c-mix { fill: var(--c-mix); } .c-ash { fill: var(--c-ash); } .c-oil { fill: var(--c-oil); } .c-foam { fill: var(--c-pale); stroke: var(--c-oil); }
 .soft { opacity: .55; } .see { opacity: .45; } .c-dot { fill: var(--c-ink); opacity: .6; } .c-ink { fill: var(--c-ink); } .c-onfill { fill: var(--c-onfill); }
-.c-on { fill: var(--accent-fill); } .c-dim { fill: var(--panel-2); stroke: var(--line-strong); }
+.c-on { fill: var(--c-mark); } .c-dim { fill: var(--panel-2); stroke: var(--line-strong); }
 .c-case { fill: none; stroke: var(--c-block); stroke-width: 5; } .c-line { fill: none; stroke: var(--c-ink); stroke-width: 2; } .c-line.thin { stroke-width: 1.2; opacity: .6; }
 .c-spray { fill: none; stroke: var(--c-oil); stroke-width: 2.5; } .c-bolt { fill: none; stroke: #ffd23f; stroke-width: 3; }
 .c-rod { fill: none; stroke: var(--c-metal); stroke-width: 9; } .c-rod.slim { stroke-width: 5; }
-.c-shaft { fill: none; stroke: var(--c-metal); stroke-width: 9; } .c-shaft.on { stroke: var(--accent-fill); }
-.c-tile { fill: var(--panel-2); stroke: var(--line-strong); } .c-tile.now { stroke: var(--c-onfill); stroke-width: 3; } .c-tile.bad { stroke: var(--bad); stroke-width: 3; stroke-dasharray: 6 4; }
+.c-shaft { fill: none; stroke: var(--c-metal); stroke-width: 9; } .c-shaft.on { stroke: var(--c-mark); }
+.c-tile { fill: var(--panel-2); stroke: var(--line-strong); } .c-tile.now { stroke: var(--accent); stroke-width: 3; } .c-tile.bad { stroke: var(--bad); stroke-width: 3; stroke-dasharray: 6 4; }
 .c-pipe { fill: none; stroke: var(--c-metal); stroke-width: 4; } .c-pipe.flow { stroke: var(--c-onfill); stroke-dasharray: 9 7; animation: visual-flow .7s linear 7; } .c-pipe.pulse { animation: visual-flow .18s linear 26; }
 .c-tyre { fill: #26211e; stroke: var(--c-metal); stroke-width: 1.5; } .c-tread { fill: none; stroke: #8b8078; stroke-width: 18; stroke-dasharray: 3 9; stroke-linecap: butt; } .c-tread.thin { stroke: var(--on-accent); stroke-width: 3; }
-.c-slip { fill: var(--accent-fill); stroke: var(--c-pale); stroke-width: 2.5; stroke-dasharray: 5 4; }
+.c-slip { fill: var(--c-mark); stroke: var(--c-pale); stroke-width: 2.5; stroke-dasharray: 5 4; }
 .spin { animation: visual-spin 4.8s linear 1; } .spin.back { animation-direction: reverse; }
 .c-rim { fill: none; stroke: var(--c-metal); stroke-width: 7; } .c-way { fill: none; stroke: var(--c-onfill); stroke-width: 5; }
 .c-roll { transform-origin: 330px 106px; animation: visual-roll 1.2s linear 4; } .c-roll.slow { animation: visual-roll 4.5s linear 1; }
 .c-skid { fill: none; stroke: var(--bad); stroke-width: 3; } .c-glass { fill: var(--c-cool); opacity: .55; } .c-lamp { fill: none; stroke: var(--c-ink); stroke-width: 2.5; }
 .c-shell { fill: var(--panel-2); stroke: var(--c-metal); stroke-width: 4; } .c-windscreen { fill: none; stroke: var(--c-cool); stroke-width: 7; } .c-windscreen.now { stroke: var(--c-onfill); stroke-width: 10; }
 .c-body { fill: none; stroke: var(--c-cool); stroke-width: 34; } .c-limb { fill: none; stroke: var(--c-cool); stroke-width: 15; } .c-limb.arm { stroke-width: 10; stroke: var(--c-pale); } .c-skin { fill: var(--c-pale); stroke: var(--c-dark); }
-.c-belt { fill: none; stroke: var(--accent-fill); stroke-width: 7; } .c-dash { fill: var(--c-dark); }
+.c-belt { fill: none; stroke: var(--c-mark); stroke-width: 7; } .c-dash { fill: var(--c-dark); }
 .c-lampbox rect { fill: #1b1715; stroke: #74665d; } .c-lampbox path, .c-lampbox circle { fill: none; stroke: #85796f; stroke-width: 2.2; } .visual-fig .glyph { font-size: 10px; font-weight: 800; fill: #85796f; } .visual-fig .glyph.big { font-size: 15px; }
 .visual-fig.thumb .glyph { display: initial; }
 .c-lampbox.c-red { --lamp: #ff6b57; } .c-lampbox.c-amber { --lamp: #ffc13d; } .c-lampbox.c-green { --lamp: #6fdc85; }

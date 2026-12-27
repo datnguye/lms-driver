@@ -2,7 +2,7 @@ import { courseKind, scorer } from '../../core/business/catalog.js';
 import { upcomingRuleSets } from '../../core/business/exam.js';
 import { exerciseLimit, limitText, optionOrder, rehearsalPassed } from './business/rehearsal.js';
 import { bikeGlyph, carGlyph, courseSvg, figureSvg, hazardGlyph, markRing, marksSvg, trailerGlyph, trikeGlyph } from './course-map.js';
-import { ICON, betaTag, esc, fmtDate, meter } from '../../core/presentation/format.js';
+import { ICON, esc, fmtDate, meter } from '../../core/presentation/format.js';
 
 const CLIP_LABEL = { welcome: 'Câu chào khi vào xe', start: 'Bắt đầu', pass: 'Kết thúc: đạt', fail: 'Kết thúc: trượt' };
 /** Chime, tút and siren have no file: Web Audio makes them. */
@@ -121,7 +121,7 @@ export function simView(ctx, m, pick) {
     const sub = gearbox === 'automatic' && rule.automatic?.[e.no] ? 'Không chấm với số tự động' : limit ? `${ICON.clock}${limitText(limit)}` : drawn ? '' : 'Không giới hạn giờ riêng';
     return `<li><a href="#/m/${m.id}/sim/${e.no}" id="ex-${e.no}"><span class="ex-no${learnt ? ' seen' : ''}" aria-hidden="true">${learnt ? '✓' : e.no}</span><span class="ex-name">${learnt ? '<span class="sr-only">Đã học, </span>' : ''}Bài ${e.no} · ${esc(e.name)}${sub ? `<span class="ex-sub">${sub}</span>` : ''}</span>${ICON.chev}</a></li>`;
   }).join('');
-  return `<div class="page-head"><h1>Sa hình · ${esc(m.short)} ${betaTag(m)}</h1>
+  return `<div class="page-head"><h1>Sa hình · ${esc(m.short)}</h1>
       <div class="sim-picks">${drawn || rule.automatic === null ? '' : `<fieldset class="gearbox seg"><legend>Xe bạn thi</legend>${radio('manual', 'Số sàn')}${radio('automatic', 'Số tự động')}</fieldset>`}${coursePick(ctx, m)}</div></div>${courseNow(ctx, m)}
     <section class="panel map-panel" aria-labelledby="h-course"><h2 id="h-course">Sơ đồ sân</h2>${courseMap(ctx, m, rule)}</section>
     ${ruleLine(ctx, m, `${rule.exercises.length} bài · ${rule.minutes} phút · đạt từ ${rule.passMark}/${rule.start}`, pick)}

@@ -1,6 +1,6 @@
 import { courseKind, scorer } from '../../core/business/catalog.js';
 import { currentRuleSet } from '../../core/business/exam.js';
-import { ICON, betaTag, esc, fmtDate, meter } from '../../core/presentation/format.js';
+import { ICON, esc, fmtDate, meter } from '../../core/presentation/format.js';
 import { critCount, installGuide, ruleLine, upcomingNotice } from '../../core/presentation/views.js';
 
 function ruleStatus(ctx, m, rule) {
@@ -84,7 +84,7 @@ export function hubView(ctx, m) {
         <p class="muted">Đề ${rule.questions} câu · ${rule.minutes} phút · đạt từ ${rule.passMark}/${rule.questions}</p>
         ${recent.total ? `${meter(recent.passes, recent.total, `Đạt ${recent.passes}/${recent.total} đề gần nhất`)}<p class="path-state">Đạt <b>${recent.passes}/${recent.total}</b> đề gần nhất · ${progress.weak(m).questions.length} câu hay sai</p>` : '<p class="path-state">Chưa thi lần nào</p>'}
         <span class="path-go">Học từ đầu, thi thử, câu hay sai ${ICON.chev}</span></a>
-      ${sim ? `<a class="panel path-card" href="#/m/${m.id}/sim" aria-labelledby="h-p-sim"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2 id="h-p-sim">Sa hình ${betaTag(m)}</h2>
+      ${sim ? `<a class="panel path-card" href="#/m/${m.id}/sim" aria-labelledby="h-p-sim"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2 id="h-p-sim">Sa hình</h2>
         <p class="muted">${sim.exercises.length} bài${linked} · ${sim.minutes} phút · đạt từ ${sim.passMark}/${sim.start}</p>
         ${meter(state.seen.length, total, `Đã học ${state.seen.length}/${total} bài`)}<p class="path-state">Đã học <b>${state.seen.length}/${total}</b> bài${state.rehearsal ? ` · diễn tập ${esc(state.rehearsal.score)}/${sim.start}` : ''}</p>
         <span class="path-go">Học từng bài, diễn tập bài thi ${ICON.chev}</span></a>` : `<div class="panel path-card off"><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><h2>Sa hình</h2><p class="muted">Sắp có</p></div>`}
@@ -94,11 +94,11 @@ export function hubView(ctx, m) {
     <div class="guide-grid">
       ${m.journey ? `<a class="panel guide-card wide" href="#/m/${m.id}/journey"><span class="path-ico" aria-hidden="true">${ICON.cap}</span><span><b>Lộ trình lấy bằng ${esc(m.short)}</b><span class="muted">Từ chọn trường, học, đăng ký thi tới từng phần thi và nhận bằng</span></span>${ICON.chev}</a>` : ''}
       <details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.book}</span><span><b>Cách thi lý thuyết ${esc(m.short)}</b><span class="muted">${rule.questions} câu, ${rule.minutes} phút, những điều cần nhớ</span></span>${ICON.down}</summary>${guideHtml(m, rule)}</details>
-      ${sim ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)} ${betaTag(m)}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${courseKind(m) === 'car' ? simGuide(sim) : drawnGuide(m, sim)}</details>` : ''}
+      ${sim ? `<details class="panel guide-card"><summary><span class="path-ico" aria-hidden="true">${ICON.wheel}</span><span><b>Cách thi sa hình ${esc(m.short)}</b><span class="muted">Chấm điểm, đình chỉ, cách ôn</span></span>${ICON.down}</summary>${courseKind(m) === 'car' ? simGuide(sim) : drawnGuide(m, sim)}</details>` : ''}
       ${installGuide(ctx)}
       ${m.day ? `<a class="panel guide-card" href="#/m/${m.id}/day"><span class="path-ico" aria-hidden="true">${ICON.calendar}</span><span><b>Chuẩn bị ngày thi</b><span class="muted">Thứ tự, mang theo gì, giữ bình tĩnh</span></span>${ICON.chev}</a>` : ''}
     </div>
-    ${ctx.catalog.site ? `<div class="row share-row"><p class="muted">Có bạn cũng đang học? Gửi link cho bạn.</p><button id="share-link">${ICON.share}Rủ bạn ôn cùng</button><p id="share-status" class="muted" role="status"></p></div>` : ''}
+    ${ctx.catalog.site ? `<div class="row share-row"><p class="muted">Có bạn cũng đang học? Gửi link cho bạn.</p><button class="quiet" id="share-link">${ICON.share}Rủ bạn ôn cùng</button><p id="share-status" class="muted" role="status"></p></div>` : ''}
     <details class="panel rules-card"><summary><b>Bộ luật thi</b><span class="muted">${esc(rule.name)} · ${ruleStatus(ctx, m, rule)}</span>${ICON.down}</summary>
       ${sim ? '<p class="muted small" style="margin:12px 0 0">Một văn bản quy định cả hai phần thi.</p>' : ''}
       <h3 class="facts-h">${ICON.book}Lý thuyết</h3><div class="facts">

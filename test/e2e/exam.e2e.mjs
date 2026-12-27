@@ -136,6 +136,9 @@ test('Góp ý opens the empty form, Báo lỗi câu hỏi fills in the class and
   assert.deepEqual([await page.evaluate(() => document.activeElement.id), await page.evaluate(() => document.getElementById('dlg').open)], ['donate-open', false]);
   await page.keyboard.press('Enter');
   assert.equal(await page.isVisible('.donate-qr img'), false);
+  const framed = (selector) => page.locator(selector).evaluate((el) => getComputedStyle(el).borderTopColor !== 'rgba(0, 0, 0, 0)');
+  assert.equal(await page.locator('.verdict-actions .primary').count(), 1, 'one main action');
+  assert.deepEqual([await framed('#start-exam'), await framed('#share-result'), await framed('.verdict-actions a[href$="/theory"]')], [true, false, false], 'extras and links read as text');
   await page.click('a.btn[href$="/review"]');
   assert.deepEqual(await formValues(page, '#report-question'), ['b', String(exam.ids[0])]);
   await page.click('#rv-next');
@@ -1126,7 +1129,7 @@ test('the catalog card opens the module page: one next step, the two tracks, the
   assert.match(await page.textContent('.next-step'), /Nên làm tiếp[\s\S]*Xem lộ trình lấy bằng[\s\S]*Học chặng 1/);
   assert.equal(await page.getAttribute('.next-step a.btn', 'href'), '#/m/b/learn/1');
   assert.match(await page.textContent('.crumbs'), /Danh mục › Hạng B$/);
-  assert.match(await page.textContent('a.path-card[href$="/sim"]'), /Sa hình\s*Beta[\s\S]*Đã học 0\/11 bài/);
+  assert.match(await page.textContent('a.path-card[href$="/sim"]'), /Sa hình[\s\S]*Đã học 0\/11 bài/);
   assert.equal(await page.locator('.hub-stats a[href="#/m/b/stats"]').evaluate((a) => getComputedStyle(a).fontWeight), '600');
   await page.click('.rules-card summary');
   assert.match(await page.textContent('.rules-card'), /Một văn bản quy định cả hai phần thi[\s\S]*Lý thuyết[\s\S]*Sa hình[\s\S]*80\/100/);
@@ -1139,9 +1142,8 @@ test('the catalog card opens the module page: one next step, the two tracks, the
 test('Sa hình: the gearbox, two steps, eleven exercises with the map, the examiner lines playable, no driving controls', async () => {
   const page = await freshPage({ viewport: { width: 390, height: 844 } });
   await openSim(page);
-  assert.match(await page.textContent('h1'), /Sa hình · Hạng B\s*Beta/);
+  assert.match(await page.textContent('h1'), /^Sa hình · Hạng B$/);
   assert.match(await page.textContent('.crumbs'), /Danh mục › Hạng B › Sa hình$/);
-  assert.equal(await page.locator('.beta-note').count(), 0);
   assert.ok(await page.isVisible('svg.course[role="img"]'));
   assert.equal(await page.locator('a.ex-pin').count(), 11);
   await assertPinsReadable(page);
@@ -1516,7 +1518,7 @@ test('the motorbike sa hình of A1: no gearbox or voice, the course drawn, a les
   assert.deepEqual(await simOrder(page), SIM_ORDER, 'the motorbike map sits on top as well');
   assert.equal(await page.locator('.ex-links li').count(), course.exercises.length);
   assert.equal(await page.locator('.ex-links .ex-sub').count(), 0, 'no per-exercise time line on the motorbike course');
-  assert.match(await page.textContent('.notice:not(.beta-note)'), /Từ 01\/03\/2027 sa hình đổi: 3 phút, thêm 5 lỗi chung \(Thông tư 108\/2026\/TT-BCA\)\./);
+  assert.match(await page.textContent('.notice'), /Từ 01\/03\/2027 sa hình đổi: 3 phút, thêm 5 lỗi chung \(Thông tư 108\/2026\/TT-BCA\)\./);
   assert.deepEqual(await page.$$eval('.path-card .muted', (all) => all.map((p) => p.textContent)), ['Ga, phanh, hướng nhìn theo thứ tự, cách đi tham khảo, lỗi hay mắc.', 'Đọc tình huống, chọn việc phải làm; chọn sai bị trừ điểm như máy chấm.']);
   assert.match(await page.textContent('#h-course ~ .course-wrap svg'), /XUẤT PHÁT[\s\S]*Lối vào[\s\S]*Lối ra[\s\S]*Hình số 8[\s\S]*Vạch thẳng[\s\S]*Vạch cản[\s\S]*Gồ ghề/);
   await page.click('#ex-1');
@@ -2003,6 +2005,9 @@ test('while the data loads, the loader and the whole intro fit one screen on a p
 test('the catalogue shows all 15 classes, finds one by keyboard without accents, and keeps pins', async () => {
   const page = await freshPage({ index: ['b', 'a1'] });
   assert.equal(await page.locator('.class-card').count(), 15);
+  assert.match(await page.textContent('.proof'), /^Bộ 600 câu chính thức của Cục CSGT, giữ nguyên văn\. Đề theo Thông tư 12\/2025\/TT-BCA\. Nguồn và người làm$/);
+  assert.match(await page.textContent('[data-class="b"] .card-tracks'), /600 câu lý thuyết\s*11 bài sa hình/);
+  assert.match(await page.textContent('[data-class="c"]'), /Sắp có/);
   assert.equal(await page.locator('.class-card.off .card-link').count(), 0, 'a class with no data cannot be opened');
   await page.keyboard.press('Control+k');
   await page.keyboard.type('xe tai');

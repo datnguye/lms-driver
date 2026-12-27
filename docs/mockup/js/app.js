@@ -76,30 +76,30 @@ function shareSummary(m) {
   return { title: `Lý thuyết · ${m.short}`, passed: r.passed, score: `${r.correct}/${S.exam.ids.length} câu đúng`, rule: rule.name, reason, goat: pickFor(r.passed ? CHEERS : r.criticalMissed.length ? CRITICAL_COMFORTS : COMFORTS, S.exam.ids[0]), when: `30/11/2026 20:14 · Làm trong ${mmss(taken(m, S.exam))}` };
 }
 function wrapLines(g, text, width) { const words = text.split(' '); const lines = ['']; for (const w of words) { const next = lines.at(-1) ? `${lines.at(-1)} ${w}` : w; if (g.measureText(next).width > width && lines.at(-1)) lines.push(w); else lines[lines.length - 1] = next; } return lines; }
-const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#a5342b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:#a5342b"><path d="M14.5 5.5 12.5 1.8M19.5 5.5 21.5 1.8M11.2 9.2 7.6 10.4M22.8 9.2 26.4 10.4"/><circle cx="17" cy="10" r="5.8" fill="var(--logo-bg, #fff)"/><circle cx="14.9" cy="10.2" r=".95" fill="currentColor" stroke="none"/><circle cx="19.1" cy="10.2" r=".95" fill="currentColor" stroke="none"/><rect x="5" y="15.5" width="24" height="14.5" rx="2.6" fill="var(--logo-bg, #fff)"/><rect x="8.2" y="19" width="5.6" height="7.4" rx="1.1"/><path d="M17 21H26M17 24.5H23.5"/><circle cx="5.4" cy="20.5" r="1.9" fill="currentColor" stroke="none"/><circle cx="28.6" cy="20.5" r="1.9" fill="currentColor" stroke="none"/></svg>';
-function goatSvg(passed) { return (passed ? HAPPY_GOAT : SAD_GOAT).replace('<svg class="mascot-goat"', '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"').replaceAll('currentColor', '#e08a7a').replaceAll('var(--panel)', '#1d1917'); }
+const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="#fff" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><rect width="32" height="32" rx="7" fill="#0b4f9e" stroke="none"/><path d="M13.1 10.4C13 6.4 11 3.8 7 3.2M18.9 10.4C19 6.4 21 3.8 25 3.2" fill="none" stroke-width="2.6"/><path d="M10 13C7 12.4 4.4 14 3.4 17 6.4 17.8 9 17 10.6 15.4M22 13C25 12.4 27.6 14 28.6 17 25.6 17.8 23 17 21.4 15.4M16 9.6C11.6 9.6 9.6 11.4 9.8 14.4 10.1 18.6 12 21.8 13.6 23.6L16 29.2 18.4 23.6C20 21.8 21.9 18.6 22.2 14.4 22.4 11.4 20.4 9.6 16 9.6Z"/><g fill="#0b4f9e" stroke="none"><circle cx="13" cy="15.6" r="1.5"/><circle cx="19" cy="15.6" r="1.5"/></g></svg>';
+function goatSvg(passed) { return (passed ? HAPPY_GOAT : SAD_GOAT).replace('<svg class="mascot-goat"', '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"').replaceAll('currentColor', '#8ab8f0').replaceAll('var(--panel)', '#17212e'); }
 async function svgImage(svg) { const img = new Image(); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`; try { await img.decode(); return img; } catch { return null; } }
 function shareCard(x, art = {}) {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1080; const g = c.getContext('2d');
   const write = (text, y, font, color, xx = 540) => { g.font = font; g.fillStyle = color; g.fillText(text, xx, y); };
   const block = (text, top, width, maxLines, size) => { let px = size; g.font = `600 ${px}px Montserrat, sans-serif`; while (px > 20 && wrapLines(g, text, width).length > maxLines) { px -= 2; g.font = `600 ${px}px Montserrat, sans-serif`; } wrapLines(g, text, width).forEach((line, i) => g.fillText(line, 540, top + i * (px + 10))); };
-  g.fillStyle = '#141110'; g.fillRect(0, 0, 1080, 1080); g.fillStyle = '#1d1917'; g.fillRect(60, 60, 960, 960); g.fillStyle = '#a5342b'; g.fillRect(60, 60, 960, 14);
-  const col = x.passed ? '#8fc79a' : '#ff9a6e';
-  g.textAlign = 'center'; write(x.title, 150, '700 44px Montserrat, sans-serif', '#b9aa9a'); write(x.when, 200, '600 28px Montserrat, sans-serif', '#b9aa9a');
+  g.fillStyle = '#0f1620'; g.fillRect(0, 0, 1080, 1080); g.fillStyle = '#17212e'; g.fillRect(60, 60, 960, 960); g.fillStyle = '#1f63b5'; g.fillRect(60, 60, 960, 14);
+  const col = x.passed ? '#86cf9b' : '#ff9d92';
+  g.textAlign = 'center'; write(x.title, 150, '700 44px Montserrat, sans-serif', '#a5b4c4'); write(x.when, 200, '600 28px Montserrat, sans-serif', '#a5b4c4');
   g.strokeStyle = col; g.lineWidth = 14; g.beginPath(); g.arc(540, 320, 80, 0, Math.PI * 2); g.stroke();
   write(x.passed ? '✓' : '✕', 362, '800 110px Montserrat, sans-serif', col);
   write(x.passed ? 'ĐẠT' : 'KHÔNG ĐẠT', 490, '800 84px Montserrat, sans-serif', col);
-  write(x.score, 555, '800 52px Montserrat, sans-serif', '#f1e8dc');
-  write(x.rule, 605, '600 32px Montserrat, sans-serif', '#b9aa9a');
-  g.fillStyle = '#b9aa9a'; block(x.reason, 655, 860, 3, 30);
+  write(x.score, 555, '800 52px Montserrat, sans-serif', '#e8eef5');
+  write(x.rule, 605, '600 32px Montserrat, sans-serif', '#a5b4c4');
+  g.fillStyle = '#a5b4c4'; block(x.reason, 655, 860, 3, 30);
   if (art.goat) g.drawImage(art.goat, 110, 760, 140, 140);
-  g.fillStyle = '#28211e'; g.strokeStyle = '#74665d'; g.lineWidth = 2; g.beginPath(); g.moveTo(290, 775); g.arcTo(960, 775, 960, 895, 24); g.arcTo(960, 895, 270, 895, 24); g.arcTo(270, 895, 270, 775, 24); g.lineTo(270, 845); g.lineTo(254, 830); g.lineTo(270, 815); g.arcTo(270, 775, 960, 775, 24); g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = '#f1e8dc'; g.textAlign = 'left'; let px = 30; g.font = `700 ${px}px Montserrat, sans-serif`;
+  g.fillStyle = '#202d3d'; g.strokeStyle = '#66788c'; g.lineWidth = 2; g.beginPath(); g.moveTo(290, 775); g.arcTo(960, 775, 960, 895, 24); g.arcTo(960, 895, 270, 895, 24); g.arcTo(270, 895, 270, 775, 24); g.lineTo(270, 845); g.lineTo(254, 830); g.lineTo(270, 815); g.arcTo(270, 775, 960, 775, 24); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#e8eef5'; g.textAlign = 'left'; let px = 30; g.font = `700 ${px}px Montserrat, sans-serif`;
   while (px > 20 && wrapLines(g, x.goat, 650).length > 3) { px -= 2; g.font = `700 ${px}px Montserrat, sans-serif`; }
   const lines = wrapLines(g, x.goat, 650); lines.forEach((line, i) => g.fillText(line, 295, 835 - ((lines.length - 1) * (px + 8)) / 2 + i * (px + 8) + px / 3));
   if (art.logo) g.drawImage(art.logo, 330, 925, 64, 64);
-  write('Ôn thi bằng lái', 960, '800 40px Montserrat, sans-serif', '#e08a7a', 410);
-  write('thibanglai.datnguye.me', 1000, '700 30px Montserrat, sans-serif', '#f1e8dc', 410);
+  write('Ôn thi bằng lái', 960, '800 40px Montserrat, sans-serif', '#8ab8f0', 410);
+  write('thibanglai.datnguye.me', 1000, '700 30px Montserrat, sans-serif', '#e8eef5', 410);
   return c;
 }
 async function openShare(m, x = shareSummary(m)) {
@@ -109,7 +109,7 @@ async function openShare(m, x = shareSummary(m)) {
   const dlg = document.getElementById('dlg'); dlg.className = 'share';
   dlg.innerHTML = `<h2 id="dlg-title">Chia sẻ ảnh kết quả</h2><img class="share-img" src="${url}" alt="Ảnh kết quả: ${esc(x.title)}, ${x.passed ? 'đạt' : 'không đạt'}, ${esc(x.score)}">
     <p class="muted">${canShare ? 'Chọn Facebook (hoặc ứng dụng khác) trong bảng chia sẻ của máy.' : 'Trình duyệt này không chia sẻ ảnh thẳng được: tải ảnh về rồi đăng lên Facebook như một ảnh bình thường.'} ${x.sim ? 'Ảnh ghi địa chỉ trang, không có số điện thoại hay tài khoản.' : 'Ảnh ghi địa chỉ trang, không có câu hỏi hay đáp án.'}</p>
-    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.close}Đóng</button><a class="btn" id="share-download" href="${url}" download="ket-qua-on-thi-bang-lai.png">${ICON.download}Tải ảnh</a>${canShare ? `<button class="primary" id="share-native">${ICON.share}Chia sẻ ảnh</button>` : ''}</div>`;
+    <div class="row" style="justify-content:flex-end"><button id="dlg-cancel">${ICON.close}Đóng</button><a class="btn${canShare ? '' : ' primary'}" id="share-download" href="${url}" download="ket-qua-on-thi-bang-lai.png">${ICON.download}Tải ảnh</a>${canShare ? `<button class="primary" id="share-native">${ICON.share}Chia sẻ ảnh</button>` : ''}</div>`;
   dlg.showModal(); document.getElementById(canShare ? 'share-native' : 'share-download').focus();
 }
 function go(route) { S.consentOpen = false; S.consentManage = false; S.openSteps = undefined; S.historyShown = 3; S.route = route; location.hash = route; render(); document.getElementById("main").focus(); }

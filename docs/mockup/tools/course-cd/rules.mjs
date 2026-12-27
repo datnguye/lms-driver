@@ -44,5 +44,5 @@ export function voiceFiles(k) {
 }
 
 export function simulator(id, k, b) {
-  return { name: `Sa hình hạng ${k.name}`, beta: true, courses: [{ id: 'mau', file: 'course.json' }], voice: voice(b.voice, k), rules: b.rules.map((r) => rule(r, k)) };
+  return { name: `Sa hình hạng ${k.name}`, courses: [{ id: 'mau', file: 'course.json' }], voice: voice(b.voice, k), rules: b.rules.map((r) => rule(r, k)) };
 }

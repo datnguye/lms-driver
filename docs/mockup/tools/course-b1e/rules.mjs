@@ -6,7 +6,7 @@ const KEEP = 'giữ hiệu lực tới 28/02/2027 theo Thông tư 108/2026/TT-BC
 const FROM = 'áp dụng từ 01/03/2027 theo Điều 41 khoản 2';
 const EXAMINER = 'chấm điểm trực tiếp, sát hạch viên không ngồi trên xe (Điều 4 khoản 2';
 const common = (rule) => ({ ...rule, start: 100, passMark: 80, extra: [] });
-const block = (short, rules) => ({ name: `Sa hình hạng ${short}`, beta: true, courses: [{ id: 'mau', file: 'course.json' }], voice: null, rules });
+const block = (short, rules) => ({ name: `Sa hình hạng ${short}`, courses: [{ id: 'mau', file: 'course.json' }], voice: null, rules });
 
 const order = f('order', 'Đi không đúng trình tự bài sát hạch', null);
 const unfinished = f('unfinished', 'Không hoàn thành bài sát hạch', null);

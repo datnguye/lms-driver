@@ -4,7 +4,7 @@ function moduleView(m) {
   const crit = m.questions.filter((q) => q.critical).length;
   const history = S.history.length ? `<div class="table-wrap"><table><thead><tr><th>Thời gian</th><th class="hide-sm">Bộ luật</th><th class="num">Đúng</th><th class="num hide-sm">Làm trong</th><th>Kết quả</th></tr></thead><tbody>${S.history.slice(0, S.historyShown).map((h) => `
       <tr><td class="nowrap"><a href="#/m/${m.id}/result" aria-label="Xem chi tiết bài thi ${esc(h.at)}">${esc(h.at)}</a></td><td class="hide-sm">${esc(h.rule)}</td><td class="num">${h.correct}/${h.total}</td><td class="num hide-sm">${mmss(h.taken)}</td><td>${h.passed ? '<span class="tag ok">✓ Đạt</span>' : `<span class="tag bad">✕ Không đạt</span> <span class="muted">${esc(h.reason)}</span>`}</td></tr>`).join('')}</tbody></table></div>
-      <div class="row" style="margin-top:12px">${S.history.length > S.historyShown ? `<button id="history-more">${ICON.down}Xem thêm ${Math.min(10, S.history.length - S.historyShown)} lần</button>` : ''}<button id="clear-history">${ICON.trash}Xóa lịch sử</button></div>`
+      <div class="row" style="margin-top:12px">${S.history.length > S.historyShown ? `<button class="quiet" id="history-more">${ICON.down}Xem thêm ${Math.min(10, S.history.length - S.historyShown)} lần</button>` : ''}<button class="quiet" id="clear-history">${ICON.trash}Xóa lịch sử</button></div>`
     : `<div class="empty">Chưa có bài thi nào. Làm đề đầu tiên để xem kết quả ở đây.</div>`;
   return `<h1>Lý thuyết · ${esc(m.short)}</h1>
     ${upcomingNotice(m, true)}

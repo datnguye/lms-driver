@@ -238,7 +238,7 @@ function motoSimView(m) {
   const later = m.simulator.rules.filter((x) => x.effective > r.effective);
   const added = (up) => up.general.length + up.extra.length - r.general.length - r.extra.length;
   const pins = m.course.exercises.map((e) => `<a class="ex-pin" style="left:${(e.at[0] / m.course.size[0]) * 100}%;top:${(e.at[1] / m.course.size[1]) * 100}%" href="#/m/${m.id}/sim/${e.no}" aria-label="Bài ${e.no}: ${esc(r.exercises[e.no - 1].name)}">${e.no}</a>`).join('');
-  return `<div class="page-head"><h1>Sa hình · ${esc(m.short)} ${BETA}</h1></div>
+  return `<div class="page-head"><h1>Sa hình · ${esc(m.short)}</h1></div>
     <section class="panel map-panel" aria-labelledby="h-course"><h2 id="h-course">Sơ đồ sân</h2><div class="course-wrap" style="--r:${m.course.size[0] / m.course.size[1]}">${motoSvg(m, null, `Sơ đồ sân sát hạch: ${m.course.name}`)}${pins}</div><p class="muted course-note">${esc(m.course.note)}${m.course.vehicle?.illustrative ? ` ${ILLUSTRATIVE}` : ''}</p><p class="muted course-note">Bấm số trên sơ đồ để mở bài.</p></section>
     ${ruleLine(m, true)}
     ${later.map((up) => `<p class="notice" role="note">${ICON.clock}Từ <b>${fmtDate(up.effective)}</b> sa hình đổi: ${up.minutes} phút, thêm ${added(up)} lỗi chung (${esc(up.name)}).</p>`).join('')}
@@ -317,7 +317,6 @@ function motoRehClick(m, t) {
   if (t.id === 'mreh-again') { S.mreh = null; custom(); render(); document.getElementById('reh-h')?.focus(); return true; }
   return false;
 }
-const BETA = '<span class="tag beta" title="Đang thử nghiệm">Beta</span>';
 function gearbox(m) { return S.gearbox?.[m.id] ?? 'manual'; }
 /** The gearbox of every sa hình page: always manual for a manual-only class (the game keeps its own pick). */
 function simGearbox(m) { return manualOnly(m) ? 'manual' : gearbox(m); }
@@ -644,7 +643,7 @@ function simView(m) {
   const last = S.rehLast; const seen = seenCount(); const nextNo = Math.min(n, seen + 1);
   const general = generalOf(m);
   const clips = voiceClips(m);
-  return `<div class="page-head"><h1>Sa hình · ${esc(m.short)} ${BETA}</h1>
+  return `<div class="page-head"><h1>Sa hình · ${esc(m.short)}</h1>
       <div class="sim-picks">${manualOnly(m) ? '' : `<fieldset class="gearbox seg"><legend>Xe bạn thi</legend>
         <label class="chip-radio"><input type="radio" name="gearbox" value="manual" ${gb === 'manual' ? 'checked' : ''}> Số sàn</label>
         <label class="chip-radio"><input type="radio" name="gearbox" value="automatic" ${gb === 'automatic' ? 'checked' : ''}> Số tự động</label>

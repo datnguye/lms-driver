@@ -2,18 +2,27 @@
 @font-face { font-family: "Montserrat"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("fonts/montserrat-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "Montserrat"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("fonts/montserrat-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 :root, [data-theme="dark"] {
-  --bg: #141110; --panel: #1d1917; --panel-2: #28211e; --line: #3b322d; --line-strong: #74665d;
-  --text: #f1e8dc; --muted: #b9aa9a; --accent: #e08a7a; --accent-fill: #a5342b; --on-accent: #fbf3e8;
-  --ok: #8fc79a; --bad: #ff9a6e; --focus: #f3c9a0; --sel: #3a2420;
+  --bg: #0f1620; --panel: #17212e; --panel-2: #202d3d; --line: #2e3d50; --line-strong: #66788c;
+  --text: #e8eef5; --muted: #a5b4c4; --accent: #8ab8f0; --accent-fill: #1f63b5; --on-accent: #ffffff;
+  --ok: #86cf9b; --bad: #ff9d92; --focus: #bcd8ff; --sel: #1c3350;
 }
 [data-theme="light"] {
-  --bg: #f3ebde; --panel: #fbf6ee; --panel-2: #ece2d2; --line: #d8cab5; --line-strong: #7a6a58;
-  --text: #1e1715; --muted: #5c4f45; --accent: #8c2a22; --accent-fill: #9b3128; --on-accent: #fbf3e8;
-  --ok: #2c6a3a; --bad: #9a3412; --focus: #8c2a22; --sel: #f2dccf;
+  --bg: #f5f7fa; --panel: #ffffff; --panel-2: #e8eef5; --line: #cfd9e4; --line-strong: #66788a;
+  --text: #14202e; --muted: #4a5a6b; --accent: #0b4f9e; --accent-fill: #0b4f9e; --on-accent: #ffffff;
+  --ok: #1d6b3a; --bad: #b3261e; --focus: #0b4f9e; --sel: #dce9f8;
 }
 * { box-sizing: border-box; }
 html { color-scheme: dark; }
 [data-theme="light"] { color-scheme: light; }
+/* Pages with no script to pick a theme follow the device; the values are the light theme's. */
+@media (prefers-color-scheme: light) {
+  [data-theme="auto"] {
+    color-scheme: light;
+    --bg: #f5f7fa; --panel: #ffffff; --panel-2: #e8eef5; --line: #cfd9e4; --line-strong: #66788a;
+    --text: #14202e; --muted: #4a5a6b; --accent: #0b4f9e; --accent-fill: #0b4f9e; --on-accent: #ffffff;
+    --ok: #1d6b3a; --bad: #b3261e; --focus: #0b4f9e; --sel: #dce9f8;
+  }
+}
 body { margin: 0; font: 16px/1.55 "Montserrat", system-ui, sans-serif; background: var(--bg); color: var(--text); }
 a { color: var(--accent); }
 h1, h2, h3 { line-height: 1.25; margin: 0 0 .5em; }
@@ -35,7 +44,7 @@ button[disabled] { opacity: .55; cursor: not-allowed; }
 select { font: inherit; background: var(--panel-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 8px; padding: 4px 8px; }
 header.top { display: flex; align-items: center; gap: 16px; padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--text); text-decoration: none; font-size: 1.1rem; }
-.brand svg { width: 34px; height: 34px; color: var(--accent); stroke: currentColor; --logo-bg: var(--panel); }
+.brand svg { width: 34px; height: 34px; }
 .crumbs { flex: 1; color: var(--muted); font-size: .9rem; min-width: 0; }
 .crumbs a { color: var(--muted); white-space: nowrap; }
 .top-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-left: auto; }
@@ -82,6 +91,7 @@ button.option.drill { width: 100%; text-align: left; font: inherit; color: inher
 .rate-bar { width: 80px; height: 8px; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line-strong); overflow: hidden; }
 .rate-bar i { display: block; height: 100%; background: var(--bad); }
 .option.wrong { border-color: var(--bad); }
+.option.chosen.wrong { background: color-mix(in srgb, var(--bad) 10%, var(--panel)); }
 .option .key { font-weight: 800; min-width: 1.2em; }
 .option .verdict { margin-left: auto; font-weight: 700; font-size: .85rem; white-space: nowrap; }
 .option.right .verdict { color: var(--ok); }
@@ -95,7 +105,7 @@ button.option.drill { width: 100%; text-align: left; font: inherit; color: inher
 .nav-grid button.answered::before { content: "▣"; position: absolute; top: -2px; left: 3px; font-size: .6rem; color: var(--accent); }
 .nav-grid button.right::before { content: "✓"; position: absolute; top: -2px; left: 3px; font-size: .65rem; }
 .nav-grid button.wrong::before { content: "✕"; position: absolute; top: -2px; left: 3px; font-size: .65rem; }
-.nav-grid button.flagged::after { content: "⚑"; position: absolute; top: -2px; right: 2px; font-size: .7rem; color: var(--bad); }
+.nav-grid button.flagged::after { content: "⚑"; position: absolute; top: -2px; right: 2px; font-size: .7rem; color: var(--accent); }
 .nav-grid button.right { border-color: var(--ok); color: var(--ok); }
 .nav-grid button.wrong { border-color: var(--bad); color: var(--bad); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8rem; color: var(--muted); }
@@ -278,9 +288,6 @@ dialog.consent p { margin: 0 0 12px; }
 .chip-radio { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 44px; font-weight: 600; }
 .chip-radio:has(input:checked) { border-color: var(--accent); background: var(--sel); }
 .chip-radio input { accent-color: var(--accent-fill); width: 18px; height: 18px; margin: 0; flex-shrink: 0; }
-.tag.beta { border-color: var(--hazard); color: var(--hazard); vertical-align: middle; font-size: .72rem; }
-h1 .tag.beta { font-size: .8rem; }
-[data-theme="light"] .tag.beta { color: #8a4f00; border-color: #8a4f00; }
 .ok-t { color: var(--ok); }
 .bad-t { color: var(--bad); }
 .tag.ok { border-color: var(--ok); color: var(--ok); }
@@ -448,3 +455,12 @@ td.nowrap, td .tag, td > a { white-space: nowrap; }
 @keyframes hop { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-5px) rotate(3deg); } }
 @keyframes blink { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
 @keyframes loading-in { to { opacity: 1; } }
+
+/* At most one filled button per block, for its main action; a link that only goes somewhere, a small extra and an icon alone read as text. */
+a.btn:where(:not(.primary, .icon-btn, .chips .btn)), .btn-sm, .quiet, .icon-btn { border-color: transparent; background: none; color: var(--accent); }
+a.btn:where(:not(.primary, .icon-btn, .chips .btn)), .btn-sm, .quiet { padding-inline: 6px; }
+@media (hover: hover) {
+  a.btn:where(:not(.primary, .icon-btn, .chips .btn)):hover, .btn-sm:hover, .quiet:hover { border-color: transparent; text-decoration: underline; }
+  .icon-btn:hover { border-color: transparent; background: var(--sel); }
+}
+.row:not(.verdict-actions) > a.btn:where(:not(.primary, .icon-btn)):first-child { margin-inline-start: -6px; }

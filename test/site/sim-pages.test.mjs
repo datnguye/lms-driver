@@ -10,9 +10,8 @@ test('the sa hình page: each rule set with its days, exercises with a goal only
   hasNone(html, ['Dừng cách vạch', 'id="r-0"']);
 });
 
-test('sa hình pages carry the Beta tag only while the simulator is beta; guide pages have their headings', () => {
-  for (const where of ['hang/b/sa-hinh/', 'hang/b/sa-hinh/bai-1/']) assert.ok(PAGES[where].includes('>Beta</span>'), where);
-  hasNone(PAGES['hang/a1/sa-hinh/'], ['>Beta<']);
+test('no page carries a Beta tag; guide pages have their headings', () => {
+  for (const html of Object.values(PAGES)) hasNone(html, ['Beta']);
   hasAll(PAGES['hang/b/lo-trinh/'], ['<h1>Lộ trình lấy bằng lái hạng B</h1>', '<p>1 bước, từ lúc chưa đăng ký học tới khi cầm bằng.</p>']);
   hasAll(PAGES['hang/b/ngay-thi/'], ['<h1>Chuẩn bị ngày thi bằng lái hạng B</h1>']);
   hasAll(PAGES['hang/b/'], ['<h2 id="h-guide">Hướng dẫn lấy bằng</h2>']);
@@ -77,7 +76,7 @@ test('an exercise only the newer rule set has gets that rule set alone, undated'
 
 const truckRule = (rule, bay, speed, minutes) => ({ ...simRule(rule, 500), automatic: null, minutes, general: [fault('stall', 5, { text: 'Chết máy' }), fault(`speed${speed}`, 1)], exercises: [{ no: 1, id: 'start', name: 'Xuất phát', faults: [fault('belt', 5)] }, bay, { no: 3, id: 'gear', name: 'Tăng số', faults: [fault(`gear${speed}`, 5), ...(speed === 24 ? [fault('late', 5)] : [])] }] });
 const truck = (id, { bay, speed, minutes, steps }) => ({
-  id, chapters: CHAPTERS, rules: [CURRENT], questions: [BANK[1]], simulator: { beta: true, rules: [truckRule(CURRENT, bay, speed, minutes)] },
+  id, chapters: CHAPTERS, rules: [CURRENT], questions: [BANK[1]], simulator: { rules: [truckRule(CURRENT, bay, speed, minutes)] },
   courses: [{ name: 'Sân', lookNote: `Mốc cho xe thi hạng ${id.toUpperCase()} trên sân mẫu`, exercises: [
     { no: 1, lesson: lessonOf('Qua vạch', [{ text: 'Đạp côn' }, { text: `Xe <${speed}>` }]) },
     { no: 2, lesson: lessonOf(`Lùi ${bay.id}`, [{ text: 'Lùi' }]) },

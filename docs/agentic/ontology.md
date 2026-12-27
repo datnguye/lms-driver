@@ -29,11 +29,11 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Hạt giống | `Run.seed`, `startRun({ seed })` | Số quyết định câu biển báo và kế hoạch lái của một lượt chạy; cùng hạt giống và cùng câu là cùng lượt. |
 | Cài lên màn hình chính | `manifest.webmanifest`, `sw.js` | Trang cài như app và dùng được khi mất mạng sau lần mở đầu. |
 | Từ lúc học tới ngày thi | `journey.timeline`, `timelineHtml()` | Dòng thời gian ở đầu **Lộ trình lấy bằng**: các mốc từ khai giảng tới ngày thi, mỗi mốc kèm thời hạn luật cho. |
-| Trang cho Google | `src/site/`, `sitePages()` | HTML tĩnh dựng lúc build cho từng câu, chương, hạng và hướng dẫn của hạng (lộ trình, ngày thi, sa hình và từng bài), từng biển báo, bài hướng dẫn và trang **Giới thiệu** (`aboutPage()`, `/gioi-thieu/`), để Google tìm thấy; dẫn vào trang học. |
+| Trang cho Google | `src/site/`, `sitePages()` | HTML tĩnh dựng lúc build cho từng câu, chương, hạng và hướng dẫn của hạng (lộ trình, ngày thi, sa hình và từng bài), từng biển báo, bài hướng dẫn và trang **Giới thiệu** (`aboutPage()`, `/gioi-thieu/`), để Google tìm thấy (trang câu `noindex`, chỉ mở từ link); dẫn vào trang học. |
 | Trang biển báo | `signPages()`, `/bien-bao/`, `/bien-bao/<nhóm>/`, `/bien-bao/<id>/` | Trang cho Google của Bộ câu biển báo: danh sách nhóm, từng nhóm, từng biển. |
 | Nhóm biển | `sign-groups.json`, `Sign.group` | Một trong sáu nhóm của Bộ câu biển báo, có tên và giới thiệu. |
 | Bài hướng dẫn | `guides.json`, `guidePages()`, `/huong-dan/<id>/` | Bài do trang tự viết, có căn cứ và ngày kiểm chứng, dẫn tới câu hỏi, biển báo và bài sa hình theo số. |
-| Cùng bài thi | `simGroups()`, `simPath()` | Các hạng thi sa hình cùng loại sân, cùng bộ luật và quy định xe số tự động, cùng nhãn Beta, cùng số bài và cùng bài 1; chung trang sa hình cho Google. |
+| Cùng bài thi | `simGroups()`, `simPath()` | Các hạng thi sa hình cùng loại sân, cùng bộ luật và quy định xe số tự động, cùng số bài và cùng bài 1; chung trang sa hình cho Google. |
 | Học bằng hình | `Module.visual`, `#/m/<id>/visual` | Các bài học có hình kéo thử được, xếp theo chương; mỗi câu của các chương đó thuộc đúng một bài. Hạng dùng trọn bộ câu của hạng khác thì dùng chung bài. |
 | Bài học hình | `VisualLesson`, `#/m/<id>/visual/<n>` | Một bài của Học bằng hình: hình, Đoán thử, các bước, Nhớ để thi, Câu trong đề. Trên trang ghi *Bài {n}*. |
 | Đoán thử | `VisualLesson.guess` | Câu đoán trước khi xem hình chạy; không tính điểm, không lưu. |
@@ -111,7 +111,8 @@ Một bộ từ cho đặc tả, code và trang. Giao diện dùng cột Thuật
 | Lý thuyết (trang) | `theoryView()`, `#/m/<id>/theory` | Học từ đầu, thi thử, câu hay sai, lịch sử thi và ôn tập theo chương; không có hướng dẫn. |
 | Nên làm tiếp | `nextStep()` (`core/business/progress.js`), `.next-step` | Một gợi ý duy nhất trên trang module theo tiến độ: làm tiếp đề, học chặng, vào lý thuyết, luyện câu hay sai, học bài sa hình, diễn tập, chuẩn bị ngày thi. |
 | Sa hình | `Module.simulator`, `#/m/<id>/sim` | Học từng bài và diễn tập bài thi sa hình; người học không lái trên trang. |
-| Beta | `simulator.beta`, `.tag.beta` | Nhãn cho phần đang thử nghiệm; bỏ bằng cách sửa dữ liệu. |
+| Dòng nguồn | `proofLine()`, `.proof` | Dòng đầu **Danh mục** nói câu hỏi và đề lấy từ đâu, kèm link Nguồn và người làm. |
+| Đầu dê | `goat-head.svg` | Logo cho chỗ nhỏ: đầu dê trắng trên ô xanh. |
 | Học từng bài | `.path-card[href*="/sim/"]` | Thẻ trên trang Sa hình dẫn tới bài nhỏ nhất chưa xem, có thanh *Đã học n/{số bài} bài*. |
 | Thẻ bài | `exerciseView()`, `#/m/<id>/sim/<no>`, `Exercise.lesson` | Trang của một bài: các bước trên hình 2D (xe ô tô, xe máy, xe ba bánh hay đoàn xe chạy theo đường đi mẫu, vòng mốc ở chỗ của bước), mốc căn hay cách đi tham khảo, hay sai và cách tránh, bảng lỗi. |
 | Bước | `Lesson.steps[]` (`text`, `auto`, `at`, `view`, `mark`, `sound`, `say`, `light`, `manual`, `rule`), `#step-next`, `[data-step]` | Một việc người học làm ở bài, theo thứ tự, với vị trí xe (hay vòng mốc) trên hình; `view` (khi có): khung riêng của bước, thay khung của bài; bước có `rule` chỉ thuộc bộ luật đó. |

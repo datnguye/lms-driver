@@ -23,7 +23,7 @@ export const MOTO = { kind: 'motorbike', exercises: [{ no: 1, lesson: lessonOf('
 export const JOURNEY = { checked: '2026-12-05', timeline: [{ label: 'Khai giảng', span: '7 ngày', text: 'Trường <gửi>' }, { label: 'Học', text: 'Lý thuyết' }], steps: [{ title: 'Điều kiện', summary: 'Đủ tuổi', source: 'Luật <2024>', items: [{ label: 'Tuổi', text: 'Đủ 18' }, { label: 'Mang theo', text: 'Căn cước', until: '2026-12-31' }, { label: 'Nhận diện', text: 'Định danh', from: '2027-01-01' }] }] };
 export const DAY = { note: 'Hỏi <trung tâm>', order: [['Lý thuyết', 'Trên máy'], ['Sa hình', '11 bài']], bring: ['Căn cước <gốc>'], car: ['Chỉnh ghế'], calm: [['Chết máy', 'Bình tĩnh nổ lại']] };
 export const MODULES = [
-  { id: 'b', chapters: CHAPTERS, rules: [CURRENT, NEXT], questions: BANK, source: 'Cục <CSGT>', journey: JOURNEY, day: DAY, simulator: { beta: true, rules: [simRule(CURRENT, 500), simRule(NEXT, 1000)] }, courses: [COURSE] },
+  { id: 'b', chapters: CHAPTERS, rules: [CURRENT, NEXT], questions: BANK, source: 'Cục <CSGT>', journey: JOURNEY, day: DAY, simulator: { rules: [simRule(CURRENT, 500), simRule(NEXT, 1000)] }, courses: [COURSE] },
   { id: 'b1', chapters: CHAPTERS, rules: [CURRENT], questions: [BANK[1], { ...BANK[0], critical: false }] },
   { id: 'a1', chapters: CHAPTERS, rules: [CURRENT], questions: [{ ...BANK[0], id: 1, source600: 1 }], simulator: { rules: [{ ...simRule(CURRENT, 500), exercises: [{ no: 1, id: 'figure8', name: 'Hình số 8', faults: [] }], automatic: {} }, { ...simRule(NEXT, 500), exercises: [{ no: 1, id: 'figure8', name: 'Hình số 8', faults: [] }], automatic: {} }] }, courses: [MOTO] },
 ];

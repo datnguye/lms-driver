@@ -5,8 +5,8 @@ import { CREDIT, ICON, esc, fmtDate } from './format.js';
 
 export const critCount = (rule) => rule.draw?.find((d) => d.from === 'critical')?.count ?? 0;
 export const attemptHref = (m, exam) => `#/m/${m.id}/h/${exam.startedAt}`;
-export const HAPPY_GOAT = `<svg class="mascot-goat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="confetti"><path d="M8 10 11 13M56 8 53 12M6 40 10 39M58 42 54 40M14 54 17 51M50 56 47 52"/></g><path d="M24 14 21 7M40 14 43 7M17 24 9 26M47 24 55 26"/><circle cx="32" cy="27" r="13" fill="var(--panel)"/><path d="M25 25Q27 22 29 25M35 25Q37 22 39 25"/><path d="M25 31Q32 38 39 31Z" fill="currentColor"/><path d="M30.5 40 32 45 33.5 40"/></svg>`;
-export const SAD_GOAT = `<svg class="mascot-goat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 14 21 7M40 14 43 7M17 24 9 26M47 24 55 26"/><circle cx="32" cy="27" r="13" fill="var(--panel)"/><circle cx="27" cy="25" r="1.6" fill="currentColor" stroke="none"/><circle cx="37" cy="25" r="1.6" fill="currentColor" stroke="none"/><path d="M24.5 21.5 29 23M39.5 21.5 35 23"/><path d="M27 35Q32 30.5 37 35"/><path class="tear" d="M23.5 29Q21.5 32 23.5 33.5Q25.5 32 23.5 29Z" fill="currentColor" stroke-width="1"/><path d="M30.5 40 32 45 33.5 40"/></svg>`;
+export const HAPPY_GOAT = `<svg class="mascot-goat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="confetti"><path d="M6 12 9 15M58 12 55 15M5 42 9 41M59 42 55 41M14 55 17 52M50 55 47 52"/></g><path d="M28 17C28 11 24.6 7 18 6M36 17C36 11 39.4 7 46 6"/><path d="M21.6 21C16 20 10.6 23 8.6 29 14 30.4 19 29 22.4 26M42.4 21C48 20 53.4 23 55.4 29 50 30.4 45 29 41.6 26" fill="var(--panel)"/><path d="M32 16C24 16 20.6 19 20.8 24 21.2 32 24.6 39 27.6 43H36.4C39.4 39 42.8 32 43.2 24 43.4 19 40 16 32 16Z" fill="var(--panel)"/><path d="M28 43.4 32 53 36 43.4Z" fill="currentColor"/><path d="M25 26Q27 23 29 26M35 26Q37 23 39 26"/><path d="M27 33Q32 40 37 33Z" fill="currentColor"/></svg>`;
+export const SAD_GOAT = `<svg class="mascot-goat" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M28 17C28 11 24.6 7 18 6M36 17C36 11 39.4 7 46 6"/><path d="M21.6 21C16 20 10.6 23 8.6 29 14 30.4 19 29 22.4 26M42.4 21C48 20 53.4 23 55.4 29 50 30.4 45 29 41.6 26" fill="var(--panel)"/><path d="M32 16C24 16 20.6 19 20.8 24 21.2 32 24.6 39 27.6 43H36.4C39.4 39 42.8 32 43.2 24 43.4 19 40 16 32 16Z" fill="var(--panel)"/><path d="M28 43.4 32 53 36 43.4Z" fill="currentColor"/><circle cx="27" cy="26" r="1.6" fill="currentColor" stroke="none"/><circle cx="37" cy="26" r="1.6" fill="currentColor" stroke="none"/><path d="M24.5 22.5 29 21M39.5 22.5 35 21"/><path d="M28.5 38Q32 34.5 35.5 38"/><path class="tear" d="M26.5 30Q24.8 32.6 26.5 34Q28.2 32.6 26.5 30Z" fill="currentColor" stroke-width="1"/></svg>`;
 const CHEERS = [
   'Dê vỗ móng tán thưởng! Đường phố vừa an toàn hơn một chút.',
   'Đạt rồi! Giờ chỉ còn mỗi việc khó nhất: tìm chỗ đậu xe.',
@@ -29,8 +29,11 @@ const CRITICAL_COMFORTS = [
 ];
 const pickFor = (list, seed) => list[Math.abs(Number(seed) || 0) % list.length];
 
+/** The fixed colours of every share picture: the dark theme's. */
+export const CARD = { bg: '#0f1620', panel: '#17212e', inset: '#202d3d', line: '#66788c', text: '#e8eef5', muted: '#a5b4c4', accent: '#8ab8f0', band: '#1f63b5', ok: '#86cf9b', bad: '#ff9d92' };
+
 /** The result-page goat as a standalone SVG with fixed colours, for drawing on the share picture. */
-export const goatSvg = (passed) => (passed ? HAPPY_GOAT : SAD_GOAT).replace('<svg class="mascot-goat"', '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"').replaceAll('currentColor', '#e08a7a').replaceAll('var(--panel)', '#1d1917');
+export const goatSvg = (passed) => (passed ? HAPPY_GOAT : SAD_GOAT).replace('<svg class="mascot-goat"', '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"').replaceAll('currentColor', CARD.accent).replaceAll('var(--panel)', CARD.panel);
 
 /** The goat's line for an attempt: the same one every time that attempt is opened. */
 export const goatLine = (result, startedAt) => pickFor(result.passed ? CHEERS : failReason(result) === 'critical' ? CRITICAL_COMFORTS : COMFORTS, startedAt);
