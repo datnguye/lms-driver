@@ -125,28 +125,73 @@ test('an option that stands still takes the slider away and keeps the focus; red
   assert.deepEqual([...page.errors, ...calm.errors], []);
 });
 
-test('Ôn tập leads to its own chapter of lessons; a class without lessons and a lesson that is not there say so', async () => {
+test('Ôn tập leads to its own chapter of lessons; a lesson that is not there says so', async () => {
   const page = await open('#/m/b/study/6', PHONE);
   await page.click('main a[href="#/m/b/visual"]');
   await page.waitForSelector('#visual-6[open]');
   await page.goto(`${URL}#/m/b/visual/99`);
   await page.waitForSelector('.empty');
   assert.match(await page.textContent('.empty'), /Không có bài này/);
-  await page.goto(`${URL}#/m/c/visual`);
-  await page.waitForFunction(() => /chưa có Học bằng hình/.test(document.querySelector('.empty')?.textContent));
   assert.deepEqual(page.errors, []);
 });
 
-test('the list and every lesson fit a phone and have no accessibility problem', async () => {
-  const page = await open('#/m/b/visual', PHONE);
-  const found = [];
-  for (let no = 0; no <= LESSONS.length; no += 1) {
-    await page.goto(`${URL}#/m/b/visual${no ? `/${no}` : ''}`);
-    await page.waitForSelector(no ? `text=Bài ${no}/${LESSONS.length}` : '.visual-list');
-    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) found.push(`${no}: scrolls sideways`);
-    const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
-    found.push(...violations.map((v) => `${no}: ${v.id} ${v.nodes[0].target}`));
+test('every licence class has its lessons, reached from its own Lý thuyết', async () => {
+  const page = await open('#/', PHONE);
+  const counts = {};
+  for (const id of JSON.parse(fs.readFileSync(path.join(DATA, 'index.json'), 'utf8'))) {
+    await page.goto(`${URL}#/m/${id}/theory`);
+    await page.click(`main a[href="#/m/${id}/visual"]`);
+    await page.waitForSelector('.visual-list');
+    counts[id] = await page.locator('.visual-list a').count();
+    await page.goto(`${URL}#/m/${id}/visual/${counts[id]}`);
+    await page.waitForSelector(`text=Bài ${counts[id]}/${counts[id]}`);
+    assert.ok(await page.evaluate(() => { const trail = document.querySelector('.crumbs'); return trail.scrollWidth <= trail.clientWidth; }), `${id}: the crumbs are cut`);
   }
-  assert.deepEqual(found, []);
+  const { a, a1, b1, ...cars } = counts;
+  assert.deepEqual([a, a1, b1], [16, 16, 17]);
+  assert.deepEqual([...new Set(Object.values(cars))], [LESSONS.length]);
   assert.deepEqual(page.errors, []);
 });
+
+test('the learner rides their own vehicle: a car, a motorbike in A1, a three-wheeler in B1', async () => {
+  const page = await open(lessonHash('curve'), DESKTOP);
+  for (const [id, ride] of [['b', 'car'], ['a1', 'moto'], ['b1', 'trike']]) {
+    const no = JSON.parse(fs.readFileSync(path.join(DATA, id, 'module.json'), 'utf8')).visual.findIndex((lesson) => lesson.id === 'curve') + 1;
+    await page.goto(`${URL}#/m/${id}/visual/${no}`);
+    await page.waitForSelector(`.crumbs a[href="#/m/${id}/visual"]`);
+    assert.ok(await page.evaluate(async (kind) => {
+      const { RIDES } = await import('/features/visual/figures/draw.js');
+      const own = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      own.innerHTML = RIDES[kind];
+      return document.getElementById('visual-fig').innerHTML.includes(own.innerHTML);
+    }, ride), id);
+  }
+});
+
+test('a class without lessons says so', async () => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.route('**/a1/module.json', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), visual: undefined } });
+  });
+  await page.goto(`${URL}#/m/a1/visual`);
+  await page.waitForSelector('.empty');
+  assert.match(await page.textContent('.empty'), /chưa có Học bằng hình/);
+});
+
+for (const [id, lessons] of [['b', LESSONS], ...['a1', 'b1'].map((own) => [own, JSON.parse(fs.readFileSync(path.join(DATA, own, 'module.json'), 'utf8')).visual])]) {
+  test(`${id}: the list and every lesson fit a phone and have no accessibility problem`, async () => {
+    const page = await open(`#/m/${id}/visual`, PHONE);
+    const found = [];
+    for (let no = 0; no <= lessons.length; no += 1) {
+      await page.goto(`${URL}#/m/${id}/visual${no ? `/${no}` : ''}`);
+      await page.waitForSelector(no ? `text=Bài ${no}/${lessons.length}` : '.visual-list');
+      if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) found.push(`${no}: scrolls sideways`);
+      const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+      found.push(...violations.map((v) => `${no}: ${v.id} ${v.nodes[0].target}`));
+    }
+    assert.deepEqual(found, []);
+    assert.deepEqual(page.errors, []);
+  });
+}

@@ -230,7 +230,7 @@ dialog.zoom { max-width: 96vw; width: auto; padding: 12px; }
   .exam-page .exam-bar { margin-bottom: 6px; }
 }
 @media (max-width: 520px), (max-height: 500px) {
-  .crumbs { order: 3; flex-basis: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crumbs { order: 3; flex-basis: 100%; }
   .tag, .fact span, .study-head .chips .btn, .option .verdict { font-size: .875rem; }
 }
 @media (max-width: 360px) { .exam-page .exam-bar:has(#submit) .lbl-sm { display: none; } .rate-bar { width: 32px; } }

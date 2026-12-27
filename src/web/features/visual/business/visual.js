@@ -29,10 +29,11 @@ export function playStep({ slider }, plays, v) {
 const isList = (value, least, isItem) => Array.isArray(value) && value.length >= least && value.every(isItem);
 
 function lessonProblem(lesson, ids, taken) {
-  const { id, slider, options, guess, steps, questions, start } = lesson ?? {};
+  const { id, ride, slider, options, guess, steps, questions, start } = lesson ?? {};
   if (!Object.hasOwn(DRAWS, id)) return 'không có hình này';
   const { options: known, range: [least, most] } = DRAWS[id];
   if (!['title', 'goal', 'remember', 'simple', 'source'].every((key) => isText(lesson[key]))) return 'thiếu chữ';
+  if (![undefined, 'moto', 'trike'].includes(ride)) return 'xe của bạn sai';
   if (slider !== null && !(isText(slider?.label) && [slider.min, slider.max, slider.step].every(Number.isFinite) && slider.min >= least && slider.max <= most && slider.min < slider.max && slider.step > 0 && Object.hasOwn(UNITS, slider.unit))) return 'thanh kéo sai';
   if (!(isText(options?.label) && isList(options.items, 2, (item) => known.includes(item?.id) && isText(item.label)))) return 'lựa chọn sai';
   const isAt = (at) => at !== null && typeof at === 'object' && (at.v === undefined || (slider !== null && Number.isFinite(at.v) && at.v >= slider.min && at.v <= slider.max)) && (at.opt === undefined || options.items.some((item) => item.id === at.opt));

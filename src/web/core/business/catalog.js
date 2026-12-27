@@ -475,8 +475,8 @@ function matchedChapters({ chapters }, questions) {
   });
 }
 
-/** The Học bằng hình lessons; none when any is malformed or needs a figure this version of the page cannot draw, for the data and the page may be a version apart. */
-const usableVisual = (module, questions) => (module.visual && !visualProblems(module.visual, ownQuestions(module, questions)).length ? module.visual : []);
+/** `visual`, the Học bằng hình lessons the module brings or its bank has; none when any is malformed or needs a figure this version of the page cannot draw, for the data and the page may be a version apart. */
+const usableVisual = (module, questions, visual) => (visual && !visualProblems(visual, ownQuestions(module, questions)).length ? visual : []);
 
 /** Split a fetched dataset into usable modules (by `order`, each with the Bộ câu biển báo the games ask from: empty when it cannot be used), the licence classes, and what was refused with the reasons. */
 export function buildCatalog(dataset) {
@@ -484,10 +484,11 @@ export function buildCatalog(dataset) {
   const refused = [];
   const badSigns = signProblems(dataset.signs);
   const signs = badSigns.length ? [] : dataset.signs;
+  const bankOf = ({ module }) => dataset.entries.find(({ id }) => id === module.bank);
   for (const entry of dataset.entries) {
     const problems = entry.error ? [entry.error] : checked(entry);
     if (problems.length) refused.push({ id: entry.id, problems });
-    else modules.push({ ...entry.module, signs, visual: usableVisual(entry.module, entry.questions), chapters: matchedChapters(entry.module, entry.questions), id: entry.id, questions: ownQuestions(entry.module, entry.questions), courses: entry.module.simulator ? entry.module.simulator.courses.map((c, i) => ({ ...entry.courses[i], id: c.id })) : [] });
+    else modules.push({ ...entry.module, signs, visual: usableVisual(entry.module, entry.questions, entry.module.visual ?? bankOf(entry)?.module?.visual), chapters: matchedChapters(entry.module, entry.questions), id: entry.id, questions: ownQuestions(entry.module, entry.questions), courses: entry.module.simulator ? entry.module.simulator.courses.map((c, i) => ({ ...entry.courses[i], id: c.id })) : [] });
   }
   const problems = classProblems(dataset.classes);
   if (problems.length) refused.push({ id: 'classes.json', problems });

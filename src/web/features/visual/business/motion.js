@@ -3,7 +3,7 @@ export const CENTRE = [200, 135];
 /** Half the width of a road into a junction, and the lanes on it, from its middle outwards. */
 export const ROADS = { cross: { half: 40, lanes: [19, 33] }, wide: { half: 57, lanes: [9, 28, 48] }, ring: { half: 32, lanes: [15] } };
 export const RING = { outer: 88, inner: 38, lane: 63 };
-export const LENGTHS = { you: 34, car: 34, side: 40, truck: 46, bus: 54, moto: 24, bike: 22, ambulance: 40, police: 34, fire: 52, army: 46, container: 82, rig: 16, trike: 26, walker: 10, train: 200 };
+export const LENGTHS = { you: 34, youMoto: 24, youTrike: 26, car: 34, side: 40, truck: 46, bus: 54, moto: 24, bike: 22, ambulance: 40, police: 34, fire: 52, army: 46, container: 82, rig: 16, trike: 26, walker: 10, train: 200 };
 const ARMS = { S: 0, W: 90, N: 180, E: 270 };
 const RAD = Math.PI / 180;
 const FAR = 250;

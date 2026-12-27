@@ -36,7 +36,7 @@ export const SCENES = {
   rail: {
     clear: { road: 'rail', movers: [you({ path: [[60, 158], [430, 158]], go: [[0, 0], [35, 0.25], [60, 0.25], [100, 1]] })], moments: [[35, 'giảm tốc, tới vạch dừng', 'dừng lại dù không thấy tàu'], [60, 'dừng, nhìn cả hai phía', 'nghe và nhìn, không có tàu mới đi'], [100, 'số thấp, ga nhẹ, qua một mạch', 'không đổi số trên đường ray, tránh chết máy']] },
     train: { road: 'rail', movers: [{ kind: 'train', name: 'tàu', path: [[232, -110], [232, 400]], go: [[25, 0], [75, 1]] }, you({ path: [[60, 158], [430, 158]], go: [[0, 0], [30, 0.25], [80, 0.25], [100, 1]] })], moments: [[30, 'giảm tốc, tới vạch dừng', 'có tàu tới'], [80, 'dừng trước vạch, chờ tàu qua', 'thấy tàu còn xa cũng không vượt'], [100, 'tàu qua hẳn mới đi', 'nhìn lại hai phía lần nữa']] },
-    gate: { road: 'rail', gate: true, movers: [you({ path: [[60, 158], [140, 158]], go: [[0, 0], [50, 1]] })], moments: [[50, 'chuông kêu hoặc rào đang hạ: dừng', 'đứng cách rào một khoảng an toàn'], [100, 'chờ rào mở hẳn', 'chờ lâu hay đứng trên dốc thì kéo phanh tay']] },
+    gate: { road: 'rail', gate: true, movers: [you({ path: [[60, 158], [140, 158]], go: [[0, 0], [50, 1]] })], moments: [[50, 'chuông kêu hoặc rào đang hạ: dừng', 'đứng cách rào một khoảng an toàn'], [100, 'chờ rào mở hẳn', 'chờ lâu hay đứng trên dốc thì giữ phanh cho xe đứng yên']] },
   },
   prior: {
     fire: { road: 'cross', movers: [{ kind: 'fire', name: 'chữa cháy', from: 'E', to: 'W', why: 'xe chữa cháy đi làm nhiệm vụ đứng đầu thứ tự ưu tiên' }, ambulance({ from: 'N', to: 'S', why: 'xe cứu thương đi cấp cứu, sau xe chữa cháy' }), car({ from: 'W', to: 'E', why: 'xe thường đi sau mọi xe ưu tiên' })] },
@@ -83,7 +83,7 @@ export const SCENES = {
   },
   ban: {
     left: { road: 'cross', signs: [['S', 'noLeft']], parked: [car({ from: 'S' })], ways: allWays('W'), reads: [['Xe con được đi', '✓ thẳng, rẽ phải, quay đầu'], ['Không được', '✕ rẽ trái']] },
-    car: { road: 'cross', signs: [['Eout', 'noCar']], parked: [car({ from: 'S' })], ways: allWays('E'), reads: [['Xe con được đi', '✓ thẳng, rẽ trái, quay đầu'], ['Không được', '✕ vào đường bên phải: biển cấm ô tô']] },
+    car: { road: 'cross', signs: [['Eout', 'noCar']], parked: [car({ from: 'S' })], ways: allWays('E'), reads: [['Xe con được đi', '✓ thẳng, rẽ trái, quay đầu'], ['Không được', '✕ vào đường bên phải: biển cấm ô tô; xe máy hai bánh vẫn vào được']] },
     truck: { road: 'cross', signs: [['S', 'rightTruck']], parked: [truck({ from: 'S' })], ways: allWays('WNS'), reads: [['Xe tải được đi', '✓ chỉ rẽ phải'], ['Xe con', '✓ không bị biển này buộc: biển phụ chỉ vẽ xe tải']] },
     ahead: { road: 'cross', signs: [['S', 'ahead']], parked: [car({ from: 'S' })], ways: allWays('WES'), reads: [['Xe con được đi', '✓ chỉ đi thẳng'], ['Không được', '✕ rẽ trái, rẽ phải, quay đầu']] },
     entry: { road: 'cross', signs: [['Nout', 'noEntry']], parked: [truck({ from: 'S' })], ways: allWays('N'), reads: [['Xe tải được đi', '✓ rẽ trái, rẽ phải, quay đầu'], ['Không được', '✕ đi thẳng: đường đó cấm đi ngược chiều']] },

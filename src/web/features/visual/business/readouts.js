@@ -34,7 +34,7 @@ const LAMP_TEXT = {
   fuel: ['Sắp hết nhiên liệu', 'Ghé cây xăng gần nhất.'],
 };
 const ROAD_TEXT = {
-  lights: ['Đèn bắt buộc', 'Đèn chiếu sáng gần và xa, đèn soi biển số, đèn báo hãm, đèn tín hiệu. Dàn đèn trên nóc không nằm trong số này.'],
+  lights: ['Đèn bắt buộc', 'Đèn chiếu sáng gần và xa, đèn soi biển số, đèn báo hãm (sáng khi phanh, để xe sau biết), đèn tín hiệu. Dàn đèn trên nóc không nằm trong số này.'],
   tyres: ['Bánh và lốp', 'Đủ số lượng, đủ áp suất, không phồng rộp, đúng cỡ. Lốp cùng một trục phải cùng kiểu loại.'],
   exhaust: ['Ống xả và giảm thanh', 'Bắt buộc có bộ phận giảm thanh. Miệng xả không hướng ra trước, không hướng sang phải.'],
   tools: ['Đồ nghề trên xe', 'Con đội nâng xe, búa thoát hiểm phá kính, bình chữa cháy dập lửa.'],

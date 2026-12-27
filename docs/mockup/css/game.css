@@ -168,7 +168,6 @@ a.game-map:hover { border-color: var(--line-strong); }
   body:has(.game-play) .crumbs { display: none; }
   .game-goal-hud .icon { width: 14px; height: 14px; }
 }
-@media (max-width: 640px) { .crumbs:has(a[href$="/play"]) { white-space: normal; } }
 @media (max-width: 520px) {
   .game-hud { gap: 4px; min-height: 44px; }
   .game-hud p { gap: 3px; font-size: .9rem; }

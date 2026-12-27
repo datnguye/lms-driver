@@ -321,6 +321,13 @@ test('a lesson may only ask what its own module asks: a question outside its poo
   assert.deepEqual(buildCatalog({ signs: [], classes: NO_CLASSES, entries: [{ id: 'a', module, questions: BANK }] }).modules[0].visual, []);
 });
 
+test('a module without lessons has those of the bank it reads, unless they ask outside its pool', () => {
+  const visual = [visualFixture([1])];
+  const entries = [{ id: 'b', module: { ...MODULE, visual }, questions: BANK }, { id: 'c', module: { ...MODULE, bank: 'b' }, questions: BANK }, { id: 'b1', module: { ...MODULE, bank: 'b', pool: [2, 3], critical: [3] }, questions: BANK }, { id: 'd', module: { ...MODULE, bank: 'gone' }, questions: BANK }];
+  const { modules } = buildCatalog({ signs: [], classes: NO_CLASSES, entries });
+  assert.deepEqual(Object.fromEntries(modules.map((m) => [m.id, m.visual])), { b: visual, c: visual, b1: [], d: [] });
+});
+
 test('buildCatalog keeps the lessons of a module whose data is right', () => {
   const module = { ...MODULE, visual: [visualFixture([QUESTIONS[0].id])] };
   const { modules } = buildCatalog({ signs: [], classes: NO_CLASSES, entries: [{ id: 'a', module, questions: QUESTIONS }] });

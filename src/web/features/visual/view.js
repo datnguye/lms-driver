@@ -14,7 +14,7 @@ const NONE = (m) => ({ html: `<div class="empty">Module này chưa có Học b�
 /** The figure in `state`; its alternative text says the state in words. A thumbnail carries neither words nor meaning. */
 export function figureHtml(lesson, state, thumb = false) {
   const said = `${lesson.title}. ${READOUTS[lesson.id](state).map((pair) => pair.join(': ')).join('. ')}`;
-  return `<svg class="visual-fig${thumb ? ' thumb' : ''}" viewBox="0 0 400 270" ${thumb ? 'aria-hidden="true"' : `role="img" aria-label="${esc(said)}"`}>${FIGURES[lesson.id](state)}</svg>`;
+  return `<svg class="visual-fig${thumb ? ' thumb' : ''}" viewBox="0 0 400 270" ${thumb ? 'aria-hidden="true"' : `role="img" aria-label="${esc(said)}"`}>${FIGURES[lesson.id]({ ...state, ride: lesson.ride })}</svg>`;
 }
 export const readoutHtml = (lesson, state) => READOUTS[lesson.id](state).map(([name, value]) => `<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join('');
 

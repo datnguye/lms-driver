@@ -1,6 +1,6 @@
 import { CENTRE, LENGTHS, RING, ROADS, frame, trailerAt } from '../business/motion.js';
 import { SCENES } from '../business/scenes.js';
-import { arrow, box, dot, line, n1, text } from './draw.js';
+import { RIDES, arrow, body, box, carBody, dot, glass, line, n1, rider, text, trike } from './draw.js';
 
 const [CX, CY] = CENTRE;
 const field = box(0, 0, 400, 270, 'r-grass', 0);
@@ -38,15 +38,10 @@ const ROAD_ART = {
   slope: () => `${box(0, 0, 400, 270, 'r-sky', 0)}${line('M0 222 300 102H400V270H0Z', 'r-grass')}${line('M286 107 306 82H400V108Z', 'r-lay')}${line('M0 222 300 102H400V132H300L0 252Z', 'r-road')}${text(392, 26, 'chỗ tránh xe', 'on-grass', 'end')}`,
 };
 
-/** Bodies seen from above, nose to the right, middle at 0 0. */
-const body = (long, wide, cls) => box(-long / 2, -wide / 2, long, wide, `v ${cls}`, 5);
-const glass = (long, wide) => box(long / 2 - 13, -wide / 2 + 2.5, 5, wide - 5, 'v-glass', 1.5) + box(-long / 2 + 5, -wide / 2 + 3, 4, wide - 6, 'v-glass', 1.5);
-const carBody = (cls, long = 34) => `${body(long, 17, cls)}${glass(long, 17)}`;
 const lorry = (cls, long, cab = 'v-teal') => `${box(-long / 2, -9.5, long - 14, 19, `v ${cls}`, 2)}${box(long / 2 - 13, -8.5, 13, 17, `v ${cab}`, 4)}${box(long / 2 - 6, -6.5, 3.5, 13, 'v-glass', 1)}`;
-const rider = (long, cls) => `${box(-long / 2, -2.5, long, 5, 'v v-tyre', 2.5)}${box(-6, -6, 9, 12, `v ${cls}`, 4)}${dot(1, 0, 4, 'v v-skin')}${line('M7 -7V7', 'v-bar')}`;
 const BODIES = {
-  you: carBody('v-you'), car: carBody('v-blue'), truck: lorry('v-grey', 46), bus: `${body(54, 19, 'v-olive')}${glass(54, 19)}${box(-16, -5, 24, 10, 'v-glass', 2)}`,
-  moto: rider(24, 'v-red'), bike: rider(22, 'v-green'), trike: `${body(26, 15, 'v-grey')}${dot(-2, 0, 4.500, 'v v-skin')}${line('M7 -7V7', 'v-bar')}`,
+  you: RIDES.car, youMoto: RIDES.moto, youTrike: RIDES.trike, car: carBody('v-blue'), truck: lorry('v-grey', 46), bus: `${body(54, 19, 'v-olive')}${glass(54, 19)}${box(-16, -5, 24, 10, 'v-glass', 2)}`,
+  moto: rider(24, 'v-violet'), bike: rider(22, 'v-green'), trike: trike('v-grey'),
   ambulance: `${carBody('v-white', 40)}${line('M-6 0H4M-1 -5V5', 'v-cross')}`, police: `${carBody('v-white')}${box(-3, -7, 5, 7, 'v-blue', 1)}${box(-3, 0, 5, 7, 'v-red', 1)}`,
   fire: `${lorry('v-red', 52, 'v-red')}${line('M-22 -4H12M-22 4H12M-16 -4V4M-8 -4V4M0 -4V4M8 -4V4', 'v-ladder')}`, army: `${lorry('v-army', 46, 'v-army')}${line('M-9 -5 -7.300 -1.500H-3.500L-6.500 1 -5.300 4.700 -9 2.500 -12.700 4.700 -11.500 1 -14.500 -1.500H-10.700Z', 'v-star')}`,
   side: `${line('M-21 1V-6L-13 -8 -7 -15H7L13 -8 20 -6V1Z', 'v v-blue')}${line('M-5 -13H6L10 -8H-9Z', 'v-glass')}${dot(-11, 2, 5, 'v v-tyre')}${dot(11, 2, 5, 'v v-tyre')}`,
@@ -121,8 +116,9 @@ const exitArt = ({ to, ok }) => { const [d, x, y, h] = WAY_ENDS[to]; return `${l
 
 const parkedArt = (vehicle) => { const [x, y, h] = vehicle.at ?? [219, 212, -90]; const mark = vehicle.ok === undefined ? '' : vehicle.ok ? '✓ ' : '✕ '; return placed(vehicle.kind, x, y, h) + label({ ...vehicle, name: mark + vehicle.name }, { x, y, h }, vehicle.ok === false ? 'b c-badtext' : ''); };
 
-function sceneFig(scene, v) {
-  const movers = frame(scene, v);
+const OWN = { moto: 'youMoto', trike: 'youTrike' };
+function sceneFig(scene, v, ride) {
+  const movers = frame(scene, v).map((m) => (m.kind === 'you' && ride ? { ...m, kind: OWN[ride] } : m));
   const running = movers.filter((m) => !m.waits && m.f < 1);
   const ways = scene.moments ? '' : movers.map((m) => wayArt(m.way, running.includes(m) ? 'on' : 'off')).join('');
   const blind = scene.blind ? movers.filter((m) => m.kind === 'container').map(({ pose: { x, y } }) => `${line(`M${n1(x + 34)} ${y - 10}L${n1(x - 30)} ${y - 46}H${n1(x + 20)}ZM${n1(x - 42)} ${y - 12}h-40v24h40Z`, 'blind')}`).join('') : '';
@@ -134,4 +130,4 @@ function sceneFig(scene, v) {
 }
 
 /** The figures drawn from the road situations, one per set of scenes. */
-export const SCENE_FIGURES = Object.fromEntries(Object.entries(SCENES).map(([id, scenes]) => [id, ({ v = 0, opt }) => sceneFig(scenes[opt], v)]));
+export const SCENE_FIGURES = Object.fromEntries(Object.entries(SCENES).map(([id, scenes]) => [id, ({ v = 0, opt, ride }) => sceneFig(scenes[opt], v, ride)]));

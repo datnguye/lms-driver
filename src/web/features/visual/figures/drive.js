@@ -1,5 +1,5 @@
 import { SIGHTS, bendLimit, brakeHeat, doorHits, goesDown, holdsBend, launchAt, motoStop, seatState, sightStop } from '../business/readouts.js';
-import { RAD, arrow, box, dot, line, n1, text } from './draw.js';
+import { RAD, RIDES, arrow, box, dot, line, n1, text } from './draw.js';
 
 function seatFig({ v, opt }) {
   if (opt === 'hands') {
@@ -62,7 +62,7 @@ function curveFig(state) {
   const at = holds ? [262, 84, -14] : [end[0], end[1], n1(Math.atan2(end[1] - 100, end[0] - 218) / RAD)];
   return `${box(0, 0, 400, 270, 'r-grass', 0)}${line('M200 280V190Q200 98 296 98H410', `r-bend ${state.opt}`)}${line('M200 280V190Q200 98 296 98H410', 'r-mid')}
     ${line('M218 262V190Q218 116 296 116H392', holds ? 'w on' : 'w off')}${holds ? '' : line(path, 'w no')}
-    <g transform="${holds ? 'translate(256 122) rotate(-24)' : `translate(${at[0]} ${at[1]}) rotate(${at[2]})`}">${box(-17, -8.5, 34, 17, 'v v-you', 5)}${box(4, -6, 5, 12, 'v-glass', 1)}${box(-12, -5.500, 4, 11, 'v-glass', 1)}</g>
+    <g transform="${holds ? 'translate(256 122) rotate(-24)' : `translate(${at[0]} ${at[1]}) rotate(${at[2]})`}">${RIDES[state.ride ?? 'car']}</g>
     ${holds ? text(290, 160, '✓ bám đường', 'on-grass b', 'middle') : text(80, 40, '✕ văng ra ngoài', 'on-grass b', 'middle')}
     ${text(12, 236, { dry: 'mặt đường khô', wet: 'đường ướt', mud: 'đường lầy, trơn' }[state.opt], 'on-grass b')}${text(12, 256, `đang chạy ${state.v} km/h`, 'on-grass')}`;
 }
@@ -92,7 +92,7 @@ function sightFig(state) {
   const sight = SIGHTS[state.opt];
   const late = need > sight;
   return `${box(0, 0, 400, 270, 'n-dark', 0)}${box(0, 70, 400, 92, 'n-road', 0)}${line('M0 116H400', 'r-mid')}${line(`M58 134 ${metreAt(sight)} 96V160L58 142Z`, 'n-beam')}${state.opt === 'fog' ? Array.from({ length: 14 }, (_, i) => dot(120 + ((i * 61) % 280), 66 + ((i * 37) % 100), 26, 'n-fog')).join('') : ''}
-    <g transform="translate(42 138)">${box(-17, -8.5, 34, 17, 'v v-you', 5)}${box(4, -6, 5, 12, 'v-glass', 1)}</g>${state.opt === 'near' ? `<g transform="translate(330 94) rotate(180)">${box(-17, -8.5, 34, 17, 'v v-blue', 5)}${line('M17 -6 60 -20V6L17 6Z', 'n-beam')}</g>${line('M56 144Q90 162 128 172', 'c-way')}${arrow(131, 173, 14, 'c-onfill')}${text(140, 180, 'nhìn chếch sang lề phải', 'n-text')}` : ''}
+    <g transform="translate(42 138)">${RIDES[state.ride ?? 'car']}</g>${state.opt === 'near' ? `<g transform="translate(330 94) rotate(180)">${box(-17, -8.5, 34, 17, 'v v-blue', 5)}${line('M17 -6 60 -20V6L17 6Z', 'n-beam')}</g>${line('M56 144Q90 162 128 172', 'c-way')}${arrow(131, 173, 14, 'c-onfill')}${text(140, 180, 'nhìn chếch sang lề phải', 'n-text')}` : ''}
     ${box(metreAt(sight), 128, 8, 24, 'c-hot', 2)}${sight > 90 ? text(metreAt(sight) - 6, 145, 'vật cản', 'halo', 'end') : text(metreAt(sight) + 14, 145, 'vật cản', 'halo')}${text(Math.min(330, metreAt(sight)), 60, `thấy tới ${sight} m`, 'n-text b', 'middle')}${line(`M${metreAt(sight) + 4} 66V126`, 'n-line')}
     ${text(12, 206, 'cần để dừng', 'n-text')}${box(60, 214, Math.min(338, n1(need * 3)), 16, late ? 'c-bad' : 'c-good', 4)}${text(12, 252, late ? `✕ ${Math.round(need)} m: thấy vật cản thì đã muộn` : `✓ ${Math.round(need)} m: còn kịp dừng`, 'n-text b')}
     ${text(12, 26, { far: 'đèn chiếu xa, đường vắng', near: 'đèn chiếu gần, có xe ngược chiều', fog: 'sương mù, mưa to: đèn gần và đèn sương mù' }[state.opt], 'n-text b')}`;
@@ -117,7 +117,7 @@ function motoFig(state) {
   const bar = n1(Math.min(376, need * 3.6));
   return `${line('M10 176H390', 'c-line')}${dot(140, 146, 30, 'c-tyre')}${dot(262, 146, 30, 'c-tyre')}${dot(140, 146, 13, rear ? 'c-on' : 'c-metal')}${dot(262, 146, 13, front ? 'c-on' : 'c-metal')}
     ${line('M262 146 240 74 226 66', 'c-rod')}${line('M118 118Q120 92 150 92H196L204 128H232L244 88 254 112Q236 146 208 146H168Q168 118 140 116Z', 'v v-red')}${line('M230 66 222 44', 'c-rod slim')}${box(212, 34, 16, 12, 'c-metal', 4)}${line('M128 90H188', 'c-seat')}${line('M150 86 160 46', 'c-body')}${dot(164, 20, 15, 'c-skin')}${line('M160 52 196 74 228 68', 'c-limb arm')}${line('M154 88 196 98 204 126', 'c-limb')}
-    ${text(140, 196, rear ? 'bóp phanh sau' : 'không bóp', rear ? 'b' : '', 'middle')}${text(262, 196, front ? 'bóp phanh trước' : 'không bóp', front ? 'b' : '', 'middle')}${state.opt === 'front' ? text(302, 60, '✕ dễ ngã', 'b c-badtext') : ''}
+    ${text(140, 196, rear ? 'phanh sau' : 'không bóp', rear ? 'b' : '', 'middle')}${text(262, 196, front ? 'phanh trước' : 'không bóp', front ? 'b' : '', 'middle')}${state.opt === 'front' ? text(302, 60, '✕ dễ ngã', 'b c-badtext') : ''}
     ${text(12, 222, `dừng sau ${Math.round(need)} m`, 'b')}${box(12, 230, 376, 18, 'c-dim', 5)}${box(12, 230, bar, 18, state.opt === 'both' ? 'c-good' : 'c-bad', 5)}`;
 }
 

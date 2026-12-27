@@ -44,7 +44,7 @@ const SCENES = {
   rail: {
     clear: { road: 'rail', movers: [you({ path: [[60, 158], [430, 158]], go: [[0, 0], [35, 0.25], [60, 0.25], [100, 1]] })], moments: [[35, 'giảm tốc, tới vạch dừng', 'dừng lại dù không thấy tàu'], [60, 'dừng, nhìn cả hai phía', 'nghe và nhìn, không có tàu mới đi'], [100, 'số thấp, ga nhẹ, qua một mạch', 'không đổi số trên đường ray, tránh chết máy']] },
     train: { road: 'rail', movers: [{ kind: 'train', name: 'tàu', path: [[232, -110], [232, 400]], go: [[25, 0], [75, 1]] }, you({ path: [[60, 158], [430, 158]], go: [[0, 0], [30, 0.25], [80, 0.25], [100, 1]] })], moments: [[30, 'giảm tốc, tới vạch dừng', 'có tàu tới'], [80, 'dừng trước vạch, chờ tàu qua', 'thấy tàu còn xa cũng không vượt'], [100, 'tàu qua hẳn mới đi', 'nhìn lại hai phía lần nữa']] },
-    gate: { road: 'rail', gate: true, movers: [you({ path: [[60, 158], [140, 158]], go: [[0, 0], [50, 1]] })], moments: [[50, 'chuông kêu hoặc rào đang hạ: dừng', 'đứng cách rào một khoảng an toàn'], [100, 'chờ rào mở hẳn', 'chờ lâu hay đứng trên dốc thì kéo phanh tay']] },
+    gate: { road: 'rail', gate: true, movers: [you({ path: [[60, 158], [140, 158]], go: [[0, 0], [50, 1]] })], moments: [[50, 'chuông kêu hoặc rào đang hạ: dừng', 'đứng cách rào một khoảng an toàn'], [100, 'chờ rào mở hẳn', 'chờ lâu hay đứng trên dốc thì giữ phanh cho xe đứng yên']] },
   },
   prior: {
     fire: { road: 'cross', movers: [{ kind: 'fire', name: 'chữa cháy', from: 'E', to: 'W', why: 'xe chữa cháy đi làm nhiệm vụ đứng đầu thứ tự ưu tiên' }, ambulance({ from: 'N', to: 'S', why: 'xe cứu thương đi cấp cứu, sau xe chữa cháy' }), car({ from: 'W', to: 'E', why: 'xe thường đi sau mọi xe ưu tiên' })] },
@@ -91,7 +91,7 @@ const SCENES = {
   },
   ban: {
     left: { road: 'cross', signs: [['S', 'noLeft']], parked: [car({ from: 'S' })], ways: allWays('W'), reads: [['Xe con được đi', '✓ thẳng, rẽ phải, quay đầu'], ['Không được', '✕ rẽ trái']] },
-    car: { road: 'cross', signs: [['Eout', 'noCar']], parked: [car({ from: 'S' })], ways: allWays('E'), reads: [['Xe con được đi', '✓ thẳng, rẽ trái, quay đầu'], ['Không được', '✕ vào đường bên phải: biển cấm ô tô']] },
+    car: { road: 'cross', signs: [['Eout', 'noCar']], parked: [car({ from: 'S' })], ways: allWays('E'), reads: [['Xe con được đi', '✓ thẳng, rẽ trái, quay đầu'], ['Không được', '✕ vào đường bên phải: biển cấm ô tô; xe máy hai bánh vẫn vào được']] },
     truck: { road: 'cross', signs: [['S', 'rightTruck']], parked: [truck({ from: 'S' })], ways: allWays('WNS'), reads: [['Xe tải được đi', '✓ chỉ rẽ phải'], ['Xe con', '✓ không bị biển này buộc: biển phụ chỉ vẽ xe tải']] },
     ahead: { road: 'cross', signs: [['S', 'ahead']], parked: [car({ from: 'S' })], ways: allWays('WES'), reads: [['Xe con được đi', '✓ chỉ đi thẳng'], ['Không được', '✕ rẽ trái, rẽ phải, quay đầu']] },
     entry: { road: 'cross', signs: [['Nout', 'noEntry']], parked: [truck({ from: 'S' })], ways: allWays('N'), reads: [['Xe tải được đi', '✓ rẽ trái, rẽ phải, quay đầu'], ['Không được', '✕ đi thẳng: đường đó cấm đi ngược chiều']] },
@@ -133,7 +133,7 @@ const CENTRE = [200, 135];
 /** Half the width of a road into a junction, and the lanes on it, from its middle outwards. */
 const ROADS = { cross: { half: 40, lanes: [19, 33] }, wide: { half: 57, lanes: [9, 28, 48] }, ring: { half: 32, lanes: [15] } };
 const RING = { outer: 88, inner: 38, lane: 63 };
-const LENGTHS = { you: 34, car: 34, side: 40, truck: 46, bus: 54, moto: 24, bike: 22, ambulance: 40, police: 34, fire: 52, army: 46, container: 82, rig: 16, trike: 26, walker: 10, train: 200 };
+const LENGTHS = { you: 34, youMoto: 24, youTrike: 26, car: 34, side: 40, truck: 46, bus: 54, moto: 24, bike: 22, ambulance: 40, police: 34, fire: 52, army: 46, container: 82, rig: 16, trike: 26, walker: 10, train: 200 };
 const ARMS = { S: 0, W: 90, N: 180, E: 270 };
 const RAD = Math.PI / 180;
 const FAR = 250;
@@ -300,7 +300,7 @@ const LAMP_TEXT = {
   fuel: ['Sắp hết nhiên liệu', 'Ghé cây xăng gần nhất.'],
 };
 const ROAD_TEXT = {
-  lights: ['Đèn bắt buộc', 'Đèn chiếu sáng gần và xa, đèn soi biển số, đèn báo hãm, đèn tín hiệu. Dàn đèn trên nóc không nằm trong số này.'],
+  lights: ['Đèn bắt buộc', 'Đèn chiếu sáng gần và xa, đèn soi biển số, đèn báo hãm (sáng khi phanh, để xe sau biết), đèn tín hiệu. Dàn đèn trên nóc không nằm trong số này.'],
   tyres: ['Bánh và lốp', 'Đủ số lượng, đủ áp suất, không phồng rộp, đúng cỡ. Lốp cùng một trục phải cùng kiểu loại.'],
   exhaust: ['Ống xả và giảm thanh', 'Bắt buộc có bộ phận giảm thanh. Miệng xả không hướng ra trước, không hướng sang phải.'],
   tools: ['Đồ nghề trên xe', 'Con đội nâng xe, búa thoát hiểm phá kính, bình chữa cháy dập lửa.'],
@@ -475,10 +475,11 @@ function playStep({ slider }, plays, v) {
 const isList = (value, least, isItem) => Array.isArray(value) && value.length >= least && value.every(isItem);
 
 function lessonProblem(lesson, ids, taken) {
-  const { id, slider, options, guess, steps, questions, start } = lesson ?? {};
+  const { id, ride, slider, options, guess, steps, questions, start } = lesson ?? {};
   if (!Object.hasOwn(DRAWS, id)) return 'không có hình này';
   const { options: known, range: [least, most] } = DRAWS[id];
   if (!['title', 'goal', 'remember', 'simple', 'source'].every((key) => isText(lesson[key]))) return 'thiếu chữ';
+  if (![undefined, 'moto', 'trike'].includes(ride)) return 'xe của bạn sai';
   if (slider !== null && !(isText(slider?.label) && [slider.min, slider.max, slider.step].every(Number.isFinite) && slider.min >= least && slider.max <= most && slider.min < slider.max && slider.step > 0 && Object.hasOwn(UNITS, slider.unit))) return 'thanh kéo sai';
   if (!(isText(options?.label) && isList(options.items, 2, (item) => known.includes(item?.id) && isText(item.label)))) return 'lựa chọn sai';
   const isAt = (at) => at !== null && typeof at === 'object' && (at.v === undefined || (slider !== null && Number.isFinite(at.v) && at.v >= slider.min && at.v <= slider.max)) && (at.opt === undefined || options.items.some((item) => item.id === at.opt));
@@ -505,7 +506,7 @@ function visualProblems(visual, questions) {
 }
 return { sliderText, sliderOf, sliderSay, visualLessons, playStep, visualProblems };
 })();
-/** Ported from src/web/features/visual/figures/draw.js (keep in step; generated, do not edit by hand): text, box, dot, line, arrow, RAD, n1. */
+/** Ported from src/web/features/visual/figures/draw.js (keep in step; generated, do not edit by hand): text, box, dot, line, arrow, RAD, n1, body, glass, carBody, rider, trike, RIDES. */
 const VISUAL_DRAW = (() => {
 /** SVG pieces shared by the figures of Học bằng hình; every figure is the inside of a 400×270 drawing. */
 const text = (x, y, words, cls = '', anchor = 'start') => `<text x="${x}" y="${y}" text-anchor="${anchor}" class="${cls}">${words}</text>`;
@@ -515,11 +516,19 @@ const line = (d, cls, extra = '') => `<path d="${d}" class="${cls}" ${extra}/>`;
 const arrow = (x, y, angle, cls = 'c-ink') => `<path d="M-6 -5 6 0 -6 5Z" class="${cls}" transform="translate(${x} ${y}) rotate(${angle})"/>`;
 const RAD = Math.PI / 180;
 const n1 = (value) => Number(value.toFixed(1));
-return { text, box, dot, line, arrow, RAD, n1 };
+/** Bodies seen from above, nose to the right, middle at 0 0. */
+const body = (long, wide, cls) => box(-long / 2, -wide / 2, long, wide, `v ${cls}`, 5);
+const glass = (long, wide) => box(long / 2 - 13, -wide / 2 + 2.5, 5, wide - 5, 'v-glass', 1.5) + box(-long / 2 + 5, -wide / 2 + 3, 4, wide - 6, 'v-glass', 1.5);
+const carBody = (cls, long = 34) => `${body(long, 17, cls)}${glass(long, 17)}`;
+const rider = (long, cls) => `${box(-long / 2, -2.5, long, 5, 'v v-tyre', 2.5)}${box(-6, -6, 9, 12, `v ${cls}`, 4)}${dot(1, 0, 4, 'v v-skin')}${line('M7 -7V7', 'v-bar')}`;
+const trike = (cls) => `${box(8, -2, 7, 4, 'v v-tyre', 1.5)}${box(-12, -11, 9, 5, 'v v-tyre', 1.5)}${box(-12, 6, 9, 5, 'v v-tyre', 1.5)}${line('M-13 -7H-1L9 -3V3L-1 7H-13Z', `v ${cls}`)}${dot(-3, 0, 4, 'v v-skin')}${line('M5 -7V7', 'v-bar')}`;
+/** The learner's own vehicle by the lesson's `ride`: a car unless it says otherwise. */
+const RIDES = { car: carBody('v-you'), moto: rider(24, 'v-you'), trike: trike('v-you') };
+return { text, box, dot, line, arrow, RAD, n1, body, glass, carBody, rider, trike, RIDES };
 })();
 /** Ported from src/web/features/visual/figures/car.js (keep in step; generated, do not edit by hand): CAR_FIGURES. */
 const VISUAL_CAR = (() => {
-const { RAD, arrow, box, dot, line, n1, text } = VISUAL_DRAW;
+const { RAD, RIDES, arrow, body, box, carBody, dot, glass, line, n1, rider, text, trike } = VISUAL_DRAW;
 const { GEARS, STROKES, brakeState, clutchState, strokeAt, wheelAngles } = VISUAL_READ;
 const STROKE_LOOKS = [['pít tông đi xuống ↓', 'c-cool'], ['pít tông đi lên ↑', 'c-mix'], ['pít tông đi xuống ↓', 'c-hot'], ['pít tông đi lên ↑', 'c-ash']];
 function engineFig({ v, opt }) {
@@ -662,7 +671,7 @@ return { CAR_FIGURES };
 })();
 /** Ported from src/web/features/visual/figures/lamps.js (keep in step; generated, do not edit by hand): LAMP_FIGURES. */
 const VISUAL_LAMPS = (() => {
-const { RAD, arrow, box, dot, line, n1, text } = VISUAL_DRAW;
+const { RAD, RIDES, arrow, body, box, carBody, dot, glass, line, n1, rider, text, trike } = VISUAL_DRAW;
 /** The warning lamps, drawn in a 40×40 box. */
 const LAMPS = {
   temp: ['c-red', '<path d="M17 24V8a3 3 0 0 1 6 0v16M23 11h5M23 16h5M23 21h5"/><circle cx="20" cy="27" r="4"/><path d="M5 27q3-3 6 0M29 27q3-3 6 0M5 35q3.7-3 7.5 0t7.5 0 7.5 0 7.500 0"/>'],
@@ -695,7 +704,7 @@ return { LAMP_FIGURES };
 })();
 /** Ported from src/web/features/visual/figures/drive.js (keep in step; generated, do not edit by hand): DRIVE_FIGURES. */
 const VISUAL_DRIVE = (() => {
-const { RAD, arrow, box, dot, line, n1, text } = VISUAL_DRAW;
+const { RAD, RIDES, arrow, body, box, carBody, dot, glass, line, n1, rider, text, trike } = VISUAL_DRAW;
 const { SIGHTS, bendLimit, brakeHeat, doorHits, goesDown, holdsBend, launchAt, motoStop, seatState, sightStop } = VISUAL_READ;
 function seatFig({ v, opt }) {
   if (opt === 'hands') {
@@ -758,7 +767,7 @@ function curveFig(state) {
   const at = holds ? [262, 84, -14] : [end[0], end[1], n1(Math.atan2(end[1] - 100, end[0] - 218) / RAD)];
   return `${box(0, 0, 400, 270, 'r-grass', 0)}${line('M200 280V190Q200 98 296 98H410', `r-bend ${state.opt}`)}${line('M200 280V190Q200 98 296 98H410', 'r-mid')}
     ${line('M218 262V190Q218 116 296 116H392', holds ? 'w on' : 'w off')}${holds ? '' : line(path, 'w no')}
-    <g transform="${holds ? 'translate(256 122) rotate(-24)' : `translate(${at[0]} ${at[1]}) rotate(${at[2]})`}">${box(-17, -8.5, 34, 17, 'v v-you', 5)}${box(4, -6, 5, 12, 'v-glass', 1)}${box(-12, -5.500, 4, 11, 'v-glass', 1)}</g>
+    <g transform="${holds ? 'translate(256 122) rotate(-24)' : `translate(${at[0]} ${at[1]}) rotate(${at[2]})`}">${RIDES[state.ride ?? 'car']}</g>
     ${holds ? text(290, 160, '✓ bám đường', 'on-grass b', 'middle') : text(80, 40, '✕ văng ra ngoài', 'on-grass b', 'middle')}
     ${text(12, 236, { dry: 'mặt đường khô', wet: 'đường ướt', mud: 'đường lầy, trơn' }[state.opt], 'on-grass b')}${text(12, 256, `đang chạy ${state.v} km/h`, 'on-grass')}`;
 }
@@ -788,7 +797,7 @@ function sightFig(state) {
   const sight = SIGHTS[state.opt];
   const late = need > sight;
   return `${box(0, 0, 400, 270, 'n-dark', 0)}${box(0, 70, 400, 92, 'n-road', 0)}${line('M0 116H400', 'r-mid')}${line(`M58 134 ${metreAt(sight)} 96V160L58 142Z`, 'n-beam')}${state.opt === 'fog' ? Array.from({ length: 14 }, (_, i) => dot(120 + ((i * 61) % 280), 66 + ((i * 37) % 100), 26, 'n-fog')).join('') : ''}
-    <g transform="translate(42 138)">${box(-17, -8.5, 34, 17, 'v v-you', 5)}${box(4, -6, 5, 12, 'v-glass', 1)}</g>${state.opt === 'near' ? `<g transform="translate(330 94) rotate(180)">${box(-17, -8.5, 34, 17, 'v v-blue', 5)}${line('M17 -6 60 -20V6L17 6Z', 'n-beam')}</g>${line('M56 144Q90 162 128 172', 'c-way')}${arrow(131, 173, 14, 'c-onfill')}${text(140, 180, 'nhìn chếch sang lề phải', 'n-text')}` : ''}
+    <g transform="translate(42 138)">${RIDES[state.ride ?? 'car']}</g>${state.opt === 'near' ? `<g transform="translate(330 94) rotate(180)">${box(-17, -8.5, 34, 17, 'v v-blue', 5)}${line('M17 -6 60 -20V6L17 6Z', 'n-beam')}</g>${line('M56 144Q90 162 128 172', 'c-way')}${arrow(131, 173, 14, 'c-onfill')}${text(140, 180, 'nhìn chếch sang lề phải', 'n-text')}` : ''}
     ${box(metreAt(sight), 128, 8, 24, 'c-hot', 2)}${sight > 90 ? text(metreAt(sight) - 6, 145, 'vật cản', 'halo', 'end') : text(metreAt(sight) + 14, 145, 'vật cản', 'halo')}${text(Math.min(330, metreAt(sight)), 60, `thấy tới ${sight} m`, 'n-text b', 'middle')}${line(`M${metreAt(sight) + 4} 66V126`, 'n-line')}
     ${text(12, 206, 'cần để dừng', 'n-text')}${box(60, 214, Math.min(338, n1(need * 3)), 16, late ? 'c-bad' : 'c-good', 4)}${text(12, 252, late ? `✕ ${Math.round(need)} m: thấy vật cản thì đã muộn` : `✓ ${Math.round(need)} m: còn kịp dừng`, 'n-text b')}
     ${text(12, 26, { far: 'đèn chiếu xa, đường vắng', near: 'đèn chiếu gần, có xe ngược chiều', fog: 'sương mù, mưa to: đèn gần và đèn sương mù' }[state.opt], 'n-text b')}`;
@@ -813,7 +822,7 @@ function motoFig(state) {
   const bar = n1(Math.min(376, need * 3.6));
   return `${line('M10 176H390', 'c-line')}${dot(140, 146, 30, 'c-tyre')}${dot(262, 146, 30, 'c-tyre')}${dot(140, 146, 13, rear ? 'c-on' : 'c-metal')}${dot(262, 146, 13, front ? 'c-on' : 'c-metal')}
     ${line('M262 146 240 74 226 66', 'c-rod')}${line('M118 118Q120 92 150 92H196L204 128H232L244 88 254 112Q236 146 208 146H168Q168 118 140 116Z', 'v v-red')}${line('M230 66 222 44', 'c-rod slim')}${box(212, 34, 16, 12, 'c-metal', 4)}${line('M128 90H188', 'c-seat')}${line('M150 86 160 46', 'c-body')}${dot(164, 20, 15, 'c-skin')}${line('M160 52 196 74 228 68', 'c-limb arm')}${line('M154 88 196 98 204 126', 'c-limb')}
-    ${text(140, 196, rear ? 'bóp phanh sau' : 'không bóp', rear ? 'b' : '', 'middle')}${text(262, 196, front ? 'bóp phanh trước' : 'không bóp', front ? 'b' : '', 'middle')}${state.opt === 'front' ? text(302, 60, '✕ dễ ngã', 'b c-badtext') : ''}
+    ${text(140, 196, rear ? 'phanh sau' : 'không bóp', rear ? 'b' : '', 'middle')}${text(262, 196, front ? 'phanh trước' : 'không bóp', front ? 'b' : '', 'middle')}${state.opt === 'front' ? text(302, 60, '✕ dễ ngã', 'b c-badtext') : ''}
     ${text(12, 222, `dừng sau ${Math.round(need)} m`, 'b')}${box(12, 230, 376, 18, 'c-dim', 5)}${box(12, 230, bar, 18, state.opt === 'both' ? 'c-good' : 'c-bad', 5)}`;
 }
 
@@ -823,8 +832,8 @@ return { DRIVE_FIGURES };
 })();
 /** Ported from src/web/features/visual/figures/scene.js (keep in step; generated, do not edit by hand): SCENE_FIGURES. */
 const VISUAL_SCENE = (() => {
-const { RAD, arrow, box, dot, line, n1, text } = VISUAL_DRAW;
-const { CENTRE, LENGTHS, RING, ROADS, frame } = VISUAL_MOTION;
+const { RAD, RIDES, arrow, body, box, carBody, dot, glass, line, n1, rider, text, trike } = VISUAL_DRAW;
+const { CENTRE, LENGTHS, RING, ROADS, frame, trailerAt } = VISUAL_MOTION;
 const { SCENES } = VISUAL_SCENES;
 const [CX, CY] = CENTRE;
 const field = box(0, 0, 400, 270, 'r-grass', 0);
@@ -862,15 +871,10 @@ const ROAD_ART = {
   slope: () => `${box(0, 0, 400, 270, 'r-sky', 0)}${line('M0 222 300 102H400V270H0Z', 'r-grass')}${line('M286 107 306 82H400V108Z', 'r-lay')}${line('M0 222 300 102H400V132H300L0 252Z', 'r-road')}${text(392, 26, 'chỗ tránh xe', 'on-grass', 'end')}`,
 };
 
-/** Bodies seen from above, nose to the right, middle at 0 0. */
-const body = (long, wide, cls) => box(-long / 2, -wide / 2, long, wide, `v ${cls}`, 5);
-const glass = (long, wide) => box(long / 2 - 13, -wide / 2 + 2.5, 5, wide - 5, 'v-glass', 1.5) + box(-long / 2 + 5, -wide / 2 + 3, 4, wide - 6, 'v-glass', 1.5);
-const carBody = (cls, long = 34) => `${body(long, 17, cls)}${glass(long, 17)}`;
 const lorry = (cls, long, cab = 'v-teal') => `${box(-long / 2, -9.5, long - 14, 19, `v ${cls}`, 2)}${box(long / 2 - 13, -8.5, 13, 17, `v ${cab}`, 4)}${box(long / 2 - 6, -6.5, 3.5, 13, 'v-glass', 1)}`;
-const rider = (long, cls) => `${box(-long / 2, -2.5, long, 5, 'v v-tyre', 2.5)}${box(-6, -6, 9, 12, `v ${cls}`, 4)}${dot(1, 0, 4, 'v v-skin')}${line('M7 -7V7', 'v-bar')}`;
 const BODIES = {
-  you: carBody('v-you'), car: carBody('v-blue'), truck: lorry('v-grey', 46), bus: `${body(54, 19, 'v-olive')}${glass(54, 19)}${box(-16, -5, 24, 10, 'v-glass', 2)}`,
-  moto: rider(24, 'v-red'), bike: rider(22, 'v-green'), trike: `${body(26, 15, 'v-grey')}${dot(-2, 0, 4.500, 'v v-skin')}${line('M7 -7V7', 'v-bar')}`,
+  you: RIDES.car, youMoto: RIDES.moto, youTrike: RIDES.trike, car: carBody('v-blue'), truck: lorry('v-grey', 46), bus: `${body(54, 19, 'v-olive')}${glass(54, 19)}${box(-16, -5, 24, 10, 'v-glass', 2)}`,
+  moto: rider(24, 'v-violet'), bike: rider(22, 'v-green'), trike: trike('v-grey'),
   ambulance: `${carBody('v-white', 40)}${line('M-6 0H4M-1 -5V5', 'v-cross')}`, police: `${carBody('v-white')}${box(-3, -7, 5, 7, 'v-blue', 1)}${box(-3, 0, 5, 7, 'v-red', 1)}`,
   fire: `${lorry('v-red', 52, 'v-red')}${line('M-22 -4H12M-22 4H12M-16 -4V4M-8 -4V4M0 -4V4M8 -4V4', 'v-ladder')}`, army: `${lorry('v-army', 46, 'v-army')}${line('M-9 -5 -7.300 -1.500H-3.500L-6.500 1 -5.300 4.700 -9 2.500 -12.700 4.700 -11.500 1 -14.500 -1.500H-10.700Z', 'v-star')}`,
   side: `${line('M-21 1V-6L-13 -8 -7 -15H7L13 -8 20 -6V1Z', 'v v-blue')}${line('M-5 -13H6L10 -8H-9Z', 'v-glass')}${dot(-11, 2, 5, 'v v-tyre')}${dot(11, 2, 5, 'v v-tyre')}`,
@@ -945,8 +949,9 @@ const exitArt = ({ to, ok }) => { const [d, x, y, h] = WAY_ENDS[to]; return `${l
 
 const parkedArt = (vehicle) => { const [x, y, h] = vehicle.at ?? [219, 212, -90]; const mark = vehicle.ok === undefined ? '' : vehicle.ok ? '✓ ' : '✕ '; return placed(vehicle.kind, x, y, h) + label({ ...vehicle, name: mark + vehicle.name }, { x, y, h }, vehicle.ok === false ? 'b c-badtext' : ''); };
 
-function sceneFig(scene, v) {
-  const movers = frame(scene, v);
+const OWN = { moto: 'youMoto', trike: 'youTrike' };
+function sceneFig(scene, v, ride) {
+  const movers = frame(scene, v).map((m) => (m.kind === 'you' && ride ? { ...m, kind: OWN[ride] } : m));
   const running = movers.filter((m) => !m.waits && m.f < 1);
   const ways = scene.moments ? '' : movers.map((m) => wayArt(m.way, running.includes(m) ? 'on' : 'off')).join('');
   const blind = scene.blind ? movers.filter((m) => m.kind === 'container').map(({ pose: { x, y } }) => `${line(`M${n1(x + 34)} ${y - 10}L${n1(x - 30)} ${y - 46}H${n1(x + 20)}ZM${n1(x - 42)} ${y - 12}h-40v24h40Z`, 'blind')}`).join('') : '';
@@ -958,7 +963,7 @@ function sceneFig(scene, v) {
 }
 
 /** The figures drawn from the road situations, one per set of scenes. */
-const SCENE_FIGURES = Object.fromEntries(Object.entries(SCENES).map(([id, scenes]) => [id, ({ v = 0, opt }) => sceneFig(scenes[opt], v)]));
+const SCENE_FIGURES = Object.fromEntries(Object.entries(SCENES).map(([id, scenes]) => [id, ({ v = 0, opt, ride }) => sceneFig(scenes[opt], v, ride)]));
 return { SCENE_FIGURES };
 })();
 /** Ported from src/web/features/visual/view.js (keep in step; generated, do not edit by hand): lessonsOf, figureHtml, readoutHtml, visualLink, visualListView, visualView, playLabel. */
@@ -987,7 +992,7 @@ const NONE = (m) => ({ html: `<div class="empty">Module này chưa có Học b�
 /** The figure in `state`; its alternative text says the state in words. A thumbnail carries neither words nor meaning. */
 function figureHtml(lesson, state, thumb = false) {
   const said = `${lesson.title}. ${READOUTS[lesson.id](state).map((pair) => pair.join(': ')).join('. ')}`;
-  return `<svg class="visual-fig${thumb ? ' thumb' : ''}" viewBox="0 0 400 270" ${thumb ? 'aria-hidden="true"' : `role="img" aria-label="${esc(said)}"`}>${FIGURES[lesson.id](state)}</svg>`;
+  return `<svg class="visual-fig${thumb ? ' thumb' : ''}" viewBox="0 0 400 270" ${thumb ? 'aria-hidden="true"' : `role="img" aria-label="${esc(said)}"`}>${FIGURES[lesson.id]({ ...state, ride: lesson.ride })}</svg>`;
 }
 const readoutHtml = (lesson, state) => READOUTS[lesson.id](state).map(([name, value]) => `<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join('');
 
