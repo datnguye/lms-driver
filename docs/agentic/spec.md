@@ -50,7 +50,7 @@ src/web/
     catalog/                    Danh mục: thẻ hạng bằng, tìm kiếm, ghim
     hub/                        Trang module, Nên làm tiếp, hướng dẫn, Bộ luật thi
     theory/                     Lý thuyết, Lịch sử thi
-    exam/                       Thi thử: đồng hồ, phím tắt, co câu cho vừa màn hình, hỏi khi rời bài
+    exam/                       Thi thử: đồng hồ, phím tắt, vuốt chuyển câu, co câu cho vừa màn hình, hỏi khi rời bài
     result/                     Kết quả, Xem lại bài, ảnh kết quả 1080×1080 (share.js, canvas), Mời cà phê
     study/                      Ôn tập, Đến câu, chỗ đang đọc
     weak/                       Câu hay sai; business/weak.js câu hay sai, câu đã thuộc, độ phủ
@@ -330,6 +330,7 @@ Cho người đọc chữ mãi không hình dung ra: học chương Kỹ thuật
 - **Phóng to hình** (ở thi, xem lại, ôn tập): bấm hình (biểu tượng kính lúp tròn ở mép góc trên bên phải, không che nội dung) mở hộp thoại hình to hết cỡ vừa màn hình, đúng tỉ lệ, khung ôm sát hình; trên màn hình rộng ≤520px hộp thoại gần như không có lề để hình phóng to luôn rộng hơn hình trong câu; **Đóng** hoặc Escape. Trên điện thoại chụm hai ngón để phóng thêm.
 - **Danh sách câu**: mỗi ô có ký hiệu và chữ cho trình đọc màn hình (đã/chưa trả lời, đánh dấu, đang xem); bấm để nhảy. Màn hình hẹp: một dải số cuộn ngang.
 - Phím tắt: `1`–`4`, `←` `→`, `F`.
+- **Vuốt ngang** trên khung câu hỏi (màn hình cảm ứng): sang trái là **Câu sau**, sang phải là **Câu trước**, như `→` `←`. Chỉ tính khi một ngón đi ngang ít nhất 50 px và hơn gấp đôi quãng dọc; cuộn dọc, chụm hai ngón, trang đang phóng to, và vuốt bắt đầu cách mép màn hình dưới 24 px (cử chỉ quay lại của máy) thì không chuyển câu. Vuốt không chọn đáp án; ở câu đầu, câu cuối vuốt ra ngoài không làm gì.
 - **Nộp bài**: hộp thoại nói số câu chưa trả lời (tính sai), thời gian còn lại, *nộp xong không sửa được*; **Làm tiếp** / **Nộp bài, xem kết quả**.
 - **Hết giờ**: tự nộp, kể cả khi người học ở trang khác hay đã đóng trang (nộp khi trang mở lại, hoặc ở thao tác kế tiếp).
 - Đề lưu sau mỗi thao tác; tải lại thì làm tiếp, đồng hồ theo giờ bắt đầu. Rời đề bằng link trong trang: hộp thoại **Rời bài đang thi?** (**Ở lại làm bài** / **Rời trang**); tải lại hay đóng tab: trình duyệt hỏi lại.

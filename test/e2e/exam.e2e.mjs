@@ -503,6 +503,38 @@ test('on a phone the question gets most of the screen and one bottom bar holds t
   assert.deepEqual(await Promise.all(['#prev', '#flag', '#next'].map((sel) => page.locator(sel).evaluate((el) => el.textContent.trim()))), ['← Câu trước', '⚐ Đánh dấu', 'Câu sau →']);
 });
 
+test('on a touch phone a swipe across the question moves to the next or previous one, and never picks an answer', async () => {
+  const page = await freshPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await startExam(page);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  const { y } = await page.locator('.option').first().boundingBox();
+  const row = y + 15;
+  const swipe = async (from, to, ...second) => {
+    await touch('touchStart', from);
+    if (second.length) await touch('touchStart', from, ...second);
+    for (const part of [0.25, 0.5, 0.75, 1]) await touch('touchMove', from.map((v, i) => v + (to[i] - v) * part), ...second);
+    await touch('touchEnd');
+  };
+  const steps = [
+    ['right on the first question', [100, row], [300, row], 1],
+    ['left', [300, row], [100, row], 2],
+    ['left again', [300, row], [100, row + 30], 3],
+    ['up and down', [200, row + 200], [170, row], 3],
+    ['from the screen edge', [10, row], [250, row], 3],
+    ['right', [100, row], [300, row], 2],
+    ['with two fingers', [300, row], [100, row], 2, [200, row + 100]],
+    ['on the page those fingers zoomed', [100, row], [300, row], 2],
+  ];
+  await page.touchscreen.tap(200, row);
+  for (const [name, from, to, question, ...second] of steps) {
+    await swipe(from, to, ...second);
+    assert.match(await page.textContent('.q-num'), new RegExp(`^Câu ${question}/30`), `swipe ${name}`);
+  }
+  assert.equal(await page.textContent('#answered'), '1/30', 'only the tap answered');
+  assert.deepEqual(page.errors, []);
+});
+
 test('review opens on the wrong questions, one at a time with the right answer; it fits the window, and on a phone it scrolls with the buttons at the bottom', async () => {
   const page = await freshPage({ viewport: { width: 390, height: 844 } });
   const exam = await startExam(page);

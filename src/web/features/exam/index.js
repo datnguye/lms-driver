@@ -1,6 +1,7 @@
 import { mmss } from '../../core/presentation/format.js';
 import { $, announce, openDialog, plainKey, reduceMotion, route } from '../../core/presentation/dom.js';
 import { attemptHref, theoryTrail } from '../../core/presentation/views.js';
+import { swipeStep } from './business/swipe.js';
 import { fitPage, fitQuestion } from './fit.js';
 import { examView, flagLabel, leaveDialog, navGrid, submitDialog } from './view.js';
 
@@ -85,13 +86,35 @@ function tick(app) {
   if (left <= 60 && !app.ui.warned) { app.ui.warned = true; announce('Còn 1 phút'); }
 }
 
-/** Thi thử `#/m/<id>/exam`: the running exam, its timer, keys, and the guard on leaving it. */
+let swipeFrom = null;
+
+/** One finger down on the question, on a page that is not pinch-zoomed, may start a swipe; a second finger calls it off. */
+function onTouchStart(event) {
+  const [touch] = event.touches;
+  const starts = event.touches.length === 1 && window.visualViewport.scale <= 1.01 && event.target.closest('.q-body');
+  swipeFrom = starts ? { x: touch.clientX, y: touch.clientY } : null;
+}
+
+function onTouchEnd(app, event) {
+  const from = swipeFrom;
+  swipeFrom = null;
+  const m = from && runningHere(app);
+  if (!m) return;
+  const [touch] = event.changedTouches;
+  const step = swipeStep(from, { x: touch.clientX, y: touch.clientY }, window.innerWidth);
+  if (step) move(app, m, app.progress.running(m).current + step, step > 0 ? '#next' : '#prev');
+}
+
+/** Thi thử `#/m/<id>/exam`: the running exam, its timer, keys, swipes, and the guard on leaving it. */
 export default {
   routes: ['m/exam'],
   css: new URL('style.css', import.meta.url).href,
-  boot({ ui }) {
-    ui.warned = false;
+  boot(app) {
+    app.ui.warned = false;
     window.addEventListener('resize', fitQuestion);
+    document.addEventListener('touchstart', onTouchStart, { passive: true });
+    document.addEventListener('touchend', (event) => onTouchEnd(app, event));
+    document.addEventListener('touchcancel', () => { swipeFrom = null; });
   },
   start(app) {
     for (const { module, exam } of app.progress.submitExpired(app.ctx.catalog.modules)) {

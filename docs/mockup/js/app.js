@@ -256,6 +256,16 @@ document.addEventListener('keydown', (ev) => {
   else if (ev.key === 'ArrowLeft') { ev.preventDefault(); move(S.exam.current - 1, '#prev'); }
   else if (ev.key.toLowerCase() === 'f' && ev.target.tagName !== 'INPUT') { document.getElementById('flag').click(); }
 });
+let swipeFrom = null;
+document.addEventListener('touchstart', (ev) => { const [t] = ev.touches; swipeFrom = ev.touches.length === 1 && window.visualViewport.scale <= 1.01 && ev.target.closest('.q-body') ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+document.addEventListener('touchcancel', () => { swipeFrom = null; });
+document.addEventListener('touchend', (ev) => {
+  const from = swipeFrom; swipeFrom = null;
+  if (!from || !S.exam || S.exam.submitted || !S.route.endsWith('/exam')) return;
+  const across = ev.changedTouches[0].clientX - from.x; const down = ev.changedTouches[0].clientY - from.y;
+  if (from.x < 24 || from.x > innerWidth - 24 || Math.abs(across) < 50 || Math.abs(across) <= 2 * Math.abs(down)) return;
+  if (across < 0) move(S.exam.current + 1, '#next'); else move(S.exam.current - 1, '#prev');
+});
 window.addEventListener('hashchange', () => { S.cardPlay = false; clearTimeout(playTimer); if (location.hash !== S.route) { visualLeave(); S.pickNow = null; S.consentOpen = false; S.consentManage = false; S.historyShown = 3; S.route = location.hash || '#/'; render(); document.getElementById('main').focus(); } });
 window.addEventListener('beforeunload', (ev) => { if ((S.exam && !S.exam.submitted && S.scenario === 'custom')) ev.preventDefault(); });
 setInterval(() => {
