@@ -39,7 +39,7 @@ async function open(hash, [width, height], { noCanvas = false, ...options } = {}
   page.errors = [];
   page.on('pageerror', (error) => page.errors.push(error.message));
   await page.goto(`${URL}${hash}`);
-  await page.waitForSelector('main h1, main .empty');
+  await page.waitForSelector('main:not(:has(.loading)) :is(h1, .empty)');
   return page;
 }
 const lessonHash = (id) => `#/m/b/visual/${numberOf(id)}`;
