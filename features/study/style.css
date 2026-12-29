@@ -1,0 +1,36 @@
+.study-list { list-style: none; padding: 0 20px; margin: 0; }
+.study-list li:first-child { border-top: 0; }
+.study-head { flex-direction: column; align-items: stretch; gap: 8px; }
+.study-head .row { flex-wrap: nowrap; }
+.study-head h1 { font-size: 1.2rem; margin: 0; flex: 1; min-width: 0; }
+.study-head .chips { flex-wrap: nowrap; overflow-x: auto; padding: 2px; }
+.study-head .chips .btn { flex: none; min-height: 34px; padding: 4px 10px; font-size: .85rem; }
+.study-list li { border-top: 1px solid var(--line); padding: 16px 0; }
+.study-head .chips { max-width: 100%; }
+@media (max-width: 520px) {
+  .study-head .chips .btn { font-size: .875rem; }
+}
+#study-at { white-space: nowrap; }
+.study-pos { flex: none; min-height: 44px; padding: 4px 12px; gap: 6px; border-radius: 999px; font-weight: 700; font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.study-pos .icon { width: 16px; height: 16px; color: var(--accent); }
+.jump-form { display: flex; gap: 8px; margin: 12px 0 4px; }
+.jump-form input { flex: 1; min-width: 0; min-height: 52px; padding: 0 14px; font: inherit; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 10px; }
+.jump-form input::placeholder { font-size: 1rem; font-weight: 500; color: var(--muted); }
+.jump-form input[aria-invalid="true"] { border-color: var(--bad); }
+.jump-form button { min-width: 52px; min-height: 52px; padding: 0; justify-content: center; }
+.jump-form button .icon { width: 22px; height: 22px; }
+.jump-err { min-height: 1.3em; margin: 0 0 6px; font-size: .875rem; font-weight: 600; color: var(--bad); }
+.jump-grid { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); max-height: min(44vh, 320px); overflow-y: auto; overscroll-behavior: contain; padding: 4px; margin: 6px 0 14px; }
+.jump-grid button { min-height: 44px; }
+.study-list li { scroll-margin-top: 8px; }
+.study-list li:focus { outline: none; }
+.study-list li.jumped { animation: jumped 1.6s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .study-list li.jumped { animation: none; }
+}
+@media (max-width: 520px) {
+  .study-head .row { gap: 6px; }
+  #reveal-all { min-width: 44px; padding-inline: 10px; }
+  #reveal-all .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@keyframes jumped { from { background: color-mix(in srgb, var(--accent) 18%, transparent); } to { background: transparent; } }

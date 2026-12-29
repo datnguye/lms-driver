@@ -1,0 +1,13 @@
+.learn-bar { display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.learn-bar h1 { margin: 0; flex: 1 1 260px; font-size: 1.3rem; }
+.learn-top .row { justify-content: space-between; margin-top: 8px; }
+.stage-list { list-style: none; margin: 16px 0 0; padding: 4px 20px; }
+.stage-list li + li { border-top: 1px solid var(--line); }
+.stage-list a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; color: inherit; text-decoration: none; }
+.stage-list a:hover .stage-name { text-decoration: underline; }
+.stage-no { min-width: 1.8em; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); }
+.stage-name { flex: 1; min-width: 0; }
+.journey .guide-card > summary > .stage-no { font-size: 1.3rem; min-width: 1.4em; text-align: center; }
+.journey .step-foot { margin: 0; padding: 0 16px 12px; }
+.journey .exam-list { margin: 4px 0 0; padding-left: 1.4em; columns: 2 220px; }
+.journey .exam-list li { padding: 4px 0; }
