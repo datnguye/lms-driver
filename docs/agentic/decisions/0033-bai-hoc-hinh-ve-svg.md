@@ -1,6 +1,6 @@
 # 0033. Vẽ bài học trực quan bằng SVG trong trang, soạn theo skill Visualize
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Chấp nhận (mở rộng bởi [0036](0036-hinh-giong-that.md): hình giống thật, chuyển động liền mạch)
 - Ngày: 2026-12-27
 
 ## Bối cảnh

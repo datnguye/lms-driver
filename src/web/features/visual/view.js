@@ -11,10 +11,10 @@ const listHref = (m) => `#/m/${m.id}/visual`;
 const lessonHref = (m, no) => `${listHref(m)}/${no}`;
 const NONE = (m) => ({ html: `<div class="empty">Module này chưa có Học bằng hình. <a href="#/m/${m.id}">Về ${esc(m.short)}</a></div>`, empty: true });
 
-/** The figure in `state`; its alternative text says the state in words. A thumbnail carries neither words nor meaning. */
-export function figureHtml(lesson, state, thumb = false) {
+/** The figure in `state`; its alternative text says the state in words, also while the drawing (at `v`) is still on its way there. A thumbnail carries neither words nor meaning. */
+export function figureHtml(lesson, state, { thumb = false, v = state.v } = {}) {
   const said = `${lesson.title}. ${READOUTS[lesson.id](state).map((pair) => pair.join(': ')).join('. ')}`;
-  return `<svg class="visual-fig${thumb ? ' thumb' : ''}" viewBox="0 0 400 270" ${thumb ? 'aria-hidden="true"' : `role="img" aria-label="${esc(said)}"`}>${FIGURES[lesson.id]({ ...state, ride: lesson.ride })}</svg>`;
+  return `<svg class="visual-fig${thumb ? ' thumb' : ''}" viewBox="0 0 400 270" ${thumb ? 'aria-hidden="true"' : `role="img" aria-label="${esc(said)}"`}>${FIGURES[lesson.id]({ ...state, v, ride: lesson.ride })}</svg>`;
 }
 export const readoutHtml = (lesson, state) => READOUTS[lesson.id](state).map(([name, value]) => `<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join('');
 
@@ -30,7 +30,7 @@ export function visualLink(m, chapter = null) {
 const card = (m, lesson) => {
   const total = lesson.questions.length;
   const done = total - lesson.left.length;
-  return `<li><a class="panel" href="${lessonHref(m, lesson.no)}">${figureHtml(lesson, { ...lesson.start, ...lesson.steps[0].at }, true)}<span class="visual-name"><b>${lesson.no}. ${esc(lesson.title)}</b><span class="muted small">${esc(lesson.goal)}</span><span class="${done === total ? 'tag ok' : 'muted small'}">${done === total ? '✓ Xong' : `${done}/${total} câu`}</span></span></a></li>`;
+  return `<li><a class="panel" href="${lessonHref(m, lesson.no)}">${figureHtml(lesson, { ...lesson.start, ...lesson.steps[0].at }, { thumb: true })}<span class="visual-name"><b>${lesson.no}. ${esc(lesson.title)}</b><span class="muted small">${esc(lesson.goal)}</span><span class="${done === total ? 'tag ok' : 'muted small'}">${done === total ? '✓ Xong' : `${done}/${total} câu`}</span></span></a></li>`;
 };
 
 /** Học bằng hình `#/m/<id>/visual`: how far the learner is, and the lessons by chapter; the chapter to go on with is open. */
@@ -88,7 +88,7 @@ export function visualView(ctx, m, no) {
   const slider = sliderOf(lesson, state);
   return `<div class="learn-bar"><h1>Bài ${no} · ${esc(lesson.title)}</h1><span class="muted">Bài ${no}/${lessons.length}</span></div><p class="lead">${esc(lesson.goal)}</p>
     <div class="visual-grid"><section class="panel visual-stage" aria-label="Hình kéo thử">
-      <div id="visual-fig">${figureHtml(lesson, state)}</div><dl class="visual-read" id="visual-read">${readoutHtml(lesson, state)}</dl>
+      <div id="visual-fig" class="live">${figureHtml(lesson, state)}</div><dl class="visual-read" id="visual-read">${readoutHtml(lesson, state)}</dl>
       ${slider ? `<div class="visual-slide"><label for="visual-v">${esc(slider.label)}</label><output id="visual-out" for="visual-v" aria-live="off">${sliderText(slider, state.v)}</output><input type="range" id="visual-v" min="${slider.min}" max="${slider.max}" step="${slider.step}" value="${state.v}" aria-valuetext="${esc(sliderSay(lesson, state))}"></div>` : ''}
       ${slider && PLAYS[lesson.id] ? `<button id="visual-play">${playLabel(timer)}</button>` : ''}
       <fieldset class="seg visual-opts"><legend>${esc(lesson.options.label)}</legend>${lesson.options.items.map(({ id, label }) => `<label class="chip-radio"><input type="radio" name="visual-opt" id="visual-opt-${esc(id)}" value="${esc(id)}" ${id === state.opt ? 'checked' : ''}> ${esc(label)}</label>`).join('')}</fieldset></section>

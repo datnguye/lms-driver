@@ -1,6 +1,6 @@
 /** Học bằng hình: the page's own code (visual-port.js) on the mockup's state; only the scenarios are written here. */
 const visualLessonsOf = (m) => VISUAL.lessonsOf(VISUAL_CTX, m);
-const visualRoute = (m, no) => (no ? VISUAL.visualView(VISUAL_CTX, m, Number(no)) : VISUAL.visualListView(VISUAL_CTX, m));
+const visualRoute = (m, no) => VISUAL_PAGE.page.view(VISUAL_APP, m, [, , , no]);
 const visualLink = (m, chapter) => VISUAL.visualLink(m, chapter);
 const visualTake = (handler, ...args) => Boolean(S.visual) && VISUAL_PAGE.page[handler](VISUAL_APP, ...args);
 const visualClick = (t) => visualTake('onClick', t);

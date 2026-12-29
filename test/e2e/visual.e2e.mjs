@@ -32,8 +32,9 @@ after(async () => {
 });
 
 /** A fresh browser at `hash`, with its page errors collected. */
-async function open(hash, [width, height], options = {}) {
+async function open(hash, [width, height], { noCanvas = false, ...options } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, ...options });
+  if (noCanvas) await context.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (error) => page.errors.push(error.message));
@@ -102,6 +103,34 @@ test('Cho chạy moves the figure to the end by itself, and leaving the lesson s
   await page.waitForSelector('.visual-list');
   await page.waitForTimeout(300);
   assert.deepEqual(page.errors, []);
+});
+
+test('a browser that cannot draw the textures shows the lessons in plain colours', async () => {
+  const page = await open(lessonHash('turn'), DESKTOP, { noCanvas: true });
+  assert.equal(await page.locator('#visual-paints pattern').count(), 0);
+  assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('#visual-fig .r-road')).fill), /^url\(.*\) rgb/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('a step travels to its state while the words tell it at once; what moves by itself rests within five seconds; reduced motion jumps', async () => {
+  const drawn = (page) => page.evaluate(() => document.getElementById('visual-fig').innerHTML);
+  const page = await open(lessonHash('engine'), DESKTOP);
+  await page.click('#visual-next');
+  const [said, going] = [await figure(page), await drawn(page)];
+  await page.waitForTimeout(1500);
+  assert.equal(await figure(page), said);
+  assert.notEqual(await drawn(page), going);
+  const running = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+  assert.ok(await running() > 0);
+  await page.waitForTimeout(3500);
+  assert.equal(await running(), 0);
+  const still = await open(lessonHash('engine'), DESKTOP, { reducedMotion: 'reduce' });
+  await still.click('#visual-next');
+  const there = await drawn(still);
+  await still.waitForTimeout(300);
+  assert.equal(await drawn(still), there);
+  assert.equal(await still.evaluate(() => document.getAnimations().length), 0);
+  assert.deepEqual([...page.errors, ...still.errors], []);
 });
 
 test('on a phone the figure stays in sight, a third of the screen at most, and never covers what has the focus', async () => {

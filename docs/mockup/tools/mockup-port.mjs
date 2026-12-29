@@ -59,7 +59,9 @@ const VISUAL_APP = { ui: VISUAL_CTX.ui, ctx: VISUAL_CTX, module: () => mod(S.rou
   visual('VISUAL_READ', 'business/readouts.js', 'const { SCENES } = VISUAL_SCENES;\nconst { turnAt, turnsOf } = VISUAL_MOTION;\n'),
   visual('VISUAL_RULES', 'business/visual.js', `const { READOUTS } = VISUAL_READ;\nconst isText = (value) => typeof value === 'string' && value.trim() !== '';\n${cut(stages, 'export function stageLeft')}\n`),
   visual('VISUAL_DRAW', 'figures/draw.js'),
-  ...['car', 'lamps', 'drive', 'scene'].map((file) => visual(`VISUAL_${file.toUpperCase()}`, `figures/${file}.js`, 'const { RAD, RIDES, arrow, body, box, carBody, dot, glass, line, n1, rider, text, trike } = VISUAL_DRAW;\n' + { car: 'const { GEARS, STROKES, brakeState, clutchState, strokeAt, wheelAngles } = VISUAL_READ;\n', drive: 'const { SIGHTS, bendLimit, brakeHeat, doorHits, goesDown, holdsBend, launchAt, motoStop, seatState, sightStop } = VISUAL_READ;\n', scene: 'const { CENTRE, LENGTHS, RING, ROADS, frame, trailerAt } = VISUAL_MOTION;\nconst { SCENES } = VISUAL_SCENES;\n', lamps: '' }[file])),
+  visual('VISUAL_SCENERY', 'figures/scenery.js', 'const { box, dot, line, n1, oval } = VISUAL_DRAW;\n'),
+  visual('VISUAL_PAINT', 'figures/paint.js', `${mulberry.trim()}\n`),
+  ...['car', 'lamps', 'drive', 'scene'].map((file) => visual(`VISUAL_${file.toUpperCase()}`, `figures/${file}.js`, 'const { arrow, beams, body, box, carBody, dot, grade, line, lit, n1, oval, RAD, rider, RIDES, ring, rolled, shadow, sideBody, sideCar, studio, text, trike, tube, wheel } = VISUAL_DRAW;\nconst { cloudShade, ground, house, landscape, pine, rain, trees } = VISUAL_SCENERY;\n' + { car: 'const { GEARS, STROKES, brakeState, clutchState, strokeAt, wheelAngles } = VISUAL_READ;\n', drive: 'const { SIGHTS, bendLimit, brakeHeat, doorHits, goesDown, holdsBend, launchAt, motoStop, seatState, sightStop } = VISUAL_READ;\n', scene: 'const { CENTRE, LENGTHS, RING, ROADS, frame, trailerAt } = VISUAL_MOTION;\nconst { SCENES } = VISUAL_SCENES;\n', lamps: '' }[file])),
   visual('VISUAL', 'view.js', `const { PLAYS, READOUTS } = VISUAL_READ;
 const { sliderOf, sliderSay, sliderText, visualLessons } = VISUAL_RULES;
 const FIGURES = { ...VISUAL_CAR.CAR_FIGURES, ...VISUAL_LAMPS.LAMP_FIGURES, ...VISUAL_DRIVE.DRIVE_FIGURES, ...VISUAL_SCENE.SCENE_FIGURES };
@@ -75,11 +77,13 @@ ${learn.match(/^export const answerForm = .*$/m)[0].replace('export ', '')}
 const pageBlock = `/** Ported from src/web/features/visual/index.js (keep in step; generated, do not edit by hand): page. */
 const VISUAL_PAGE = (() => {
 const { PLAYS, READOUTS } = VISUAL_READ;
-const { playStep, sliderOf, sliderSay, sliderText } = VISUAL_RULES;
+const { glideStep, playStep, sliderOf, sliderSay, sliderText } = VISUAL_RULES;
 const { figureHtml, playLabel, readoutHtml, visualListView, visualView } = VISUAL;
+const { layPaints } = VISUAL_PAINT;
 const $ = (id) => document.getElementById(id);
 const route = () => S.route.slice(2).split('/');
 const plainKey = () => false;
+const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 ${pageCode.split('\n').filter((l) => !/^import /.test(l)).join('\n').trim()}
 return { page };
 })();`;

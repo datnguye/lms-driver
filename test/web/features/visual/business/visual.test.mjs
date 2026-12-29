@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { visualFixture } from '../../../../helpers.mjs';
-import { playStep, sliderOf, sliderSay, sliderText, visualLessons, visualProblems } from '../../../../../src/web/features/visual/business/visual.js';
+import { glideStep, playStep, sliderOf, sliderSay, sliderText, visualLessons, visualProblems } from '../../../../../src/web/features/visual/business/visual.js';
 
 const QUESTIONS = [{ id: 1, chapter: 3 }, { id: 2, chapter: 3 }, { id: 3, chapter: 4 }];
 const LESSON = visualFixture([1, 2]);
 const POWER = { ...LESSON, id: 'power', start: { opt: 'off' }, options: { label: 'Máy', items: [{ id: 'off', label: 'Tắt' }, { id: 'run', label: 'Chạy' }] }, guess: { ...LESSON.guess, at: { opt: 'run' } }, slider: null, steps: [{ title: 'Bước', text: 'Làm.', at: {} }], questions: [3] };
 
 test('the slider speaks in its own unit', () => {
-  for (const [unit, v, text] of [['deg', 90, '90°'], ['percent', 5, '5%'], ['percent', 9.72, '10%'], ['kmh', 40, '40 km/h'], ['steer', 90, '90° sang phải'], ['steer', -90, '90° sang trái'], ['steer', 0, 'thẳng']]) assert.equal(sliderText({ unit }, v), text);
+  for (const [unit, v, text] of [['deg', 90, '90°'], ['percent', 5, '5%'], ['percent', 9.72, '10%'], ['deg', 345.81, '346°'], ['kmh', 40, '40 km/h'], ['kmh', 40.4, '40 km/h'], ['steer', 0.3, 'thẳng'], ['steer', 90, '90° sang phải'], ['steer', -90, '90° sang trái'], ['steer', 0, 'thẳng']]) assert.equal(sliderText({ unit }, v), text);
   assert.equal(sliderSay(LESSON, { v: 50, opt: 'wiped' }), '50%, Mức dầu: ✓ Đúng mức');
 });
 
@@ -24,9 +24,22 @@ test('lessons get their number, chapter and the questions still to learn, the on
 });
 
 test('playing goes on by a small step, round again in a loop, and ends after a single run', () => {
-  assert.ok(playStep(LESSON, 'once', 10) > 10);
-  assert.equal(playStep(LESSON, 'once', 99.9), null);
-  assert.ok(playStep(LESSON, 'loop', 99.9) < 1);
+  assert.ok(playStep(LESSON, 'once', 10, 50) > 10);
+  assert.equal(playStep(LESSON, 'once', 10, 0), 10);
+  assert.equal(playStep(LESSON, 'once', 99.9, 50), null);
+  assert.ok(playStep(LESSON, 'loop', 99.9, 50) < 1);
+});
+
+test('the drawing travels from one state to another without turning back, slowly at both ends, longer the further it goes', () => {
+  for (const [from, to] of [[0, 100], [80, 20]]) {
+    const way = Array.from({ length: 13 }, (_, i) => glideStep(LESSON, from, to, i * 100)).filter((v) => v !== null);
+    assert.equal(way[0], from);
+    assert.ok(way.every((v, i) => !i || (v - way[i - 1]) * (to - from) > 0));
+    assert.ok(Math.abs(way[1] - way[0]) < Math.abs(way[4] - way[3]));
+  }
+  assert.equal(glideStep(LESSON, 0, 100, 1250), null);
+  assert.equal(glideStep(LESSON, 0, 10, 600), null);
+  assert.notEqual(glideStep(LESSON, 0, 100, 600), null);
 });
 
 test('good lessons, and a module without any, have no problems', () => {

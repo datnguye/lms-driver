@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { dataIds, readData } from '../../../helpers.mjs';
 import { ownQuestions } from '../../../../src/web/core/business/catalog.js';
 import { DRAWS, READOUTS } from '../../../../src/web/features/visual/business/readouts.js';
 import { sliderOf, visualProblems } from '../../../../src/web/features/visual/business/visual.js';
 import { RIDES } from '../../../../src/web/features/visual/figures/draw.js';
+import { paintIds } from '../../../../src/web/features/visual/figures/paint.js';
 import { FIGURES } from '../../../../src/web/features/visual/figures/index.js';
 
 const skip = !dataIds.length && 'no lms-data checkout';
@@ -32,6 +34,13 @@ test('a curve, a night road and a road situation draw the vehicle the lesson rid
   for (const [id, state] of [['curve', { v: 35, opt: 'dry' }], ['sight', { v: 40, opt: 'far' }], ['pass', { v: 0, opt: 'line' }]]) {
     for (const ride of [undefined, 'moto', 'trike']) assert.ok(FIGURES[id]({ ...state, ride }).includes(RIDES[ride ?? 'car']), `${id} ${ride}`);
   }
+});
+
+test('the page lays exactly the paints the stylesheet asks for', () => {
+  const read = (file) => fs.readFileSync(new URL(`../../../../src/web/features/visual/${file}`, import.meta.url), 'utf8');
+  const laid = paintIds();
+  const asked = [...new Set([...read('style.css').matchAll(/url\(#p-([\w-]+)\)/g)].map(([, id]) => id))];
+  assert.deepEqual(asked.sort(), laid.sort());
 });
 
 for (const { id, chapters, visual, questions } of OWN) {

@@ -63,7 +63,7 @@ export const SCENES = {
     left: { road: 'cross', movers: [truck({ from: 'N', to: 'S', why: 'đi thẳng, ngược chiều với xe đang muốn rẽ trái' }), you({ from: 'S', to: 'W', why: 'rẽ trái, đèn xanh cũng phải nhường xe ngược chiều' })] },
     right: { road: 'cross', movers: [bike({ from: 'S', to: 'N', lane: 1, why: 'đi thẳng ở bên phải xe bạn' }), you({ from: 'S', to: 'E', back: 42, why: 'rẽ phải sau khi xe đạp đã qua' })] },
     walk: { road: 'cross', movers: [walker({ path: [[250, 78], [250, 194]], why: 'đang qua đường ở chỗ xe bạn sắp rẽ vào' }), you({ from: 'S', to: 'E', why: 'người đi bộ qua hết mới đi' })] },
-    long: { road: 'cross', movers: [{ kind: 'rig', name: 'container', path: [[219, 196], [217, 152], [238, 126], [290, 140], [340, 153], [460, 154], [520, 154]], why: 'xe dài rẽ phải, thân xe quét vào phía trong' }, moto({ path: [[236, 256], [236, 200], [234, -30]], why: 'chờ xe dài rẽ xong rồi mới đi' })] },
+    long: { road: 'cross', movers: [{ kind: 'rig', name: 'container', signal: 'right', off: 40, path: [[219, 196], [217, 152], [238, 126], [290, 140], [340, 153], [460, 154], [520, 154]], why: 'xe dài rẽ phải, thân xe quét vào phía trong' }, moto({ path: [[236, 256], [236, 200], [234, -30]], why: 'chờ xe dài rẽ xong rồi mới đi' })] },
   },
   light: {
     left: lightScene(['red', 'green', 'green'], [truck({ ...LANES.truck, why: 'mũi tên đi thẳng và rẽ phải đang xanh' }), car({ ...LANES.car, with: true }), bus({ ...LANES.bus, stay: true })]),
@@ -102,7 +102,7 @@ export const SCENES = {
   },
   narrow: {
     sign: { road: 'bridge', signs: [[104, 214, 'giveWay'], [296, 56, 'goFirst']], movers: [truck({ path: [[350, 112], [306, 112], [274, 135], [120, 135], [60, 112], [-60, 112]], why: 'phía xe tải có biển được ưu tiên qua đường hẹp' }), bus({ path: [[50, 158], [94, 158], [126, 135], [280, 135], [340, 158], [460, 158]], why: 'biển tròn viền đỏ: nhường xe ngược chiều' })] },
-    hill: { road: 'slope', movers: [{ kind: 'side', name: 'B lên dốc', path: [[60, 210], [290, 118], [310, 113], [440, 113]], why: 'xe đang lên dốc được đi trước: dừng giữa dốc khó đi lại' }, { kind: 'side', name: 'A xuống dốc', path: [[352, 86], [318, 94], [282, 113], [-60, 249]], why: 'xe xuống dốc phải nhường xe lên dốc' }] },
+    hill: { road: 'slope', movers: [{ kind: 'side', name: 'B lên dốc', path: [[60, 210], [290, 118], [310, 113], [440, 113]], why: 'xe đang lên dốc được đi trước: dừng giữa dốc khó đi lại' }, { kind: 'side', name: 'A xuống dốc', path: [[366, 92], [340, 92], [318, 95], [282, 113], [-60, 249]], why: 'xe xuống dốc phải nhường xe lên dốc' }] },
     block: { road: 'straight', line: 'dashed', parked: [{ kind: 'truck', name: 'xe đỗ', at: [220, 162, 0] }], movers: [car({ name: 'xe ngược chiều', path: [[350, 112], [-60, 112]], why: 'làn của xe này không bị vật cản' }), you({ path: [[70, 158], [130, 158], [180, 112], [260, 112], [320, 158], [440, 158]], why: 'phía mình có vật cản nên phải nhường' })] },
   },
   tow: {

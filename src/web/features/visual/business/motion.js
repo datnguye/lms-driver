@@ -117,7 +117,23 @@ function along(go, v) {
   return from + ((v - a) / (b - a)) * (to - from);
 }
 
-/** Every mover with its way, how far along it is (`f`), its pose, and whether it still waits. */
+/** Whether a timetable keeps its mover on the spot around `v`. */
+const standsAt = (go, v) => along(go, Math.max(0, v - 1)) === along(go, Math.min(100, v + 1));
+
+/** Whether a mover goes backwards at `f`: away from where its nose points. */
+function backsUp(way, f) {
+  const at = poseOn(way, Math.min(f, 0.99));
+  const next = poseOn(way, Math.min(f, 0.99) + 0.01);
+  return (next.x - at.x) * Math.cos(at.h * RAD) + (next.y - at.y) * Math.sin(at.h * RAD) < 0;
+}
+
+/** The blinker of a vehicle: the scene's own, or the side it turns to through a crossing, until it has turned. */
+function signalOf({ kind, signal, from, to }, road, f) {
+  if (signal || !from || kind === 'bike' || road === 'ring' || f > 0.45) return signal;
+  return { 0: 'left', 90: 'left', 270: 'right' }[(ARMS[to] - ARMS[from] + 360) % 360];
+}
+
+/** Every mover with its way, how far along it is (`f`), its pose, its `signal`, whether it still `waits` for its turn, stands with the brake on (`held`), or goes `backwards`. */
 export function frame(scene, v) {
   const count = turnsOf(scene).length;
   let turn = -1;
@@ -128,6 +144,7 @@ export function frame(scene, v) {
     const way = wayOf(scene, mover);
     const end = mover.kind === 'you' || turn === count - 1 ? stayIn(way) : 1;
     const f = mover.stay ? 0 : Math.min(end, mover.go ? along(mover.go, v) : begin + (1 - begin) * part);
-    return { ...mover, way, f, pose: poseOn(way, f), ...(mover.kind === 'rig' ? { trailer: trailerAt(way, f) } : {}), waits: mover.stay || (mover.go ? f === mover.go[0][1] : part === 0) };
+    const waits = mover.stay || (mover.go ? f === mover.go[0][1] : part === 0);
+    return { ...mover, way, f, pose: poseOn(way, f), ...(mover.kind === 'rig' ? { trailer: trailerAt(way, f) } : {}), signal: signalOf(mover, scene.road, f), waits, held: mover.go ? standsAt(mover.go, v) : waits, backwards: backsUp(way, f) };
   });
 }

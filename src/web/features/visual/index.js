@@ -1,18 +1,35 @@
 import { esc } from '../../core/presentation/format.js';
-import { $, announce, plainKey, route } from '../../core/presentation/dom.js';
+import { $, announce, plainKey, reduceMotion, route } from '../../core/presentation/dom.js';
 import { theoryTrail, trail } from '../../core/presentation/views.js';
 import { PLAYS, READOUTS } from './business/readouts.js';
-import { playStep, sliderOf, sliderSay, sliderText } from './business/visual.js';
+import { glideStep, playStep, sliderOf, sliderSay, sliderText } from './business/visual.js';
+import { layPaints } from './figures/paint.js';
 import { figureHtml, playLabel, readoutHtml, visualListView, visualView } from './view.js';
 
-const FRAME_MS = 50;
+/** The longest a frame may count for: a tab that was asleep goes on where it was. */
+const FRAME_MS = 100;
+/** What moves by itself stops within five seconds of a change, the second the drawing travels included (WCAG 2.2.2). */
+const LIVE_MS = 3600;
+/** The lesson the address names; a frame already on its way when the address changes finds another, or none, and draws nothing. */
 const lessonOf = (app) => app.module()?.visual[Number(route()[3]) - 1];
 
-/** Redraw only the figure and what it says, so a drag on the slider is never cut off. */
-function draw(app) {
+let resting = 0;
+/** Let the figure move by itself for a while, going on from the moment it would have reached had it never stopped. */
+function wake() {
+  document.documentElement.style.setProperty('--t', `${-performance.now()}ms`);
+  clearTimeout(resting);
+  resting = setTimeout(() => $('visual-fig')?.classList.remove('live'), LIVE_MS);
+}
+
+/** Redraw only the figure and what it says, so a drag on the slider is never cut off; the drawing may still be at `v`. */
+function draw(app, v = app.ui.visual.state.v) {
   const lesson = lessonOf(app);
   const { state } = app.ui.visual;
-  $('visual-fig').innerHTML = figureHtml(lesson, state);
+  app.ui.visual.drawn = v;
+  const fig = $('visual-fig');
+  fig.classList.add('live');
+  fig.innerHTML = figureHtml(lesson, state, { v });
+  wake();
   $('visual-read').innerHTML = readoutHtml(lesson, state);
   const range = $('visual-v');
   if (!range) return;
@@ -22,8 +39,9 @@ function draw(app) {
 }
 
 function stop({ ui }) {
+  if (ui.visual) cancelAnimationFrame(ui.visual.glide);
   if (!ui.visual?.timer) return;
-  clearInterval(ui.visual.timer);
+  cancelAnimationFrame(ui.visual.timer);
   ui.visual.timer = 0;
   if ($('visual-play')) $('visual-play').innerHTML = playLabel(false);
 }
@@ -31,23 +49,49 @@ function stop({ ui }) {
 function play(app) {
   const { visual } = app.ui;
   if (visual.timer) { stop(app); return; }
+  stop(app);
   const lesson = lessonOf(app);
   if (visual.state.v >= lesson.slider.max) visual.state.v = lesson.slider.min;
-  visual.timer = setInterval(() => {
-    const next = playStep(lesson, PLAYS[lesson.id], visual.state.v);
+  let last = performance.now();
+  const frame = (now) => {
+    if (lessonOf(app) !== lesson) return;
+    const next = playStep(lesson, PLAYS[lesson.id], visual.state.v, Math.min(FRAME_MS, Math.max(0, now - last)));
+    last = now;
     visual.state.v = next ?? lesson.slider.max;
     draw(app);
-    if (next === null) { stop(app); announce(sliderSay(lesson, visual.state)); }
-  }, FRAME_MS);
+    if (next === null) { stop(app); announce(sliderSay(lesson, visual.state)); } else visual.timer = requestAnimationFrame(frame);
+  };
+  visual.timer = requestAnimationFrame(frame);
   $('visual-play').innerHTML = playLabel(true);
 }
 
-/** Move the figure to `at` and the focus to what just changed. */
+/** Let the drawing travel from `from` to the state the page already tells. */
+function glide(app, from) {
+  const { visual } = app.ui;
+  const lesson = lessonOf(app);
+  const since = performance.now();
+  const frame = (now) => {
+    if (lessonOf(app) !== lesson) return;
+    const v = glideStep(lesson, from, visual.state.v, Math.max(0, now - since));
+    draw(app, v ?? visual.state.v);
+    visual.glide = v === null ? 0 : requestAnimationFrame(frame);
+  };
+  draw(app, from);
+  visual.glide = requestAnimationFrame(frame);
+}
+
+/** Move the figure to `at` and the focus to what just changed; another situation starts from its beginning. */
 function show(app, at, focusId) {
   stop(app);
-  Object.assign(app.ui.visual.state, at);
+  const { state } = app.ui.visual;
+  const was = { opt: state.opt, v: app.ui.visual.drawn ?? state.v };
+  Object.assign(state, at);
   app.render();
   $(focusId).focus();
+  const slider = sliderOf(lessonOf(app), state);
+  const from = was.opt === state.opt ? was.v : slider?.min;
+  if (slider && from !== state.v && !reduceMotion()) glide(app, from);
+  else app.ui.visual.drawn = state.v;
 }
 
 function guess(app, picked) {
@@ -93,7 +137,11 @@ export default {
     document.addEventListener('focusin', clearFigure);
   },
   crumbs: (ctx, m, [, , , no]) => (no ? trail(m, `Bài ${esc(no)}`, [`#/m/${m.id}/visual`, 'Học bằng hình']) : theoryTrail(m, 'Học bằng hình')),
-  view: ({ ctx }, m, [, , , no]) => (no ? visualView(ctx, m, Number(no)) : visualListView(ctx, m)),
+  view({ ctx }, m, [, , , no]) {
+    layPaints();
+    wake();
+    return no ? visualView(ctx, m, Number(no)) : visualListView(ctx, m);
+  },
   leave: stop,
   onClick(app, t) {
     if (t.dataset.visualGuess) guess(app, Number(t.dataset.visualGuess));

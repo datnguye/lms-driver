@@ -1,4 +1,4 @@
-import { line, text } from './draw.js';
+import { box, dot, line, lit, oval, ring, studio, text } from './draw.js';
 
 /** The warning lamps, drawn in a 40×40 box. */
 const LAMPS = {
@@ -20,11 +20,14 @@ const BOARDS = { lamps: ['temp', 'engine', 'tyre', 'abs', 'steering', 'hazard', 
 const COLOURS = { 'c-red': 'đỏ: nguy hiểm', 'c-amber': 'vàng: cần kiểm tra', 'c-green': 'xanh: đang bật' };
 const NOTES = { hazard: 'đỏ: nút do bạn bấm', handbrake: 'đỏ: phanh đỗ đang kéo', belt: 'đỏ: nhắc cài dây đai', door: 'đỏ: đóng cửa rồi mới đi', fuel: 'vàng: sắp hết nhiên liệu' };
 
+/** A dial at rest behind the lamps, its needle trembling as the engine runs. */
+const gauge = (x, y, angle) => `${ring(x, y, 34, 'c-rim thin')}${dot(x, y, 32, 'c-face')}${Array.from({ length: 9 }, (_, i) => `<path d="M${x} ${y - 28}V${y - 23}" class="c-tick" transform="rotate(${i * 30 - 120} ${x} ${y})"/>`).join('')}<g transform="rotate(${angle - 90} ${x} ${y})"><path d="M${x} ${y + 6}V${y - 24}" class="c-needle tremble" style="transform-origin:${x}px ${y}px"/></g>${dot(x, y, 4, 'c-dark')}`;
 const lampFig = (board) => ({ opt }) => {
   const top = Math.ceil(board.length / 2);
   const seat = board.map((id, i) => { const row = i < top ? top : board.length - top; return [id, 200 + ((i < top ? i : i - top) - (row - 1) / 2) * 92, i < top ? 78 : 164]; });
-  return `${line('M12 226V96Q14 24 86 22H314Q386 24 388 96V226Z', 'c-dash')}
-    ${seat.map(([id, x, y]) => `<g transform="translate(${x - 34} ${y - 34})" class="c-lampbox ${LAMPS[id][0]} ${id === opt ? 'lit' : ''}"><rect width="68" height="68" rx="12"/><g transform="translate(10 10) scale(1.2)">${LAMPS[id][1]}</g></g>`).join('')}
+  return `${studio}${oval(200, 232, 190, 9, 'shade')}${lit('M12 226V96Q14 24 86 22H314Q386 24 388 96V226Z', 'c-dash', 'gloss')}${line('M22 218V98Q26 34 88 32H312Q374 34 378 98V218Z', 'c-cluster')}
+    ${seat.map(([id, x, y]) => `<g transform="translate(${x - 34} ${y - 34})" class="c-lampbox ${LAMPS[id][0]} ${id === opt ? 'lit' : ''}">${id === opt ? dot(34, 34, 62, `glow-${LAMPS[id][0].slice(2)} pulse`) : ''}<rect width="68" height="68" rx="12"/><g transform="translate(10 10) scale(1.2)">${LAMPS[id][1]}</g></g>`).join('')}
+    ${board.length > 5 ? '' : `${gauge(60, 150, 38)}${gauge(340, 150, 62)}`}
     ${text(200, 254, NOTES[opt] ?? COLOURS[LAMPS[opt][0]], 'b', 'middle')}`;
 };
 export const LAMP_FIGURES = { lamps: lampFig(BOARDS.lamps), dash: lampFig(BOARDS.dash) };

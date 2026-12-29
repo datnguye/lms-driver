@@ -47,6 +47,18 @@ test('a mover with its own timetable stands before, moves between and stands aft
   assert.deepEqual([0, 15, 90].map((v) => [at(v).f, at(v).waits]), [[0, true], [0.5, false], [1, false]]);
 });
 
+test('brake lamps follow whoever stands, wherever on the way; a run that ends moving is not braking', () => {
+  const held = (id, opt, v) => frame(SCENES[id][opt], v).find((m) => m.kind === 'you').held;
+  for (const [id, opt, v, want] of [['rail', 'clear', 20, false], ['rail', 'clear', 50, true], ['rail', 'clear', 80, false], ['rail', 'train', 70, true], ['rail', 'gate', 80, true], ['highway', 'in', 0, false], ['turn', 'right', 100, false], ['turn', 'back', 10, true]]) assert.equal(held(id, opt, v), want, `${id}/${opt} ${v}`);
+});
+
+test('a vehicle turning through a crossing signals its side until it has turned; one reversing is told apart', () => {
+  const signals = (from, to, rest) => frame(cross(goes(from, to, rest)), rest?.v ?? 20)[0].signal;
+  assert.deepEqual([signals('S', 'W'), signals('S', 'E'), signals('S', 'S'), signals('S', 'N'), signals('S', 'W', { v: 90 }), signals('S', 'W', { kind: 'bike' })], ['left', 'right', 'left', undefined, undefined, undefined]);
+  assert.deepEqual([20, 60].map((v) => frame(SCENES.care.back, v)[0].backwards), [true, false]);
+  assert.equal(frame(SCENES.turn.back, 100)[0].backwards, true);
+});
+
 const BODY = 14;
 /** The corners of a vehicle, a little inside its paint. */
 function corners({ kind, pose: { x, y, h } }) {
